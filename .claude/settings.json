@@ -1,15 +1,4 @@
 {
-  "extraKnownMarketplaces": {
-    "ecc": {
-      "source": {
-        "source": "github",
-        "repo": "affaan-m/ECC"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "ecc@ecc": true
-  },
   "env": {
     "ECC_HOOK_PROFILE": "standard",
     "ECC_DISABLED_HOOKS": "pre:bash:gateguard-fact-force,pre:bash:auto-tmux-dev,pre:bash:tmux-reminder,post:bash:command-log-cost,post:observe:continuous-learning,post:governance-capture,post:session-activity-tracker,post:ecc-metrics-bridge,post:ecc-context-monitor,post:skill:track"
