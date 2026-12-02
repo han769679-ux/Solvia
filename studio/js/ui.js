@@ -1,0 +1,103 @@
+// 화면 도우미: 마크다운 렌더링(DOMPurify로 정제), 상태 표시, 수정 요청 폼, 이미지 축소.
+
+const $ = (selector, root = document) => root.querySelector(selector);
+
+export { $ };
+
+/** AI가 쓴 마크다운을 정제한 HTML로 넣는다. 링크는 새 탭으로 연다. */
+export function renderMarkdown(element, markdown) {
+  const text = String(markdown ?? '');
+  if (!text.trim()) {
+    element.replaceChildren();
+    return;
+  }
+  const html = globalThis.marked?.parse(text) ?? '';
+  const clean = globalThis.DOMPurify
+    ? globalThis.DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input'], FORBID_ATTR: ['style'] })
+    : '';
+  if (!clean) {
+    const pre = document.createElement('pre');
+    pre.textContent = text;
+    element.replaceChildren(pre);
+    return;
+  }
+  element.innerHTML = clean;
+  element.querySelectorAll('a[href]').forEach((a) => {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  });
+}
+
+export function setStatus(message, kind = 'info') {
+  const el = $('#status');
+  el.textContent = message;
+  el.hidden = !message;
+  el.classList.toggle('is-error', kind === 'error');
+  el.classList.toggle('is-ok', kind === 'ok');
+}
+
+/** 각 단계의 <details data-revise>에 수정 요청 폼을 붙이고, 제출하면 onSubmit(값)을 부른다. */
+export function mountRevisionForms(onSubmit) {
+  const template = $('#revise-template');
+  document.querySelectorAll('details[data-revise]').forEach((details) => {
+    const form = template.content.firstElementChild.cloneNode(true);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const value = (name) => String(data.get(name) ?? '');
+      onSubmit(details.dataset.revise, {
+        keep: [value('keep1'), value('keep2')],
+        fixes: [1, 2, 3].map((n) => ({ where: value(`where${n}`), problem: value(`problem${n}`), change: value(`change${n}`) })),
+      }, form);
+    });
+    details.append(form);
+  });
+}
+
+const MAX_IMAGE_SIDE = 1568;
+
+/** 사진을 최대 1568px로 줄인 JPEG data URL로 바꾼다(API 권장 크기, 저장 용량 절약). */
+export function resizeImage(file, maxSide = MAX_IMAGE_SIDE) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error(`${file.name}: 이미지 파일이 아닙니다.`));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`${file.name}: 이미지를 읽을 수 없습니다.`));
+    };
+    img.src = url;
+  });
+}
+
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

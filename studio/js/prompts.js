@@ -1,0 +1,147 @@
+// 「AI 상세페이지 명령문」 1~3단계와 수정 명령문을 입력값으로 채워 주는 순수 함수 모음.
+// 화면·네트워크와 무관해서 node:test로 바로 검증한다.
+
+export const STEP_KEYS = Object.freeze(['evidence', 'conti', 'mockup']);
+
+const BLANK = '(미입력)';
+
+const orBlank = (value) => {
+  const text = String(value ?? '').trim();
+  return text === '' ? BLANK : text;
+};
+
+const numbered = (items) => {
+  const filled = items.map((item) => String(item ?? '').trim()).filter(Boolean);
+  if (filled.length === 0) return `1. ${BLANK}`;
+  return filled.map((item, i) => `${i + 1}. ${item}`).join('\n');
+};
+
+export const SYSTEM_PROMPT = [
+  '너는 한국 온라인 쇼핑몰(네이버 스마트스토어) 상세페이지를 기획하는 리서처이자 기획자다.',
+  '항상 한국어로 답한다. 표는 마크다운 표로 쓴다.',
+  '근거 없는 말, 표시·광고 법규(식품표시광고법, 표시광고법, 친환경농어업법 등)에 걸리는 말은 쓰지 않는다.',
+  '사용자가 "이건 아니다"라고 한 것은 다시 꺼내지 않는다.',
+  '사용자가 고치라고 하지 않은 곳은 건드리지 않는다.',
+].join('\n');
+
+/** 1단계 — 근거 명령문 */
+export function buildEvidencePrompt(product) {
+  const p = product ?? {};
+  return [
+    `[역할] 너는 ${orBlank(p.category)} 상세페이지를 기획하는 리서처야. 지금은 상세페이지를 만들지 말고 근거자료만 만든다.`,
+    `[제품] ${orBlank(p.name)} / ${orBlank(p.volume)} / ${orBlank(p.price)}`,
+    `[타깃] ${orBlank(p.target)}`,
+    '[내가 하고 싶은 주장]',
+    numbered(p.claims ?? []),
+    `[첨부] 제품 사진, 성적서·인증서, 원재료표, 경쟁 제품 상세페이지 링크: ${orBlank(p.attachments)}`,
+    '',
+    '[할 일]',
+    '1. 첨부 자료를 전부 읽고 내 주장마다 근거를 찾아와. 국내 자료로 부족하면 해외 논문·공공기관 자료까지 찾아.',
+    '2. 주장마다 신호등으로 판정해. 초록 = 그대로 써도 됨 / 노랑 = 조건을 붙이면 됨 / 빨강 = 쓰면 안 됨.',
+    "3. 주장마다 '써도 되는 말'과 '쓰면 안 되는 말'을 나눠. 표시·광고 법규에 걸리는 말은 빨강으로.",
+    '4. 고객이 따질 만한 질문을 주장마다 2개씩 뽑고, 답할 근거를 붙여.',
+    '5. 경쟁 제품 3~5개의 원재료·가격·강조점을 표로 비교해.',
+    '6. 찾다가 내 주장이 틀렸으면 틀렸다고 말하고, 대신 쓸 수 있는 논리를 제안해.',
+    '',
+    '[결과물] 주장별 근거표(출처 링크 포함) / 쓰면 안 되는 말 목록 / 반박 질문과 답',
+    '마지막에 "남길 주장 3개" 후보를 근거가 강한 순서로 적어.',
+  ].join('\n');
+}
+
+/** 2단계 — 콘티 명령문 (1단계에서 사용자가 확정한 근거를 앞에 붙인다) */
+export function buildContiPrompt(product, chosenEvidence) {
+  const p = product ?? {};
+  const strengths = (p.strengths ?? []).map((s) => String(s ?? '').trim()).filter(Boolean);
+  const strengthLine = strengths.length ? strengths.join(' · ') : BLANK;
+  const colors = [p.mainColor, p.subColor, p.pointColor].map(orBlank).join(' · ');
+  return [
+    '[확정한 근거] 아래가 내가 근거자료에서 고르고 뺀 최종본이야. 여기 있는 것만 근거로 써.',
+    orBlank(chosenEvidence),
+    '',
+    `[역할] 너는 ${orBlank(p.target)}에게 파는 ${orBlank(p.category)} 상세페이지 기획자야. 앞에서 만든 근거자료에 있는 것만 근거로 써.`,
+    `[제품] ${orBlank(p.name)} — ${strengthLine}`,
+    `[타깃] ${orBlank(p.target)}`,
+    `[핵심 소구 1개] ${orBlank(p.coreMessage)}`,
+    '모든 섹션은 이 한 문장의 근거여야 해. 근거가 안 되는 섹션은 빼.',
+    '[설득 순서] 고객이 이미 겪는 고민(딜레마) → 우리는 둘 다 해결 → 어떻게? 강점 3가지 → 직접 비교·실험 → 사용 장면 → 후기 → 가격',
+    '[근거 쓰는 법] 신호등 초록은 그대로, 노랑은 조건을 붙여서, 빨강은 절대 쓰지 마.',
+    ' · 강점마다 위에는 쉬운 한 줄 카피, 아래에는 논문·성적서·비교 실험을 붙여서 따지는 고객도 설득되게',
+    ' · 숫자는 무엇의 숫자인지 오해 없게',
+    ' · 후기·가격처럼 실제 자료가 없는 칸은 지어내지 말고 "자료 없음"으로 표시해',
+    '[섹션] 모바일 한 화면 = 한 섹션, 17~20섹션. 섹션마다 5칸을 채워:',
+    ' 역할 / 헤드·서브 카피(2줄 이내) / 들어갈 사진·GIF / 근거 / 촬영 컷 번호',
+    ' 사진 컷 번호는 P01, P02…, 움직이는 GIF 컷 번호는 G01, G02…로 완전히 나눠.',
+    '[모션그래픽] 숫자는 0부터 올라가게, 그래프는 천천히 그려지게, 비교는 나란히. 의미 없는 등장 효과는 빼.',
+    `[금지] ${orBlank(p.banned)}`,
+    `[디자인] ${colors}, 표 안 글자는 가운데 정렬`,
+    '[결과물] ① 섹션별 콘티 표 ② 바로 열어볼 수 있는 상세페이지 시안 ③ 작가·디자이너용 컷리스트(사진/GIF 구분)',
+    '먼저 ① 콘티 표만 보여줘. 내가 OK하면 ②로 넘어가.',
+  ].join('\n');
+}
+
+/** 3단계 — 시안 명령문. 앱이 결과를 파싱할 수 있게 출력 형식을 고정한다. */
+export function buildMockupPrompt() {
+  return [
+    '콘티 OK. 이제 텍스트가 아니라 스크롤해서 볼 수 있는 상세페이지 시안으로 만들어줘.',
+    '[형식] 모바일 세로 한 장짜리 웹페이지(HTML). 바로 열어볼 수 있게. CSS·JS는 모두 HTML 안에 넣고, 외부 리소스는 Google Fonts만 써.',
+    '[사진 자리] 실제 이미지 파일을 넣지 말고, 사진·GIF 자리마다 아래 형태의 자리표시 박스를 넣어. 앱이 나중에 실제 사진으로 바꾼다.',
+    '  <div class="shot" data-shot="P01">📷 P01 · 장면 설명</div>  (GIF는 data-shot="G01", 🎬)',
+    '  .shot 박스는 width:100%와 aspect-ratio(사진은 4/5, GIF는 1/1)를 주고, 회색 배경에 설명 글자를 가운데 정렬해.',
+    '[구분] 사진은 📷, 움직이는 GIF는 🎬로 완전히 나눠. GIF 촬영은 따로 해야 하니까.',
+    '[모션] 숫자 카운트·그래프·비교처럼 의미 있는 곳에만 모션을 넣고, 나머지는 가만히.',
+    '  앱은 스크립트를 끈 상태로 시안을 이미지로 저장한다. 그러니 최종 상태를 HTML·CSS에 그대로 써 둬:',
+    '  숫자는 HTML에 최종값을 쓰고 JS가 0부터 다시 세는 연출만 하게, 그래프는 다 그려진 모양을 기본 스타일로 두고 @keyframes의 from에서 출발하게. 스크립트가 꺼져도 최종 상태가 보여야 한다.',
+    '[검수] 글자가 사진·선과 겹치는 곳, 표 안 글자 정렬, 모바일 폭(360~430px) 줄바꿈을 네가 먼저 점검하고 고쳐서 줘.',
+    '[결과물] 아래 순서와 제목을 정확히 지켜.',
+    '## 시안',
+    '```html',
+    '(완성된 HTML 전체)',
+    '```',
+    '## 카피 원문',
+    '(섹션 번호별 헤드·서브 카피)',
+    '## 컷리스트',
+    '(📷 사진 표와 🎬 GIF 표를 따로. 컷 번호 / 장면 / 구도·소품 / 비고)',
+  ].join('\n');
+}
+
+/** 「수정하는 법」 명령문 */
+export function buildRevisionPrompt({ keep = [], fixes = [] } = {}) {
+  const kept = keep.map((k) => String(k ?? '').trim()).filter(Boolean);
+  const fixLines = fixes
+    .filter((f) => f && [f.where, f.problem, f.change].some((v) => String(v ?? '').trim()))
+    .map((f, i) => `${i + 1}. ${orBlank(f.where)} — ${orBlank(f.problem)} — ${orBlank(f.change)}`);
+  if (fixLines.length === 0) {
+    throw new Error('고칠 것을 최소 1개 적어 주세요.');
+  }
+  const keptLine = kept.length ? kept.map((k, i) => `${i + 1}) ${k}`).join(' ') : '없음';
+  return [
+    `잘한 것: ${keptLine}`,
+    '고칠 것:',
+    ...fixLines,
+    '고치라고 안 한 곳은 건드리지 마. 끝나면 바뀐 곳 목록만 따로 알려줘.',
+  ].join('\n');
+}
+
+/** 「하지 말 것」 1번: 모호한 지시어가 들어 있으면 경고 문구를 돌려준다 */
+const VAGUE_WORDS = ['예쁘게', '느낌 있게', '느낌있게', '하이퀄리티', '고급스럽게', '세련되게', '감성 있게', '감성있게'];
+
+export function findVagueWords(text) {
+  const source = String(text ?? '');
+  return VAGUE_WORDS.filter((word) => source.includes(word));
+}
+
+/** ChatGPT 이미지용 사진·GIF 레퍼런스 명령문 (영어) */
+export function buildReferenceImagePrompt({ mainColor, subColor, scenes = [], gif = false } = {}) {
+  const common = [
+    `[Common style] Photorealistic lifestyle product photo, vertical 4:5, soft natural morning light, ${orBlank(mainColor)} and ${orBlank(subColor)} palette, clean Korean home interior, no text overlays.`,
+    '[Product] The product must look EXACTLY like the attached reference photo: same shape, color and label.',
+  ];
+  const filled = scenes.map((s) => String(s ?? '').trim()).filter(Boolean);
+  if (filled.length === 0) return [...common, `[Scene] ${BLANK}`].join('\n');
+  if (gif) {
+    return [...common, `[Scene] Make a 2x2 grid of 4 consecutive frames of the same scene: ${filled[0]}`].join('\n');
+  }
+  if (filled.length === 1) return [...common, `[Scene] ${filled[0]}`].join('\n');
+  const grid = filled.slice(0, 4).map((s, i) => `${i + 1}) ${s}`).join(' ');
+  return [...common, `[Scene] Make a 2x2 grid of four different scenes: ${grid}`].join('\n');
+}

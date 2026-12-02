@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상세페이지 스튜디오</title>
+<meta name="description" content="근거 → 콘티 → 시안 순서로 스마트스토어 상세페이지를 만드는 개인용 도구">
+<meta name="theme-color" content="#7a4a2c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="vendor/marked.min.js" defer></script>
+<script src="vendor/purify.min.js" defer></script>
+<script src="vendor/html2canvas.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top__title">
+    <strong>상세페이지 스튜디오</strong>
+    <span class="muted small">근거 → 콘티 → 시안</span>
+  </div>
+  <div class="top__meta">
+    <span class="small muted" id="cost" title="이 프로젝트에서 쓴 Claude API 비용(추정)">$0.00</span>
+    <button type="button" class="btn btn--ghost" id="open-settings">설정</button>
+  </div>
+</header>
+
+<dialog id="settings" class="sheet">
+  <form method="dialog" class="stack">
+    <h2>설정</h2>
+    <label class="field">Claude API 키
+      <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+      <span class="small muted">키는 이 기기의 브라우저에만 저장되고, Anthropic API로만 보냅니다. 공용 기기에서는 쓰지 마세요.</span>
+    </label>
+    <label class="field">모델
+      <select id="model"></select>
+    </label>
+    <div class="row">
+      <button type="button" class="btn" id="save-settings">저장</button>
+      <button type="button" class="btn btn--ghost" id="clear-key">키 지우기</button>
+      <button value="close" class="btn btn--ghost">닫기</button>
+    </div>
+  </form>
+</dialog>
+
+<nav class="steps" aria-label="단계">
+  <button type="button" data-stage="product">① 제품</button>
+  <button type="button" data-stage="evidence">② 근거</button>
+  <button type="button" data-stage="conti">③ 콘티</button>
+  <button type="button" data-stage="mockup">④ 시안</button>
+  <button type="button" data-stage="export">⑤ 내보내기</button>
+</nav>
+
+<main>
+  <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+
+  <!-- ① 제품 정보 -->
+  <section class="panel" data-panel="product">
+    <h2>① 제품 정보</h2>
+    <p class="muted">[대괄호] 칸을 내 제품으로 채우는 단계입니다. 비워 둔 칸은 "(미입력)"으로 전달됩니다.</p>
+    <form id="product-form" class="stack">
+      <div class="grid2">
+        <label class="field">카테고리<input name="category" placeholder="예: 제철 과일(딸기)"></label>
+        <label class="field">제품명<input name="name" placeholder="예: 논산 설향 딸기"></label>
+        <label class="field">용량·구성<input name="volume" placeholder="예: 500g × 2팩"></label>
+        <label class="field">판매가<input name="price" placeholder="예: 19,900원 (무료배송)"></label>
+      </div>
+      <label class="field">타깃 — 누가 사는지<input name="target" placeholder="예: 아이에게 좋은 걸 먹이고 싶은 30~50대 엄마"></label>
+      <fieldset class="stack">
+        <legend>내가 하고 싶은 주장 3가지</legend>
+        <input name="claim1" placeholder="1. 예: 수확한 날 바로 보낸다">
+        <input name="claim2" placeholder="2.">
+        <input name="claim3" placeholder="3.">
+      </fieldset>
+      <label class="field">첨부 자료 — 성적서·인증서 내용, 원재료표, 경쟁 제품 상세페이지 링크 3~5개
+        <textarea name="attachments" rows="5" placeholder="링크는 한 줄에 하나씩. 성적서 내용은 그대로 붙여 넣으세요."></textarea>
+      </label>
+      <label class="field">제품 사진 (최대 5장, 자동으로 줄여서 보냅니다)
+        <input type="file" id="photos" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="photo-thumbs"></div>
+      <div class="row">
+        <button type="submit" class="btn">1단계 근거 찾기</button>
+        <span class="small muted">웹 검색까지 하므로 몇 분 걸릴 수 있습니다.</span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ② 근거 -->
+  <section class="panel" data-panel="evidence" hidden>
+    <h2>② 근거자료</h2>
+    <div class="output md" id="evidence-output"></div>
+    <div class="callout">
+      <strong>나의 역할:</strong> 근거가 약한 주장은 빼고, 가장 강한 주장 3개만 남기세요. 아래 확정본에서 지우거나 고친 내용만 콘티의 근거가 됩니다.
+    </div>
+    <label class="field">확정 근거 (고르고 빼기)
+      <textarea id="chosen-evidence" rows="10"></textarea>
+    </label>
+    <details class="revise" data-revise="evidence"><summary>근거 다시 받기 (수정 요청)</summary></details>
+    <form id="conti-form" class="stack">
+      <h3>콘티에 넣을 정보</h3>
+      <fieldset class="stack">
+        <legend>강점 3가지 (남긴 주장)</legend>
+        <input name="strength1" placeholder="강점 1">
+        <input name="strength2" placeholder="강점 2">
+        <input name="strength3" placeholder="강점 3">
+      </fieldset>
+      <label class="field">핵심 소구 1문장<input name="coreMessage" placeholder="예: 엄마가 안심하고, 아이가 잘 먹는 딸기"></label>
+      <label class="field">금지 — 내 카테고리에서 쓰면 안 되는 말<input name="banned" placeholder="예: 질병 예방·면역 같은 효능, 경쟁사 실명, 최저가"></label>
+      <div class="grid3">
+        <label class="field">메인 색<input name="mainColor" type="color" value="#7a4a2c"></label>
+        <label class="field">보조 색<input name="subColor" type="color" value="#ede6da"></label>
+        <label class="field">포인트 색<input name="pointColor" type="color" value="#c0392b"></label>
+      </div>
+      <button type="submit" class="btn">2단계 콘티 만들기</button>
+    </form>
+  </section>
+
+  <!-- ③ 콘티 -->
+  <section class="panel" data-panel="conti" hidden>
+    <h2>③ 콘티</h2>
+    <div class="output md" id="conti-output"></div>
+    <details class="revise" data-revise="conti"><summary>콘티 고치기 (수정 요청)</summary></details>
+    <div class="row">
+      <button type="button" class="btn" id="make-mockup">콘티 OK → 시안 만들기</button>
+      <span class="small muted">시안은 길어서 5~10분 걸릴 수 있습니다.</span>
+    </div>
+  </section>
+
+  <!-- ④ 시안 -->
+  <section class="panel" data-panel="mockup" hidden>
+    <h2>④ 시안</h2>
+    <div class="row">
+      <span class="small muted">미리보기 폭</span>
+      <button type="button" class="chip" data-width="360">360</button>
+      <button type="button" class="chip is-on" data-width="430">430</button>
+    </div>
+    <iframe id="preview" title="상세페이지 시안 미리보기" sandbox="allow-scripts"></iframe>
+    <details class="revise" data-revise="mockup"><summary>시안 고치기 (수정 요청)</summary></details>
+    <h3>촬영 컷 — 실제 사진으로 바꾸기</h3>
+    <p class="small muted">사진을 넣으면 시안의 자리표시가 실제 사진으로 바뀝니다. 레퍼런스 명령문은 ChatGPT 이미지에 제품 사진과 함께 넣으세요(판매에는 실제 촬영 사진을 쓰세요).</p>
+    <div id="shots" class="shots"></div>
+    <details><summary>카피 원문</summary><div class="output md" id="copy-output"></div></details>
+    <details><summary>촬영 작가·디자이너용 컷리스트</summary><div class="output md" id="cuts-output"></div></details>
+  </section>
+
+  <!-- ⑤ 내보내기 -->
+  <section class="panel" data-panel="export" hidden>
+    <h2>⑤ 내보내기</h2>
+    <p class="muted">스마트스토어 상세설명에는 스크립트·애니메이션이 들어가지 않으므로 <strong>가로 860px 이미지 여러 장</strong>으로 저장해 올립니다. 모션은 최종 상태로 찍힙니다.</p>
+    <div class="row">
+      <button type="button" class="btn" id="capture">상세 이미지 만들기 (860px)</button>
+      <button type="button" class="btn btn--ghost" id="download-html">시안 HTML 받기</button>
+    </div>
+    <div id="slices" class="slices"></div>
+    <h3>프로젝트</h3>
+    <div class="row">
+      <button type="button" class="btn btn--ghost" id="export-project">프로젝트 파일 저장</button>
+      <label class="btn btn--ghost">프로젝트 불러오기<input type="file" id="import-project" accept="application/json" hidden></label>
+      <button type="button" class="btn btn--danger" id="new-project">새 프로젝트</button>
+    </div>
+  </section>
+
+  <section class="live" id="live" hidden>
+    <div class="row"><strong id="live-status">작업 중…</strong><button type="button" class="btn btn--ghost" id="stop">중지</button></div>
+    <pre id="live-text"></pre>
+  </section>
+</main>
+
+<template id="revise-template">
+  <form class="stack revise__form">
+    <p class="small muted">수정은 한 번에 몰아서, 번호를 매겨서. 잘한 것도 같이 말해야 좋은 부분이 안 바뀝니다. "예쁘게·느낌 있게" 같은 말은 AI가 모릅니다.</p>
+    <input name="keep1" placeholder="잘한 것 1 — 그대로 둘 것">
+    <input name="keep2" placeholder="잘한 것 2">
+    <div class="fix"><input name="where1" placeholder="어디"><input name="problem1" placeholder="무엇이 문제"><input name="change1" placeholder="어떻게 바꿔"></div>
+    <div class="fix"><input name="where2" placeholder="어디"><input name="problem2" placeholder="무엇이 문제"><input name="change2" placeholder="어떻게 바꿔"></div>
+    <div class="fix"><input name="where3" placeholder="어디"><input name="problem3" placeholder="무엇이 문제"><input name="change3" placeholder="어떻게 바꿔"></div>
+    <button type="submit" class="btn">수정 요청 보내기</button>
+  </form>
+</template>
+</body>
+</html>
