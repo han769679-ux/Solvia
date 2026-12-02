@@ -92,7 +92,7 @@ export function readFileAsDataUrl(file) {
   });
 }
 
-export function downloadBlob(blob, filename) {
+function browserSave(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -101,6 +101,29 @@ export function downloadBlob(blob, filename) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+let saver = browserSave;
+
+/** 아티팩트처럼 직접 다운로드가 막힌 곳에서는 저장 방법을 바꿔 끼운다. */
+export function setSaver(fn) {
+  saver = fn;
+}
+
+/** @returns {Promise<boolean>} 저장했으면 true */
+export async function downloadBlob(blob, filename) {
+  return saver(blob, filename);
+}
+
+/** 페이지 안 확인 창(아티팩트에서는 window.confirm이 뜨지 않는다). */
+export function confirmDialog(message) {
+  const dialog = $('#confirm');
+  $('#confirm-message').textContent = message;
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+  });
 }
 
 export async function copyText(text) {

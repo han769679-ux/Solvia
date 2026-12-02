@@ -6,11 +6,12 @@ import {
 } from './prompts.js';
 import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './parse.js';
 import { runTurn, toUserContent, describeError } from './claude.js';
+import { createSampleBackend } from './sample-backend.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
-import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, readFileAsDataUrl, downloadBlob, copyText } from './ui.js';
+import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, readFileAsDataUrl, downloadBlob, setSaver, confirmDialog, copyText } from './ui.js';
 import { createReviewPanel } from './review.js';
 
 const STAGES = ['product', 'evidence', 'conti', 'mockup', 'export'];
@@ -23,6 +24,15 @@ let project = loadProject();
 let busy = false;
 let abortController = null;
 let reviewPanel = null;
+
+/** API 키로 직접 부르는 기본 방식(GitHub Pages 등). 아티팩트 안이면 detectBackend가 Claude 계정 방식으로 바꾼다. */
+const apiBackend = {
+  mode: 'api',
+  run: ({ model, messages, userText, images, webSearch, onText, onStatus, signal }) => runTurn({
+    apiKey: loadApiKey(), model, messages, userContent: toUserContent(userText, images), webSearch, onText, onStatus, signal,
+  }),
+};
+let backend = apiBackend;
 let lastSlices = [];
 
 function commit(patch) {
@@ -230,11 +240,11 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
   $('#live-status').textContent = `${stepName} · ${modelLabel(model)} — 요청을 보내는 중…`;
 
   try {
-    const result = await runTurn({
-      apiKey: loadApiKey(),
+    const result = await backend.run({
       model,
       messages: project.messages,
-      userContent: toUserContent(text, images),
+      userText: text,
+      images,
       webSearch,
       signal: abortController.signal,
       onStatus: (s) => { $('#live-status').textContent = `${stepName} · ${modelLabel(model)} — ${s}`; },
@@ -251,7 +261,7 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
       [STEP_FIELD[step]]: result.text,
       ...(step === 'evidence' ? { chosenEvidence: result.text } : {}),
       reviewChecks: {},
-      costUsd: project.costUsd + estimateCost(model, result.usage),
+      costUsd: project.costUsd + (result.usage ? estimateCost(model, result.usage) : 0),
       stage: step,
     });
     renderAll();
@@ -311,16 +321,17 @@ function bindProduct() {
       setStatus(describeError(error), 'error');
     }
   });
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const product = { ...project.product, ...readForm(form, PRODUCT_FIELDS) };
     if (!product.name || !product.claim1) {
       setStatus('제품명과 주장 1개 이상은 꼭 적어 주세요.', 'error');
       return;
     }
-    if (project.messages.length && !window.confirm('새로 근거를 찾으면 지금까지의 대화(근거·콘티·시안)를 지우고 처음부터 시작합니다. 계속할까요?')) return;
+    if (project.messages.length && !(await confirmDialog('새로 근거를 찾으면 지금까지의 대화(근거·콘티·시안)를 지우고 처음부터 시작합니다. 계속할까요?'))) return;
     commit({ product, messages: [], evidence: '', chosenEvidence: '', conti: '', mockup: '', shotPhotos: {} });
-    runStep('evidence', buildEvidencePrompt(productForPrompt()), { images: project.photos, webSearch: true });
+    const webSearch = backend.mode === 'api';
+    runStep('evidence', buildEvidencePrompt(productForPrompt(), { webSearch }), { images: project.photos, webSearch });
   });
 }
 
@@ -341,7 +352,7 @@ function bindConti() {
 }
 
 function bindRevisions() {
-  mountRevisionForms((step, values, form) => {
+  mountRevisionForms(async (step, values, form) => {
     let text;
     try {
       text = buildRevisionPrompt(values);
@@ -350,9 +361,9 @@ function bindRevisions() {
       return;
     }
     const vague = findVagueWords(text);
-    if (vague.length && !window.confirm(`"${vague.join('", "')}" 같은 말은 AI가 무엇인지 모릅니다. 구체적으로(크기·위치·색) 바꾸는 걸 권합니다. 그대로 보낼까요?`)) return;
+    if (vague.length && !(await confirmDialog(`"${vague.join('", "')}" 같은 말은 AI가 무엇인지 모릅니다. 구체적으로(크기·위치·색) 바꾸는 걸 권합니다. 그대로 보낼까요?`))) return;
     const later = LATER_FIELDS[step].filter((f) => project[f]);
-    if (later.length && !window.confirm('이 단계를 고치면 뒤 단계 결과는 지워지고 다시 만들어야 합니다. 계속할까요?')) return;
+    if (later.length && !(await confirmDialog('이 단계를 고치면 뒤 단계 결과는 지워지고 다시 만들어야 합니다. 계속할까요?'))) return;
     form.reset();
     runStep(step, `[${step === 'evidence' ? '근거자료' : step === 'conti' ? '콘티' : '시안'} 수정]\n${text}${step === 'mockup' ? '\n결과는 처음과 같은 형식(## 시안 / ```html / ## 카피 원문 / ## 컷리스트)으로 전체를 다시 줘.' : ''}`);
   });
@@ -389,6 +400,11 @@ function bindMockupAndExport() {
         const a = document.createElement('a');
         a.href = slice.dataUrl;
         a.download = slice.name;
+        a.addEventListener('click', async (event) => {
+          event.preventDefault();
+          const blob = await (await fetch(slice.dataUrl)).blob();
+          await downloadBlob(blob, slice.name);
+        });
         const img = document.createElement('img');
         img.src = slice.dataUrl;
         img.alt = `상세 이미지 ${i + 1}`;
@@ -407,7 +423,7 @@ function bindMockupAndExport() {
   $('#download-all').addEventListener('click', async () => {
     for (const slice of lastSlices) {
       const blob = await (await fetch(slice.dataUrl)).blob();
-      downloadBlob(blob, slice.name);
+      if (!(await downloadBlob(blob, slice.name))) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
   });
@@ -440,14 +456,40 @@ function bindMockupAndExport() {
     }
   });
 
-  $('#new-project').addEventListener('click', () => {
-    if (!window.confirm('지금 프로젝트를 지우고 새로 시작할까요? 필요하면 먼저 프로젝트 파일로 저장하세요.')) return;
+  $('#new-project').addEventListener('click', async () => {
+    if (!(await confirmDialog('지금 프로젝트를 지우고 새로 시작할까요? 필요하면 먼저 프로젝트 파일로 저장하세요.'))) return;
     project = { ...EMPTY_PROJECT, model: project.model };
     saveProject(project);
     $('#product-form').reset();
     $('#conti-form').reset();
     renderAll();
   });
+}
+
+/** 아티팩트(claude.ai) 안이면 Claude 계정(sample)과 저장(downloads) 기능으로 바꾼다. */
+async function detectBackend() {
+  if (typeof window.claude?.use !== 'function') return backend.mode;
+  const [sample, downloads] = await Promise.all([
+    window.claude.use('sample').catch(() => null),
+    window.claude.use('downloads').catch(() => null),
+  ]);
+  if (downloads) {
+    setSaver(async (blob, filename) => {
+      try {
+        await downloads.save({ filename, data: blob });
+        return true;
+      } catch (error) {
+        if (error?.code !== 'declined') setStatus(`파일을 저장하지 못했습니다(${error?.code ?? '알 수 없음'}).`, 'error');
+        return false;
+      }
+    });
+  }
+  if (sample) {
+    backend = createSampleBackend(sample);
+    document.body.classList.add('mode-claude');
+    setStatus('Claude 계정으로 실행됩니다. API 키가 필요 없습니다. 처음 실행할 때 Claude 사용 허용 창이 뜹니다.', 'ok');
+  }
+  return backend.mode;
 }
 
 function init() {
@@ -466,8 +508,12 @@ function init() {
   $('#stop').addEventListener('click', () => abortController?.abort());
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
-  if (!loadApiKey()) setStatus('처음이라면 오른쪽 위 "설정"에서 Claude API 키를 넣어 주세요.');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  detectBackend().then((mode) => {
+    if (mode === 'api' && !loadApiKey()) setStatus('처음이라면 오른쪽 위 "설정"에서 Claude API 키를 넣어 주세요.');
+    if (mode === 'api' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  });
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

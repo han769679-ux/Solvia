@@ -25,9 +25,9 @@ export const SYSTEM_PROMPT = [
 ].join('\n');
 
 /** 1단계 — 근거 명령문 */
-export function buildEvidencePrompt(product) {
+export function buildEvidencePrompt(product, { webSearch = true } = {}) {
   const p = product ?? {};
-  return [
+  const lines = [
     `[역할] 너는 ${orBlank(p.category)} 상세페이지를 기획하는 리서처야. 지금은 상세페이지를 만들지 말고 근거자료만 만든다.`,
     `[제품] ${orBlank(p.name)} / ${orBlank(p.volume)} / ${orBlank(p.price)}`,
     `[타깃] ${orBlank(p.target)}`,
@@ -45,7 +45,15 @@ export function buildEvidencePrompt(product) {
     '',
     '[결과물] 주장별 근거표(출처 링크 포함) / 쓰면 안 되는 말 목록 / 반박 질문과 답',
     '마지막에 "남길 주장 3개" 후보를 근거가 강한 순서로 적어.',
-  ].join('\n');
+  ];
+  if (!webSearch) {
+    lines.push(
+      '',
+      '[참고] 지금은 웹 검색을 할 수 없어. 알고 있는 자료 중 출처(기관·문서명·연도)를 댈 수 있는 것만 쓰고,',
+      '링크·수치·연도가 확실하지 않으면 지어내지 말고 "확인 필요"로 표시해. 확인 필요 항목은 표 아래에 따로 모아 줘.',
+    );
+  }
+  return lines.join('\n');
 }
 
 /** 2단계 — 콘티 명령문 (1단계에서 사용자가 확정한 근거를 앞에 붙인다) */

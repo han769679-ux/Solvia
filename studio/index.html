@@ -22,7 +22,7 @@
     <span class="muted small">근거 → 콘티 → 시안</span>
   </div>
   <div class="top__meta">
-    <span class="small muted" id="cost" title="이 프로젝트에서 쓴 Claude API 비용(추정)">$0.00</span>
+    <span class="small muted only-api" id="cost" title="이 프로젝트에서 쓴 Claude API 비용(추정)">$0.00</span>
     <button type="button" class="btn btn--ghost" id="open-settings">설정</button>
   </div>
 </header>
@@ -30,7 +30,8 @@
 <dialog id="settings" class="sheet">
   <form method="dialog" class="stack">
     <h2>설정</h2>
-    <label class="field">Claude API 키
+    <p class="callout only-claude">이 화면은 <strong>Claude 계정</strong>으로 실행됩니다. API 키와 별도 요금이 필요 없고, Claude 사용량에서 차감됩니다. 근거 단계 웹 검색은 GitHub Pages 버전(API 키)에서만 됩니다.</p>
+    <label class="field only-api">Claude API 키
       <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
       <span class="small muted">키는 이 기기의 브라우저에만 저장되고, Anthropic API로만 보냅니다. 공용 기기에서는 쓰지 마세요.</span>
     </label>
@@ -40,8 +41,18 @@
     </label>
     <div class="row">
       <button type="button" class="btn" id="save-settings">저장</button>
-      <button type="button" class="btn btn--ghost" id="clear-key">키 지우기</button>
+      <button type="button" class="btn btn--ghost only-api" id="clear-key">키 지우기</button>
       <button value="close" class="btn btn--ghost">닫기</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="sheet">
+  <form method="dialog" class="stack">
+    <p id="confirm-message"></p>
+    <div class="row">
+      <button value="ok" class="btn">계속</button>
+      <button value="cancel" class="btn btn--ghost">취소</button>
     </div>
   </form>
 </dialog>

@@ -74,3 +74,10 @@ test('reference image prompt builds single, grid and gif variants', () => {
   assert.match(gif, /4 consecutive frames of the same scene: pouring/);
   assert.match(buildReferenceImagePrompt(), /\[Scene\] \(미입력\)/);
 });
+
+test('evidence prompt without web search asks to mark uncertain sources', () => {
+  const offline = buildEvidencePrompt(product, { webSearch: false });
+  assert.match(offline, /웹 검색을 할 수 없어/);
+  assert.match(offline, /확인 필요/);
+  assert.doesNotMatch(buildEvidencePrompt(product), /웹 검색을 할 수 없어/);
+});

@@ -39,7 +39,7 @@ h3 { font-size: 17px; margin: var(--space-5) 0 var(--space-2); }
 .small { font-size: 13px; }
 
 .top {
-  position: sticky; top: 0; z-index: 5;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
@@ -191,3 +191,9 @@ summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
   .live { max-width: 1180px; }
   .live pre { max-height: 22vh; }
 }
+
+/* ---------- 실행 방식: API 키(기본) / Claude 계정(아티팩트) ---------- */
+.only-claude { display: none; }
+body.mode-claude .only-claude { display: block; }
+body.mode-claude .only-api { display: none !important; }
+#confirm-message { margin: 0; font-size: 16px; line-height: 1.6; }
