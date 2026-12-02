@@ -13,6 +13,7 @@
 <script src="vendor/marked.min.js" defer></script>
 <script src="vendor/purify.min.js" defer></script>
 <script src="vendor/html2canvas.min.js" defer></script>
+<script src="vendor/jspdf.umd.min.js" defer></script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -56,6 +57,12 @@
     </div>
   </form>
 </dialog>
+
+<nav class="apps" aria-label="업무">
+  <button type="button" data-app="detail">상세페이지</button>
+  <button type="button" data-app="orders">발주</button>
+  <button type="button" data-app="docs">견적·명세표</button>
+</nav>
 
 <nav class="steps" aria-label="단계">
   <button type="button" data-stage="product">① 제품</button>
@@ -230,6 +237,67 @@
         </div>
       </div>
     </div>
+  </section>
+
+
+  <!-- ===== 발주 도우미 ===== -->
+  <section class="panel app-section" data-app-section="orders">
+    <h2>발주 도우미</h2>
+    <p class="muted small">주문 표를 붙여 넣으면 공급처별 발주 메시지·엑셀을 만들고, 송장을 받아 스마트스토어 발송처리 엑셀까지 만듭니다. 고객 정보는 이 기기에만 저장되고 Claude나 다른 곳으로 보내지 않습니다.</p>
+
+    <details id="ord-setup" class="ord-setup">
+      <summary>설정 — 공급처 · 상품 연결</summary>
+      <div class="grid2">
+        <label class="field">발주 메시지에 쓸 상호<input id="ord-shop" placeholder="쏠비아"></label>
+        <label class="field">내가 직접 발송할 때 택배사<select id="ord-self-courier"></select></label>
+      </div>
+      <h3>공급처</h3>
+      <p class="small muted">이름 · 발송 마감 시각(예: 14:00) · 택배사. 마감이 지나서 발주하면 "다음 발송일"로 표시합니다.</p>
+      <div id="ord-suppliers" class="stack"></div>
+      <div class="row"><button type="button" class="btn btn--ghost" id="ord-add-supplier">+ 공급처 추가</button></div>
+      <h3>상품 연결</h3>
+      <p class="small muted">쇼핑몰 상품번호(또는 상품명에 들어가는 키워드)마다 공급처와 배송 방식을 정합니다. 연결 안 된 주문은 발주하지 않고 알려 드립니다.</p>
+      <div id="ord-rules" class="stack"></div>
+      <div class="row"><button type="button" class="btn btn--ghost" id="ord-add-rule">+ 상품 연결 추가</button></div>
+    </details>
+
+    <h3>① 주문 불러오기</h3>
+    <p class="small muted">스마트스토어 판매자센터 → 주문 엑셀 다운로드 → 엑셀에서 열고 <strong>제목 줄까지 전체 선택(Ctrl+A) → 복사(Ctrl+C)</strong> → 아래에 붙여 넣기. 처음이면 연습용 가짜 주문으로 먼저 해 보세요.</p>
+    <textarea id="ord-paste" rows="5" placeholder="주문 표를 여기에 붙여 넣으세요"></textarea>
+    <div class="row">
+      <button type="button" class="btn" id="ord-read">주문 읽기</button>
+      <label class="btn btn--ghost">CSV 파일 올리기<input type="file" id="ord-file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></label>
+      <button type="button" class="btn btn--ghost" id="ord-sample">연습용 가짜 주문</button>
+    </div>
+
+    <h3>② 확인 · ③ 공급처별 발주</h3>
+    <div id="ord-plan" class="stack"></div>
+
+    <section id="ord-tracking-section" hidden>
+      <h3>④ 송장 받기</h3>
+      <p class="small muted">공급처가 카톡으로 보낸 송장을 그대로 붙여 넣으세요. "주문번호 송장번호" 줄, "받는 분 이름 송장번호" 줄, 공급처가 채워 보낸 엑셀 표 모두 읽습니다.</p>
+      <textarea id="ord-reply" rows="4" placeholder="예: 2027030200001 612345678901"></textarea>
+      <div class="row"><button type="button" class="btn" id="ord-apply-reply">송장 넣기</button></div>
+      <ul id="ord-reply-problems" class="ord-problems small"></ul>
+      <div id="ord-tracking-table" class="ord-table-wrap"></div>
+      <h3>⑤ 스마트스토어 발송처리</h3>
+      <p id="ord-tracking-summary" class="ord-alert"></p>
+      <div class="row"><button type="button" class="btn" id="ord-shipment">발송처리 엑셀 받기</button></div>
+      <p class="small muted">판매자센터 → 배송현황 관리(발송처리) → 엑셀 일괄발송에 올리세요. 업로드 결과에서 <strong>실패 건</strong>을 꼭 확인하세요. 처음 한 번은 판매자센터 양식의 열 이름과 같은지 확인이 필요합니다.</p>
+    </section>
+
+    <h3>기록</h3>
+    <ul id="ord-log" class="ord-log small"></ul>
+    <div class="row">
+      <button type="button" class="btn btn--ghost" id="ord-export-log">기록 파일 받기</button>
+      <button type="button" class="btn btn--danger" id="ord-clear">주문 데이터 지우기</button>
+    </div>
+  </section>
+
+  <!-- ===== 견적서·거래명세표 ===== -->
+  <section class="panel app-section" data-app-section="docs">
+    <h2>견적서 · 거래명세표</h2>
+    <div id="docs-root"></div>
   </section>
 
   <section class="live" id="live" hidden>

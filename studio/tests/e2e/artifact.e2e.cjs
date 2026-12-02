@@ -143,6 +143,20 @@ function mockClaude() {
   const contiCall = (await page.evaluate(() => window.__calls)).at(-1);
   assert.match(contiCall.turns.map((t) => t.content).join('\n'), /example\.org/, 'conti sees pasted evidence');
 
+  // 견적서 PDF도 아티팩트 저장 기능으로 저장되는지
+  await page.click('.apps [data-app=docs]');
+  await page.waitForSelector('#docs-root .docs-layout');
+  await page.locator('#docs-root details fieldset input').nth(1).fill('연습상사');
+  await page.click('text=+ 새 거래처');
+  await page.locator('#docs-root > .docs-layout > .stack > fieldset input').nth(1).fill('연습거래처');
+  const docItem = page.locator('.doc-item').first().locator('input');
+  await docItem.nth(0).fill('통신기');
+  await docItem.nth(4).fill('5000000');
+  const savesBefore = await page.evaluate(() => window.__saves.length);
+  await page.click('text=PDF 받기');
+  await page.waitForFunction((n) => window.__saves.length > n, savesBefore);
+  assert.match((await page.evaluate(() => window.__saves.at(-1))).filename, /^견적서_연습거래처_\d{8}\.pdf$/);
+
   assert.equal(apiHits, 0, 'artifact mode never calls the API directly');
   assert.deepEqual(errors, []);
   await browser.close();

@@ -8,6 +8,8 @@ import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './pa
 import { runTurn, toUserContent, describeError } from './claude.js';
 import { createSampleBackend } from './sample-backend.js';
 import { createChatResearch } from './chat-research.js';
+import { createOrdersPanel } from './orders/ui.js';
+import { createDocsPanel } from './docs/ui.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -499,6 +501,28 @@ async function detectBackend() {
   return backend.mode;
 }
 
+const APP_KEY = 'studio.app';
+const APPS = ['detail', 'orders', 'docs'];
+const appPanels = {};
+
+function showApp(app) {
+  const target = APPS.includes(app) ? app : 'detail';
+  document.body.dataset.app = target;
+  document.querySelectorAll('.apps button').forEach((b) => {
+    if (b.dataset.app === target) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  try { localStorage.setItem(APP_KEY, target); } catch { /* 저장 못 해도 동작 */ }
+  if (target === 'orders') {
+    appPanels.orders ??= createOrdersPanel();
+    appPanels.orders.render();
+  }
+  if (target === 'docs') {
+    appPanels.docs ??= createDocsPanel();
+    appPanels.docs.render();
+  }
+}
+
 function init() {
   bindSettings();
   bindProduct();
@@ -532,6 +556,10 @@ function init() {
   $('#stop').addEventListener('click', () => abortController?.abort());
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
+  document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
+  let savedApp = 'detail';
+  try { savedApp = localStorage.getItem(APP_KEY) ?? 'detail'; } catch { /* 기본값 */ }
+  showApp(savedApp);
   detectBackend().then((mode) => {
     if (mode === 'api' && !loadApiKey()) setStatus('처음이라면 오른쪽 위 "설정"에서 Claude API 키를 넣어 주세요.');
     if (mode === 'api' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

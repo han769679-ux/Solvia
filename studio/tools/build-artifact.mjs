@@ -34,6 +34,7 @@ const html = [
   inlineScript(read('vendor/marked.min.js')),
   inlineScript(read('vendor/purify.min.js')),
   inlineScript(read('vendor/html2canvas.min.js')),
+  inlineScript(read('vendor/jspdf.umd.min.js')),
   inlineScript(appJs),
   '',
 ].join('\n');
