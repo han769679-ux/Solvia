@@ -69,6 +69,8 @@ function mockClaude() {
   await page.fill('[name=claim1]', '수확한 날 보낸다');
   await page.setInputFiles('#photos', path.join(ROOT, 'icon-512.png'));
   await page.waitForSelector('#photo-thumbs img');
+  assert.equal(await page.isChecked('[name=researchMode][value=chat]'), true, 'chat research is the default');
+  await page.check('[name=researchMode][value=quick]');
   await page.click('#product-form button[type=submit]');
   await page.waitForSelector('[data-panel=evidence]:not([hidden]) #evidence-output table');
 
@@ -108,6 +110,38 @@ function mockClaude() {
   assert.equal(saves[0].filename, '상세_01.jpg');
   assert.match(saves[1].filename, /\.studio\.json$/);
   await page.screenshot({ path: path.join(OUT, 'artifact-export.png'), fullPage: true });
+
+  // Claude 채팅에서 웹 검색으로 근거 찾기: 명령문 복사 → 답변 붙여넣기 → 저장
+  const callsBefore = await page.evaluate(() => window.__calls.length);
+  await page.click('.steps [data-stage=product]');
+  await page.check('[name=researchMode][value=chat]');
+  await page.click('#product-form button[type=submit]');
+  await page.waitForSelector('#confirm[open]');
+  await page.click('#confirm button[value=ok]');
+  await page.waitForSelector('#chat-research:not([hidden])');
+  assert.equal(await page.getAttribute('#chat-open', 'href'), 'https://claude.ai/new');
+  await page.click('#chat-show');
+  const prompt = await page.inputValue('#chat-prompt');
+  assert.match(prompt, /출처 링크를 붙여/);
+  assert.match(prompt, /제품 사진 1장/);
+  await page.fill('#chat-answer', '짧음');
+  await page.click('#chat-save');
+  assert.match(await page.textContent('#status'), /답변 전체/);
+  await page.fill('#chat-answer', prompt);
+  await page.click('#chat-save');
+  assert.match(await page.textContent('#status'), /명령문이 붙여/);
+  const answer = '| 주장 | 신호등 | 출처 |\n|---|---|---|\n| 수확일 발송 | 🟡 | https://example.org/a |\n\n남길 주장 3개: 수확일 표시, 농가 직송, 제철만';
+  await page.fill('#chat-answer', answer);
+  await page.click('#chat-save');
+  await page.waitForSelector('[data-panel=evidence]:not([hidden]) #evidence-output table');
+  assert.match(await page.inputValue('#chat-evidence-check, #chosen-evidence'), /농가 직송/);
+  assert.equal(await page.evaluate(() => window.__calls.length), callsBefore, 'chat research spends no in-app Claude call');
+  await page.screenshot({ path: path.join(OUT, 'artifact-chat-evidence.png'), fullPage: true });
+  await page.fill('[name=coreMessage]', '언제 딴 딸기인지 알고 산다');
+  await page.click('#conti-form button[type=submit]');
+  await page.waitForSelector('[data-panel=conti]:not([hidden]) #conti-output table');
+  const contiCall = (await page.evaluate(() => window.__calls)).at(-1);
+  assert.match(contiCall.turns.map((t) => t.content).join('\n'), /example\.org/, 'conti sees pasted evidence');
 
   assert.equal(apiHits, 0, 'artifact mode never calls the API directly');
   assert.deepEqual(errors, []);

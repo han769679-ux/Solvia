@@ -81,3 +81,22 @@ test('evidence prompt without web search asks to mark uncertain sources', () => 
   assert.match(offline, /확인 필요/);
   assert.doesNotMatch(buildEvidencePrompt(product), /웹 검색을 할 수 없어/);
 });
+
+import { buildChatResearchPrompt, checkPastedEvidence, SYSTEM_PROMPT } from '../js/prompts.js';
+
+test('chat research prompt carries rules, web-search evidence prompt and source rule', () => {
+  const text = buildChatResearchPrompt(product, { photoCount: 2 });
+  assert.ok(text.startsWith(SYSTEM_PROMPT.split('\n')[0]));
+  assert.match(text, /해외 논문·공공기관 자료까지 찾아/);
+  assert.doesNotMatch(text, /웹 검색을 할 수 없어/);
+  assert.match(text, /출처 링크를 붙여/);
+  assert.match(text, /제품 사진 2장/);
+  assert.doesNotMatch(buildChatResearchPrompt(product), /제품 사진 \d+장/);
+  assert.doesNotMatch(text, /\n\n\n/);
+});
+
+test('checkPastedEvidence rejects short text and the prompt itself', () => {
+  assert.match(checkPastedEvidence('짧음'), /답변 전체/);
+  assert.match(checkPastedEvidence(buildChatResearchPrompt(product)), /명령문이 붙여/);
+  assert.equal(checkPastedEvidence('| 주장 | 신호등 | 출처 |\n|---|---|---|\n'.repeat(5)), '');
+});

@@ -153,3 +153,31 @@ export function buildReferenceImagePrompt({ mainColor, subColor, scenes = [], gi
   const grid = filled.slice(0, 4).map((s, i) => `${i + 1}) ${s}`).join(' ');
   return [...common, `[Scene] Make a 2x2 grid of four different scenes: ${grid}`].join('\n');
 }
+
+/** 최소 길이: 이보다 짧은 붙여넣기는 근거표가 아니라고 본다 */
+export const MIN_PASTED_EVIDENCE = 80;
+
+/**
+ * Claude 채팅(웹 검색 가능)에 붙여 넣을 1단계 명령문. 규칙까지 한 번에 담는다.
+ * @param {object} product
+ * @param {{ photoCount?: number }} [options]
+ */
+export function buildChatResearchPrompt(product, { photoCount = 0 } = {}) {
+  return [
+    SYSTEM_PROMPT,
+    '',
+    buildEvidencePrompt(product, { webSearch: true }),
+    '',
+    '[출처] 반드시 웹 검색으로 직접 확인한 자료만 근거로 쓰고, 근거마다 출처 링크를 붙여.',
+    '찾지 못한 근거는 지어내지 말고 "근거 못 찾음"이라고 써.',
+    photoCount > 0 ? `[사진] 제품 사진 ${photoCount}장을 첨부했어. 라벨·포장 표기도 근거로 읽어 줘.` : '',
+  ].filter((line, i, all) => line !== '' || (all[i - 1] !== '' && i > 0)).join('\n').trim();
+}
+
+/** 붙여 넣은 근거가 쓸 만한지 확인한다. 문제가 있으면 안내 문구, 없으면 ''. */
+export function checkPastedEvidence(text) {
+  const value = String(text ?? '').trim();
+  if (value.length < MIN_PASTED_EVIDENCE) return 'Claude 채팅의 답변 전체를 복사해서 붙여 넣어 주세요.';
+  if (value.includes('[역할] 너는') && value.includes('[할 일]')) return '명령문이 붙여 넣어졌습니다. 명령문이 아니라 Claude의 답변을 붙여 넣어 주세요.';
+  return '';
+}

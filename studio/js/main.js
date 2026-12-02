@@ -7,6 +7,7 @@ import {
 import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './parse.js';
 import { runTurn, toUserContent, describeError } from './claude.js';
 import { createSampleBackend } from './sample-backend.js';
+import { createChatResearch } from './chat-research.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -24,6 +25,7 @@ let project = loadProject();
 let busy = false;
 let abortController = null;
 let reviewPanel = null;
+let chatResearch = null;
 
 /** API 키로 직접 부르는 기본 방식(GitHub Pages 등). 아티팩트 안이면 detectBackend가 Claude 계정 방식으로 바꾼다. */
 const apiBackend = {
@@ -329,7 +331,12 @@ function bindProduct() {
       return;
     }
     if (project.messages.length && !(await confirmDialog('새로 근거를 찾으면 지금까지의 대화(근거·콘티·시안)를 지우고 처음부터 시작합니다. 계속할까요?'))) return;
-    commit({ product, messages: [], evidence: '', chosenEvidence: '', conti: '', mockup: '', shotPhotos: {} });
+    commit({ product, messages: [], evidence: '', chosenEvidence: '', conti: '', mockup: '', shotPhotos: {}, reviewChecks: {} });
+    if (backend.mode === 'claude' && new FormData(form).get('researchMode') !== 'quick') {
+      renderAll();
+      chatResearch.open();
+      return;
+    }
     const webSearch = backend.mode === 'api';
     runStep('evidence', buildEvidencePrompt(productForPrompt(), { webSearch }), { images: project.photos, webSearch });
   });
@@ -498,6 +505,23 @@ function init() {
   bindConti();
   bindRevisions();
   bindMockupAndExport();
+  chatResearch = createChatResearch({
+    getProject: () => project,
+    productForPrompt,
+    onSaved: (prompt, answer) => {
+      commit({
+        messages: [{ role: 'user', content: prompt }, { role: 'assistant', content: answer }],
+        evidence: answer,
+        chosenEvidence: answer,
+        conti: '',
+        mockup: '',
+        reviewChecks: {},
+        stage: 'evidence',
+      });
+      renderAll();
+      setStatus('근거를 저장했습니다. 약한 주장은 빼고 확정본을 다듬은 뒤 콘티를 만드세요.', 'ok');
+    },
+  });
   reviewPanel = createReviewPanel({
     getProject: () => project,
     commit,

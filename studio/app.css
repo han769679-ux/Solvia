@@ -197,3 +197,15 @@ summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
 body.mode-claude .only-claude { display: block; }
 body.mode-claude .only-api { display: none !important; }
 #confirm-message { margin: 0; font-size: 16px; line-height: 1.6; }
+
+/* ---------- Claude 채팅으로 근거 찾기 ---------- */
+body.mode-claude .research-mode { display: flex; }
+.research-mode .check { align-items: flex-start; }
+.chat-research { margin-top: var(--space-5); padding: var(--space-4); border: 2px solid var(--accent); border-radius: var(--radius); background: var(--bg); }
+.chat-research h3 { margin-top: 0; }
+.chat-steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--space-4); }
+.chat-steps textarea { margin-top: var(--space-2); }
+a.btn { text-decoration: none; }
+@media (min-width: 1024px) {
+  #product-form > .research-mode { grid-column: 1 / -1; }
+}

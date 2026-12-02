@@ -93,11 +93,40 @@
         <input type="file" id="photos" accept="image/*" multiple>
       </label>
       <div class="thumbs" id="photo-thumbs"></div>
+      <fieldset class="stack only-claude research-mode">
+        <legend>근거 찾는 방법</legend>
+        <label class="check"><input type="radio" name="researchMode" value="chat" checked>
+          <span><strong>Claude 채팅에서 웹 검색으로 찾기 (추천)</strong><br><span class="small muted">명령문을 복사해 Claude 새 채팅에 붙여 넣고, 답변을 다시 붙여 넣습니다. 출처 링크까지 확인됩니다.</span></span></label>
+        <label class="check"><input type="radio" name="researchMode" value="quick">
+          <span><strong>이 화면에서 바로 찾기 (웹 검색 없음)</strong><br><span class="small muted">빠르지만 Claude가 아는 자료만 씁니다. 불확실한 출처는 "확인 필요"로 표시됩니다.</span></span></label>
+      </fieldset>
       <div class="row">
         <button type="submit" class="btn">1단계 근거 찾기</button>
-        <span class="small muted">웹 검색까지 하므로 몇 분 걸릴 수 있습니다.</span>
+        <span class="small muted only-api">웹 검색까지 하므로 몇 분 걸릴 수 있습니다.</span>
       </div>
     </form>
+
+    <section id="chat-research" class="chat-research" hidden>
+      <h3>Claude 채팅에서 근거 찾기</h3>
+      <ol class="chat-steps">
+        <li>
+          <strong>명령문 복사</strong>
+          <div class="row"><button type="button" class="btn" id="chat-copy">명령문 복사</button><button type="button" class="btn btn--ghost" id="chat-show">명령문 보기</button></div>
+          <textarea id="chat-prompt" rows="8" readonly hidden></textarea>
+        </li>
+        <li>
+          <strong>Claude 새 채팅에 붙여 넣고 보내기</strong>
+          <div class="row"><a class="btn btn--ghost" id="chat-open" target="_blank" rel="noopener noreferrer">Claude 새 채팅 열기 ↗</a></div>
+          <p class="small muted">채팅 입력창 아래 도구 메뉴에서 <strong>웹 검색</strong>이 켜져 있는지 확인하세요. 더 꼼꼼히 찾으려면 <strong>리서치</strong>를 켜도 됩니다.</p>
+          <p class="small muted" id="chat-photo-note" hidden>제품 사진은 채팅에 직접 첨부해 주세요(이 화면의 사진은 채팅으로 넘어가지 않습니다).</p>
+        </li>
+        <li>
+          <strong>Claude 답변 전체를 복사해 붙여 넣기</strong>
+          <textarea id="chat-answer" rows="8" placeholder="Claude 채팅의 답변(근거표·쓰면 안 되는 말·반박 질문)을 여기에 붙여 넣으세요."></textarea>
+          <div class="row"><button type="button" class="btn" id="chat-save">근거로 저장하고 ② 근거로 가기</button><button type="button" class="btn btn--ghost" id="chat-cancel">닫기</button></div>
+        </li>
+      </ol>
+    </section>
   </section>
 
   <!-- ② 근거 -->
