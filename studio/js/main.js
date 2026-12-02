@@ -1,4 +1,4 @@
-// 상세페이지 스튜디오: 근거 → 콘티 → 시안 → 이미지 내보내기 흐름을 묶는다.
+// 요셉의 사무실: 상세페이지(근거 → 콘티 → 시안 → 이미지), 발주, 견적서·거래명세표를 묶는다.
 
 import {
   buildEvidencePrompt, buildContiPrompt, buildMockupPrompt, buildRevisionPrompt,

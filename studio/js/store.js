@@ -81,7 +81,7 @@ export function parseProjectFile(text) {
     throw new Error('프로젝트 파일(JSON)을 읽을 수 없습니다.');
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.messages ?? [])) {
-    throw new Error('상세페이지 스튜디오 프로젝트 파일이 아닙니다.');
+    throw new Error('요셉의 사무실 상세페이지 프로젝트 파일이 아닙니다.');
   }
   return { ...EMPTY_PROJECT, ...parsed };
 }

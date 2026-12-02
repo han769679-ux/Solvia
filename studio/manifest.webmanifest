@@ -1,7 +1,7 @@
 {
-  "name": "상세페이지 스튜디오",
-  "short_name": "상세 스튜디오",
-  "description": "근거 → 콘티 → 시안 순서로 스마트스토어 상세페이지를 만드는 개인용 도구",
+  "name": "요셉의 사무실",
+  "short_name": "요셉의 사무실",
+  "description": "상세페이지 · 발주 · 견적서를 한곳에서 하는 쏠비아 업무 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -9,8 +9,20 @@
   "background_color": "#f7f3ec",
   "theme_color": "#7a4a2c",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

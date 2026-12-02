@@ -1,5 +1,5 @@
 // 앱 화면 파일만 캐시해 오프라인에서도 열리게 한다. Claude API 요청(다른 출처)은 건드리지 않는다.
-const CACHE = 'studio-v5';
+const CACHE = 'studio-v6';
 const SHELL = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'js/main.js', 'js/prompts.js', 'js/parse.js', 'js/claude.js', 'js/store.js', 'js/frame.js', 'js/capture.js', 'js/ui.js',
