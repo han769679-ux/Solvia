@@ -1,8 +1,9 @@
 // 앱 화면 파일만 캐시해 오프라인에서도 열리게 한다. Claude API 요청(다른 출처)은 건드리지 않는다.
-const CACHE = 'studio-v1';
+const CACHE = 'studio-v2';
 const SHELL = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'js/main.js', 'js/prompts.js', 'js/parse.js', 'js/claude.js', 'js/store.js', 'js/frame.js', 'js/capture.js', 'js/ui.js',
+  'js/compliance.js', 'js/review.js',
   'vendor/anthropic-sdk.js', 'vendor/marked.min.js', 'vendor/purify.min.js', 'vendor/html2canvas.min.js',
 ];
 

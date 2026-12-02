@@ -2,7 +2,7 @@
 // 캡처용 iframe은 sandbox="allow-same-origin"만 줘서 시안 안의 스크립트가 전혀 실행되지 않게 하고,
 // 부모 페이지의 html2canvas(vendor/html2canvas.min.js)로 찍는다.
 
-import { DETAIL_IMAGE_WIDTH, MAX_SLICE_HEIGHT, sliceHeights } from './parse.js';
+import { DETAIL_IMAGE_WIDTH, MAX_SLICE_HEIGHT, planSegments } from './parse.js';
 
 const CAPTURE_FRAME_WIDTH = 430;
 const SETTLE_MS = 300;
@@ -16,11 +16,12 @@ function waitForLoad(frame) {
 }
 
 /**
- * @param {string} srcdoc 캡처할 문서(buildFrameDoc 결과)
- * @param {(done: number, total: number) => void} [onProgress]
- * @returns {Promise<string[]>} 위에서 아래 순서의 JPEG data URL
+ * @param {string} srcdoc 캡처할 문서(buildCaptureDoc 결과)
+ * @param {{ gifShots?: Record<string, string>, onProgress?: (done: number, total: number) => void }} [options]
+ *   gifShots: GIF 컷 번호 → 원본 GIF data URL. 그 자리는 캡처하지 않고 원본 GIF를 그대로 끼운다.
+ * @returns {Promise<{ kind: 'jpg' | 'gif', dataUrl: string }[]>} 위에서 아래 순서
  */
-export async function captureDocument(srcdoc, onProgress) {
+export async function captureDocument(srcdoc, { gifShots = {}, onProgress } = {}) {
   const html2canvas = globalThis.html2canvas;
   if (typeof html2canvas !== 'function') throw new Error('이미지 도구를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
 
@@ -49,16 +50,26 @@ export async function captureDocument(srcdoc, onProgress) {
     frame.style.height = `${height}px`;
 
     const scale = DETAIL_IMAGE_WIDTH / width;
-    const slices = sliceHeights(height, Math.floor(MAX_SLICE_HEIGHT / scale));
+    const gifRects = Object.keys(gifShots).flatMap((id) => {
+      const el = doc.querySelector(`[data-shot="${id}"]`);
+      if (!el) return [];
+      const rect = el.getBoundingClientRect();
+      return [{ id, top: rect.top, bottom: rect.bottom }];
+    });
+    const segments = planSegments(height, gifRects, Math.floor(MAX_SLICE_HEIGHT / scale));
     const images = [];
-    for (const [index, slice] of slices.entries()) {
-      const canvas = await html2canvas(doc.documentElement, {
-        scale, x: 0, y: slice.y, width, height: slice.height,
-        windowWidth: width, windowHeight: height, scrollX: 0, scrollY: 0,
-        backgroundColor: '#ffffff', useCORS: true, logging: false,
-      });
-      images.push(canvas.toDataURL('image/jpeg', JPEG_QUALITY));
-      onProgress?.(index + 1, slices.length);
+    for (const [index, segment] of segments.entries()) {
+      if (segment.type === 'gif') {
+        images.push({ kind: 'gif', dataUrl: gifShots[segment.id] });
+      } else {
+        const canvas = await html2canvas(doc.documentElement, {
+          scale, x: 0, y: segment.y, width, height: segment.height,
+          windowWidth: width, windowHeight: height, scrollX: 0, scrollY: 0,
+          backgroundColor: '#ffffff', useCORS: true, logging: false,
+        });
+        images.push({ kind: 'jpg', dataUrl: canvas.toDataURL('image/jpeg', JPEG_QUALITY) });
+      }
+      onProgress?.(index + 1, segments.length);
     }
     return images;
   } finally {

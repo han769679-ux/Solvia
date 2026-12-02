@@ -29,7 +29,7 @@ body{margin:0;font-family:sans-serif;background:#fff}section{min-height:640px;pa
 .count{font-size:48px;font-weight:700}h2{margin:0 0 12px}</style></head><body>
 <section><h2>딴 날 바로, 우리 집으로</h2><div class="shot" data-shot="P01">📷 P01 · 수확 바구니</div></section>
 <section><h2>유통비용 약 <span class="count" data-to="49">49</span>%</h2><div class="shot" data-shot="G01" style="aspect-ratio:1/1">🎬 G01 · 그래프</div></section>
-<section><h2>사전 신청</h2><p>가정·가게·농가</p></section>
+<section><h2>사전 신청</h2><p>아이 면역에 좋은 가정·가게·농가</p></section>
 <script>
 document.querySelectorAll('.count').forEach(function(e){var n=0,t=+e.dataset.to;e.textContent='0';var id=setInterval(function(){n+=7;e.textContent=Math.min(n,t);if(n>=t)clearInterval(id)},30)});
 </script></body></html>`;
@@ -59,7 +59,10 @@ function sse(text) {
   const server = await serve();
   const base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const desktop = process.env.VIEWPORT === 'desktop';
+  const context = await browser.newContext({ viewport: desktop ? { width: 1440, height: 900 } : { width: 390, height: 844 } });
+  const tag = desktop ? 'desktop' : 'mobile';
+  const shot = (name) => page.screenshot({ path: path.join(OUT, `${tag}-${name}.png`), fullPage: !desktop });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -82,7 +85,7 @@ function sse(text) {
   await page.fill('[name=claim1]', '수확한 날 보낸다');
   await page.setInputFiles('#photos', path.join(ROOT, 'icon-512.png'));
   await page.waitForSelector('#photo-thumbs img');
-  await page.screenshot({ path: path.join(OUT, '1-product.png'), fullPage: true });
+  await shot('1-product');
   await page.click('#product-form button[type=submit]');
   await page.waitForSelector('[data-panel=evidence]:not([hidden]) #evidence-output table');
 
@@ -94,7 +97,7 @@ function sse(text) {
   assert.deepEqual(first.body.thinking, { type: 'adaptive' });
   assert.equal(first.body.tools[0].type, 'web_search_20260209');
   assert.equal(first.body.messages[0].content[0].type, 'image');
-  await page.screenshot({ path: path.join(OUT, '2-evidence.png'), fullPage: true });
+  await shot('2-evidence');
 
   await page.fill('#chosen-evidence', '확정: 수확일 표시 🟢');
   await page.fill('[name=coreMessage]', '언제 딴 딸기인지 알고 산다');
@@ -112,22 +115,35 @@ function sse(text) {
   await frame.locator('text=딴 날 바로, 우리 집으로').waitFor();
   await page.locator('.shot-row').first().locator('input[type=file]').setInputFiles(path.join(ROOT, 'icon-512.png'));
   await page.waitForSelector('.shot-row .shot-row__img[style*="background-image"]');
-  await page.screenshot({ path: path.join(OUT, '3-mockup.png'), fullPage: true });
+  const gifPath = path.join(OUT, 'tiny.gif');
+  fs.writeFileSync(gifPath, Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'));
+  await page.locator('.shot-row').nth(1).locator('input[type=file]').setInputFiles(gifPath);
+  await page.waitForFunction(() => document.querySelectorAll('.shot-row .shot-row__img[style*="background-image"]').length === 2);
+  await shot('3-mockup');
+  assert.deepEqual(await page.$$eval('[data-panel]', (ps) => ps.filter((p) => p.offsetParent !== null).map((p) => p.dataset.panel)), ['mockup'], 'only the current panel is visible');
 
   // 미리보기 iframe은 API 키가 있는 저장소에 접근할 수 없어야 한다
   const leaked = await page.frames().find((f) => f !== page.mainFrame()).evaluate(() => { try { return localStorage.getItem('studio.apiKey'); } catch (e) { return 'blocked'; } });
   assert.equal(leaked, 'blocked');
 
   await page.click('.steps [data-stage=export]');
+  assert.equal(await page.isDisabled('#capture'), true, 'checklist gates capture');
+  assert.match(await page.textContent('#risky'), /면역/);
+  assert.equal(await page.isHidden('#placeholder-warn'), true);
+  await page.fill('#notice-form [name=origin]', '국산(충남 논산)');
+  for (const box of await page.$$('#checks input')) await box.check();
+  assert.equal(await page.isDisabled('#capture'), false);
   await page.click('#capture');
   page.on('console', (m) => process.env.DEBUG && console.log('console:', m.text()));
   await page.waitForSelector('#slices a img', { timeout: 60000 }).catch(async (e) => { console.error('status:', await page.textContent('#status')); throw e; });
-  const sizes = await page.$$eval('#slices img', (imgs) => Promise.all(imgs.map((img) => img.decode().then(() => [img.naturalWidth, img.naturalHeight]))));
+  const names = await page.$$eval('#slices a', (as) => as.map((a) => a.download));
+  assert.ok(names.some((n) => n.endsWith('.gif')), `gif slice expected: ${names}`);
+  const sizes = await page.$$eval('#slices a', (as) => Promise.all(as.filter((a) => a.download.endsWith('.jpg')).map((a) => { const img = a.querySelector('img'); return img.decode().then(() => [img.naturalWidth, img.naturalHeight]); })));
   assert.ok(sizes.length >= 1);
   sizes.forEach(([w, h]) => { assert.equal(w, 860); assert.ok(h <= 2000 && h > 0); });
-  await page.screenshot({ path: path.join(OUT, '4-export.png'), fullPage: true });
+  await shot('4-export');
   const firstSlice = await page.getAttribute('#slices a', 'href');
-  fs.writeFileSync(path.join(OUT, '5-slice-01.jpg'), Buffer.from(firstSlice.split(',')[1], 'base64'));
+  fs.writeFileSync(path.join(OUT, `${tag}-5-slice-01.jpg`), Buffer.from(firstSlice.split(',')[1], 'base64'));
   // 캡처본에는 스크립트가 돌지 않은 최종값(49)이 찍혀야 한다: 첫 조각을 브라우저에서 OCR 대신 픽셀 비교 없이 확인하기 어려우므로
   // 캡처 문서에 스크립트가 남지 않는지 직접 확인한다.
   const captureDoc = await page.evaluate(async () => (await import('./js/frame.js')).buildCaptureDoc('<html><head></head><body><p onclick="x()">a</p><a href="javascript:1">b</a><script>1</script></body></html>'));
@@ -137,9 +153,10 @@ function sse(text) {
   await page.reload();
   await page.waitForSelector('[data-panel=export]:not([hidden])');
   assert.match(await page.inputValue('[name=name]'), /논산 설향 딸기/);
+  assert.equal(await page.inputValue('#notice-form [name=origin]'), '국산(충남 논산)');
 
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();
-  console.log(`E2E OK — slices: ${sizes.map((s) => s.join('x')).join(', ')}`);
+  console.log(`E2E OK (${tag}) — ${names.join(', ')}`);
 })().catch((e) => { console.error(e); process.exit(1); });

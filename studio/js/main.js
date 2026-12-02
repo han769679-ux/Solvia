@@ -9,20 +9,27 @@ import { runTurn, toUserContent, describeError, MODELS, DEFAULT_MODEL } from './
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
-import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, downloadBlob, copyText } from './ui.js';
+import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, readFileAsDataUrl, downloadBlob, copyText } from './ui.js';
+import { createReviewPanel } from './review.js';
 
 const STAGES = ['product', 'evidence', 'conti', 'mockup', 'export'];
 const MAX_PHOTOS = 5;
+const MAX_GIF_BYTES = 10 * 1024 * 1024;
 const PRODUCT_FIELDS = ['category', 'name', 'volume', 'price', 'target', 'claim1', 'claim2', 'claim3', 'attachments'];
 const CONTI_FIELDS = ['strength1', 'strength2', 'strength3', 'coreMessage', 'banned', 'mainColor', 'subColor', 'pointColor'];
 
 let project = loadProject();
 let busy = false;
 let abortController = null;
+let reviewPanel = null;
+let lastSlices = [];
 
 function commit(patch) {
   project = update(project, patch);
-  if (!saveProject(project)) {
+  const result = saveProject(project);
+  if (result === 'partial') {
+    setStatus('사진·GIF가 커서 브라우저 자동 저장에서는 빠졌습니다. 창을 닫기 전에 ⑤에서 "프로젝트 파일 저장"을 해 두세요.', 'error');
+  } else if (result === 'failed') {
     setStatus('브라우저 저장 공간이 부족해 자동 저장하지 못했습니다. ⑤에서 프로젝트 파일로 저장해 두세요.', 'error');
   }
 }
@@ -94,6 +101,7 @@ function renderMockup() {
     ? buildFrameDoc(html, { shotCss: buildShotCss(project.shotPhotos) })
     : '<p style="font-family:sans-serif;padding:16px">시안 HTML을 찾지 못했습니다. "시안 고치기"로 HTML을 다시 요청해 주세요.</p>';
   renderShots(listShots(html));
+  reviewPanel?.render();
 }
 
 function renderShots(shots) {
@@ -126,13 +134,15 @@ function shotRow(shot) {
   upload.textContent = photo ? '사진 바꾸기' : '사진 넣기';
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = 'image/*';
+  input.accept = shot.kind === 'gif' ? 'image/gif,image/*' : 'image/*';
   input.hidden = true;
   input.addEventListener('change', async () => {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await resizeImage(file, 1200);
+      const isGif = shot.kind === 'gif' && file.type === 'image/gif';
+      if (isGif && file.size > MAX_GIF_BYTES) throw new Error('GIF가 10MB를 넘습니다. 스마트스토어에 올리기 전에 용량을 줄여 주세요.');
+      const dataUrl = isGif ? await readFileAsDataUrl(file) : await resizeImage(file, 1200);
       commit({ shotPhotos: { ...project.shotPhotos, [shot.id]: dataUrl } });
       renderMockup();
     } catch (error) {
@@ -183,8 +193,21 @@ function renderAll() {
   renderMarkdown($('#conti-output'), project.conti);
   if (project.mockup) renderMockup();
   $('#slices').replaceChildren();
+  $('#download-all').hidden = true;
+  lastSlices = [];
+  reviewPanel?.render();
   $('#cost').textContent = `$${project.costUsd.toFixed(2)}`;
   showStage(project.stage);
+}
+
+function gifShotPhotos() {
+  return Object.fromEntries(Object.entries(project.shotPhotos)
+    .filter(([id, url]) => /^G\d{2,3}$/.test(id) && url.startsWith('data:image/gif;base64,')));
+}
+
+function emptyPhotoShots() {
+  const { html } = parseMockupResponse(project.mockup);
+  return listShots(html).filter((shot) => !project.shotPhotos[shot.id]).map((shot) => shot.id);
 }
 
 /* ---------- Claude 호출 ---------- */
@@ -224,6 +247,7 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
       messages: result.messages,
       [STEP_FIELD[step]]: result.text,
       ...(step === 'evidence' ? { chosenEvidence: result.text } : {}),
+      reviewChecks: {},
       costUsd: project.costUsd + estimateCost(project.model, result.usage),
       stage: step,
     });
@@ -347,27 +371,41 @@ function bindMockupAndExport() {
     }
     const box = $('#slices');
     box.replaceChildren();
+    $('#download-all').hidden = true;
     const button = $('#capture');
     button.disabled = true;
     setStatus('이미지를 만드는 중…');
     try {
       const srcdoc = buildCaptureDoc(html, { shotCss: buildShotCss(project.shotPhotos) });
-      const images = await captureDocument(srcdoc, (done, total) => setStatus(`이미지를 만드는 중… ${done}/${total}`));
-      box.replaceChildren(...images.map((src, i) => {
+      const images = await captureDocument(srcdoc, {
+        gifShots: gifShotPhotos(),
+        onProgress: (done, total) => setStatus(`이미지를 만드는 중… ${done}/${total}`),
+      });
+      lastSlices = images.map((image, i) => ({ ...image, name: `상세_${String(i + 1).padStart(2, '0')}.${image.kind}` }));
+      box.replaceChildren(...lastSlices.map((slice, i) => {
         const a = document.createElement('a');
-        a.href = src;
-        a.download = `상세_${String(i + 1).padStart(2, '0')}.jpg`;
+        a.href = slice.dataUrl;
+        a.download = slice.name;
         const img = document.createElement('img');
-        img.src = src;
+        img.src = slice.dataUrl;
         img.alt = `상세 이미지 ${i + 1}`;
-        a.append(img, document.createTextNode(`${a.download} 받기`));
+        a.append(img, document.createTextNode(`${slice.name} 받기`));
         return a;
       }));
-      setStatus(`${images.length}장을 만들었습니다. 위에서부터 순서대로 스마트스토어 상세설명에 올리세요.`, 'ok');
+      $('#download-all').hidden = false;
+      setStatus(`${images.length}장을 만들었습니다. 파일 이름 순서대로 스마트스토어 상세설명에 올리세요.`, 'ok');
     } catch (error) {
       setStatus(describeError(error), 'error');
     } finally {
-      button.disabled = false;
+      reviewPanel?.render();
+    }
+  });
+
+  $('#download-all').addEventListener('click', async () => {
+    for (const slice of lastSlices) {
+      const blob = await (await fetch(slice.dataUrl)).blob();
+      downloadBlob(blob, slice.name);
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
   });
 
@@ -415,6 +453,12 @@ function init() {
   bindConti();
   bindRevisions();
   bindMockupAndExport();
+  reviewPanel = createReviewPanel({
+    getProject: () => project,
+    commit,
+    getMockupHtml: () => parseMockupResponse(project.mockup).html,
+    getEmptyPhotoShots: emptyPhotoShots,
+  });
   document.querySelectorAll('.steps button').forEach((b) => b.addEventListener('click', () => showStage(b.dataset.stage)));
   $('#stop').addEventListener('click', () => abortController?.abort());
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });

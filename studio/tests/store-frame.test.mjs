@@ -18,7 +18,7 @@ test('update returns a new object without mutating', () => {
 
 test('project round-trips through storage', () => {
   const s = memoryStorage();
-  assert.equal(saveProject(update(EMPTY_PROJECT, { conti: 'c' }), s), true);
+  assert.equal(saveProject(update(EMPTY_PROJECT, { conti: 'c' }), s), 'saved');
   assert.equal(loadProject(s).conti, 'c');
 });
 
@@ -29,7 +29,7 @@ test('load falls back to empty project on bad data or blocked storage', () => {
   s.setItem('studio.project.v1', '{bad');
   assert.deepEqual(loadProject(s), { ...EMPTY_PROJECT });
   assert.deepEqual(loadProject(brokenStorage), { ...EMPTY_PROJECT });
-  assert.equal(saveProject(EMPTY_PROJECT, brokenStorage), false);
+  assert.equal(saveProject(EMPTY_PROJECT, brokenStorage), 'failed');
 });
 
 test('api key save, load and clear', () => {
@@ -61,4 +61,13 @@ test('buildFrameDoc handles fragments and escapes closing tags in css', () => {
   assert.doesNotMatch(doc, /a\{\}<\/style><script>/);
   assert.ok(doc.endsWith('<p>hi</p>'));
   assert.equal(buildFrameDoc(undefined), buildFrameDoc(''));
+});
+
+test('saveProject drops photos when storage is full', () => {
+  const s = memoryStorage();
+  const limited = { ...s, setItem: (k, v) => { if (v.length > 200) throw new Error('quota'); s.setItem(k, v); } };
+  const big = update(EMPTY_PROJECT, { conti: 'c', shotPhotos: { P01: 'x'.repeat(500) } });
+  assert.equal(saveProject(big, limited), 'partial');
+  assert.deepEqual(loadProject(s).shotPhotos, {});
+  assert.equal(loadProject(s).conti, 'c');
 });

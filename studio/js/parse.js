@@ -103,3 +103,36 @@ export function estimateCost(model, usage) {
   const output = usage.output_tokens ?? 0;
   return (input * price.input + cached * price.cacheRead + output * price.output) / 1_000_000;
 }
+
+/**
+ * 캡처할 문서를 위에서부터 "이미지 조각"과 "GIF 원본" 순서로 나눈다.
+ * GIF 자리는 캡처하지 않고 원본 GIF를 그대로 끼워 넣기 위해 비워 둔다.
+ * @param {number} totalHeight 문서 전체 높이(CSS px)
+ * @param {{ id: string, top: number, bottom: number }[]} gifRects GIF 컷 위치(CSS px)
+ * @param {number} maxSliceHeight 이미지 조각 최대 높이(CSS px)
+ * @returns {({ type: 'image', y: number, height: number } | { type: 'gif', id: string })[]}
+ */
+export function planSegments(totalHeight, gifRects = [], maxSliceHeight = MAX_SLICE_HEIGHT) {
+  const total = Math.floor(Number(totalHeight));
+  if (!Number.isFinite(total) || total <= 0) return [];
+  const gifs = gifRects
+    .map((r) => ({ id: r.id, top: Math.max(0, Math.floor(r.top)), bottom: Math.min(total, Math.ceil(r.bottom)) }))
+    .filter((r) => r.bottom > r.top)
+    .sort((a, b) => a.top - b.top);
+
+  const segments = [];
+  let cursor = 0;
+  const pushImages = (from, to) => {
+    sliceHeights(to - from, maxSliceHeight).forEach(({ y, height }) => {
+      segments.push({ type: 'image', y: from + y, height });
+    });
+  };
+  for (const gif of gifs) {
+    if (gif.top < cursor) continue; // 겹치는 GIF는 앞의 것만 쓴다
+    pushImages(cursor, gif.top);
+    segments.push({ type: 'gif', id: gif.id });
+    cursor = gif.bottom;
+  }
+  pushImages(cursor, total);
+  return segments;
+}

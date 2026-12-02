@@ -82,6 +82,16 @@ export function resizeImage(file, maxSide = MAX_IMAGE_SIDE) {
   });
 }
 
+/** 파일을 그대로 data URL로 읽는다(GIF 애니메이션 보존용). */
+export function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error(`${file.name}: 파일을 읽을 수 없습니다.`));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

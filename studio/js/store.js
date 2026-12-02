@@ -13,6 +13,8 @@ export const EMPTY_PROJECT = Object.freeze({
   conti: '',
   mockup: '',
   shotPhotos: {},
+  reviewChecks: {},
+  notice: {},
   costUsd: 0,
   stage: 'product',
 });
@@ -34,13 +36,21 @@ export function loadProject(storage = globalThis.localStorage) {
   }
 }
 
-/** @returns {boolean} 저장 성공 여부 (용량 초과 등이면 false) */
+/**
+ * 저장 결과: 'saved' 전부 저장 / 'partial' 용량이 커서 사진을 빼고 저장 / 'failed' 저장 못 함
+ * @returns {'saved' | 'partial' | 'failed'}
+ */
 export function saveProject(project, storage = globalThis.localStorage) {
   try {
     storage?.setItem(PROJECT_KEY, JSON.stringify(project));
-    return true;
+    return 'saved';
   } catch {
-    return false;
+    try {
+      storage?.setItem(PROJECT_KEY, JSON.stringify({ ...project, photos: [], shotPhotos: {} }));
+      return 'partial';
+    } catch {
+      return 'failed';
+    }
   }
 }
 
