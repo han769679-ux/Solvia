@@ -28,7 +28,7 @@ const body = index
   .replace(/<script[\s\S]*?<\/script>\s*/gi, '');
 
 const html = [
-  '<title>상세페이지 스튜디오</title>',
+  '<title>요셉의 상세페이지 스튜디오</title>',
   `<style>${read('app.css')}</style>`,
   body.trim(),
   inlineScript(read('vendor/marked.min.js')),
