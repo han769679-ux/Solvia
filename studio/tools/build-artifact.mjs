@@ -29,6 +29,7 @@ const body = index
 
 const html = [
   '<title>요셉의 사무실</title>',
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">',
   `<style>${read('app.css')}</style>`,
   body.trim(),
   inlineScript(read('vendor/marked.min.js')),
