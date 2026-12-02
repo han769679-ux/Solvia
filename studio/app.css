@@ -287,6 +287,7 @@ body:is([data-app="orders"], [data-app="docs"]) .steps, body:is([data-app="order
 }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 10; }
 .top__title strong { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+.top__title strong em { font-style: normal; color: var(--gold-bright); }
 .top__title .muted { color: var(--gold-bright); letter-spacing: 0.08em; }
 .top__meta .muted { color: #c7ccd6; }
 .top .btn--ghost { color: var(--gold-bright); border-color: var(--gold); background: transparent; }
