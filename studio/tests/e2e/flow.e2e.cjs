@@ -92,7 +92,7 @@ function sse(text) {
   const first = requests[0];
   assert.equal(first.headers.authorization, 'Bearer sk-ant-test-key');
   assert.match(first.headers['anthropic-beta'], /server-side-fallback-2026-07-01/);
-  assert.equal(first.body.model, 'claude-opus-5-5');
+  assert.equal(first.body.model, 'claude-opus-5-5', 'auto: evidence on Opus');
   assert.equal(first.body.fallbacks, 'default');
   assert.deepEqual(first.body.thinking, { type: 'adaptive' });
   assert.equal(first.body.tools[0].type, 'web_search_20260209');
@@ -107,6 +107,7 @@ function sse(text) {
   assert.equal(contiReq.messages.length, 3, 'user, assistant, user');
   assert.match(JSON.stringify(contiReq.messages[2]), /확정: 수확일 표시/);
   assert.equal(contiReq.tools.length, 0);
+  assert.equal(contiReq.model, 'claude-sonnet-5-5', 'auto: conti on Sonnet');
 
   await page.click('#make-mockup');
   await page.waitForSelector('[data-panel=mockup]:not([hidden]) .shot-row');

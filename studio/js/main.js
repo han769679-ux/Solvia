@@ -5,7 +5,8 @@ import {
   buildReferenceImagePrompt, findVagueWords,
 } from './prompts.js';
 import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './parse.js';
-import { runTurn, toUserContent, describeError, MODELS, DEFAULT_MODEL } from './claude.js';
+import { runTurn, toUserContent, describeError } from './claude.js';
+import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
@@ -223,18 +224,20 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
   const live = $('#live');
   live.hidden = false;
   $('#live-text').textContent = '';
-  $('#live-status').textContent = '요청을 보내는 중…';
   setStatus('');
+  const model = modelForStep(project.model, step);
+  const stepName = { evidence: '근거', conti: '콘티', mockup: '시안' }[step];
+  $('#live-status').textContent = `${stepName} · ${modelLabel(model)} — 요청을 보내는 중…`;
 
   try {
     const result = await runTurn({
       apiKey: loadApiKey(),
-      model: project.model,
+      model,
       messages: project.messages,
       userContent: toUserContent(text, images),
       webSearch,
       signal: abortController.signal,
-      onStatus: (s) => { $('#live-status').textContent = s; },
+      onStatus: (s) => { $('#live-status').textContent = `${stepName} · ${modelLabel(model)} — ${s}`; },
       onText: (t) => {
         const pre = $('#live-text');
         pre.textContent = t.length > 4000 ? `…${t.slice(-4000)}` : t;
@@ -248,7 +251,7 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
       [STEP_FIELD[step]]: result.text,
       ...(step === 'evidence' ? { chosenEvidence: result.text } : {}),
       reviewChecks: {},
-      costUsd: project.costUsd + estimateCost(project.model, result.usage),
+      costUsd: project.costUsd + estimateCost(model, result.usage),
       stage: step,
     });
     renderAll();
@@ -271,10 +274,10 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
 function bindSettings() {
   const dialog = $('#settings');
   const select = $('#model');
-  select.replaceChildren(...MODELS.map((m) => new Option(m.label, m.id)));
+  select.replaceChildren(...MODEL_SETTINGS.map((m) => new Option(m.label, m.id)));
   $('#open-settings').addEventListener('click', () => {
     $('#api-key').value = loadApiKey();
-    select.value = project.model || DEFAULT_MODEL;
+    select.value = MODEL_SETTINGS.some((m) => m.id === project.model) ? project.model : DEFAULT_MODEL_SETTING;
     dialog.showModal();
   });
   $('#save-settings').addEventListener('click', () => {

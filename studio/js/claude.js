@@ -4,12 +4,6 @@
 import Anthropic from '../vendor/anthropic-sdk.js';
 import { SYSTEM_PROMPT } from './prompts.js';
 
-export const DEFAULT_MODEL = 'claude-opus-5-5';
-export const MODELS = Object.freeze([
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (기본, 품질 우선)' },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (절반 가격)' },
-]);
-
 const MAX_TOKENS = 64000;
 const MAX_CONTINUATIONS = 5;
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';

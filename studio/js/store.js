@@ -4,7 +4,7 @@ const PROJECT_KEY = 'studio.project.v1';
 const API_KEY_KEY = 'studio.apiKey';
 
 export const EMPTY_PROJECT = Object.freeze({
-  model: 'claude-opus-5-5',
+  model: 'auto',
   product: {},
   photos: [],
   messages: [],
