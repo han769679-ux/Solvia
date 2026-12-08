@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { effectiveRate, calcRow, calcReview, targetSourcing, rowsForFruit } from '../js/margin/calc.js';
+
+test('effectiveRate adds 10% VAT on the fee (10.6% → 11.66%)', () => {
+  assert.equal(Math.round(effectiveRate(10.6) * 10000), 1166);
+  assert.equal(effectiveRate(''), 0);
+});
+
+test('calcRow uses coupon price when given, else sale price', () => {
+  const r = calcRow({ cost: '20,000', price: '39,000', finalPrice: '35,000', qty: 3 }, 10.6);
+  assert.equal(r.sale, 35000);
+  assert.equal(r.fee, 4081); // 35000 × 0.1166
+  assert.equal(r.net, 35000 - 20000 - 4081);
+  assert.equal(r.discount, 4000);
+  assert.equal(r.total, r.net * 3);
+
+  const plain = calcRow({ cost: 10000, price: 20000, finalPrice: '' }, 0);
+  assert.equal(plain.sale, 20000);
+  assert.equal(plain.net, 10000);
+  assert.equal(plain.qty, 1);
+  assert.equal(plain.marginRate, 0.5);
+});
+
+test('calcRow with no price has no margin rate', () => {
+  assert.equal(calcRow({}, 5).marginRate, null);
+});
+
+test('calcReview counts review fee, fruit cost and channel fee per unit', () => {
+  const r = calcReview({ reviewFee: 6000, count: 30, price: 10000, cost: 5000 }, 10.6);
+  assert.equal(r.reviewTotal, 180000);
+  assert.equal(r.costTotal, 150000);
+  assert.equal(r.feeTotal, 1166 * 30);
+  assert.equal(r.total, 180000 + 150000 + 34980);
+});
+
+test('targetSourcing averages filled prices and takes 70%', () => {
+  assert.deepEqual(targetSourcing(['30,000', '', '40000', 'x']), { count: 2, average: 35000, target: 24500 });
+  assert.deepEqual(targetSourcing(['', '']), { count: 0, average: 0, target: 0 });
+});
+
+test('rowsForFruit makes 1·2·3·5kg rows and ignores blank names', () => {
+  assert.deepEqual(rowsForFruit(' 사과 ').map((r) => r.name), ['사과 1kg', '사과 2kg', '사과 3kg', '사과 5kg']);
+  assert.deepEqual(rowsForFruit('  '), []);
+});
