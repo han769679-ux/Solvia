@@ -323,7 +323,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* 제목 크게 (휴대폰 24px · 노트북 28px) */
 .top__title strong { font-size: 24px; line-height: 1.25; }
-.top__title .muted { font-size: 12px; margin-top: 2px; }
+.top__title .muted { font-size: 13px; margin-top: 2px; }
 @media (min-width: 1024px) {
   .top { padding-block: var(--space-4); }
   .top__title strong { font-size: 28px; }
@@ -458,3 +458,13 @@ h2::after { width: 96px; height: 3px; }
   box-shadow: var(--gold-glow), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 [data-app-section="docs"] .doc-sheet { box-shadow: 0 0 0 1px #d4b46a, 0 12px 28px -12px rgba(27, 36, 51, 0.45); }
+
+/* ===== 화면 규칙 검사(웹 인터페이스 지침)로 고친 것 ===== */
+html { scroll-padding-top: 120px; } /* 위에 고정된 머리 띠가 키보드로 옮겨 간 칸을 가리지 않게 */
+button, a, label, input, select, textarea, summary { touch-action: manipulation; -webkit-tap-highlight-color: rgba(201, 168, 92, 0.25); }
+h2, h3, legend { text-wrap: balance; }
+.top__h1 { margin: 0; font: inherit; }
+.sheet { overscroll-behavior: contain; }
+.skip-link { position: absolute; left: var(--space-3); top: -60px; z-index: 100; padding: var(--space-2) var(--space-4); background: var(--navy); color: #fff; border-radius: var(--radius-sm); font-weight: 600; }
+.skip-link:focus-visible { top: var(--space-3); outline: 2px solid var(--gold); outline-offset: 2px; }
+.steps button { min-height: 44px; }

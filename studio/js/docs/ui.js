@@ -68,7 +68,7 @@ export function createDocsPanel() {
       ...[['quote', '견적서'], ['statement', '거래명세표']].map(([v, label]) => el('label', { className: 'check' },
         el('input', { type: 'radio', name: 'doc-kind', value: v, checked: doc.kind === v, onchange: () => { update({ kind: v }); renderForm(); } }), label)));
 
-    const clientSelect = el('select', { onchange: (e) => { state.clientId = e.target.value; save(); renderForm(); renderPreview(); } });
+    const clientSelect = el('select', { ariaLabel: '거래처 선택', onchange: (e) => { state.clientId = e.target.value; save(); renderForm(); renderPreview(); } });
     clientSelect.replaceChildren(new Option('거래처 선택', ''), ...state.clients.map((c) => new Option(c.name || '(이름 없음)', c.id)));
     clientSelect.value = state.clientId;
 

@@ -26,8 +26,8 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const button = (text, onClick, className = 'btn btn--ghost') => el('button', { type: 'button', className, textContent: text, onclick: onClick });
-const select = (options, value, onChange) => {
-  const s = el('select');
+const select = (options, value, onChange, label) => {
+  const s = el('select', { ariaLabel: label });
   s.replaceChildren(...options.map(([v, label]) => new Option(label, v)));
   s.value = value ?? options[0]?.[0] ?? '';
   s.onchange = () => onChange(s.value);
@@ -58,9 +58,9 @@ export function createOrdersPanel() {
   function renderSetup() {
     const suppliersBox = $('#ord-suppliers');
     suppliersBox.replaceChildren(...state.suppliers.map((s) => {
-      const name = el('input', { value: s.name, placeholder: '공급처 이름', onchange: (e) => updateSupplier(s.id, { name: e.target.value.trim() }) });
-      const cutoff = el('input', { value: s.cutoff ?? '', placeholder: '마감 예: 14:00', onchange: (e) => updateSupplier(s.id, { cutoff: e.target.value.trim() }) });
-      const courier = select(COURIERS.map((c) => [c, c]), s.courier, (v) => updateSupplier(s.id, { courier: v }));
+      const name = el('input', { value: s.name, ariaLabel: '공급처 이름', placeholder: '공급처 이름', onchange: (e) => updateSupplier(s.id, { name: e.target.value.trim() }) });
+      const cutoff = el('input', { value: s.cutoff ?? '', ariaLabel: '발주 마감 시각', placeholder: '마감 예: 14:00', onchange: (e) => updateSupplier(s.id, { cutoff: e.target.value.trim() }) });
+      const courier = select(COURIERS.map((c) => [c, c]), s.courier, (v) => updateSupplier(s.id, { courier: v }), '공급처 택배사');
       const remove = button('삭제', async () => {
         if (!(await confirmDialog(`공급처 "${s.name}"와 연결된 상품 규칙을 지울까요?`))) return;
         commit({ ...state, suppliers: state.suppliers.filter((x) => x.id !== s.id), rules: state.rules.filter((r) => r.supplierId !== s.id) }, `공급처 삭제: ${s.name}`);
@@ -73,11 +73,14 @@ export function createOrdersPanel() {
     const supplierOptions = state.suppliers.map((s) => [s.id, s.name || '(이름 없음)']);
     const rulesBox = $('#ord-rules');
     rulesBox.replaceChildren(...state.rules.map((r) => el('div', { className: 'ord-row' },
-      el('input', { value: r.productNo ?? '', placeholder: '상품번호', onchange: (e) => updateRule(r.id, { productNo: e.target.value.trim() }) }),
-      el('input', { value: r.keyword ?? '', placeholder: '또는 상품명 키워드', onchange: (e) => updateRule(r.id, { keyword: e.target.value.trim() }) }),
-      select(supplierOptions, r.supplierId, (v) => updateRule(r.id, { supplierId: v })),
-      select([['direct', '공급처 직송'], ['self', '내가 직접 발송(소분)']], r.shipping, (v) => updateRule(r.id, { shipping: v })),
-      button('삭제', () => { commit({ ...state, rules: state.rules.filter((x) => x.id !== r.id) }, '상품 연결 삭제'); renderSetup(); renderPlan(); }),
+      el('input', { value: r.productNo ?? '', ariaLabel: '상품번호', placeholder: '상품번호', onchange: (e) => updateRule(r.id, { productNo: e.target.value.trim() }) }),
+      el('input', { value: r.keyword ?? '', ariaLabel: '상품명 키워드', placeholder: '또는 상품명 키워드', onchange: (e) => updateRule(r.id, { keyword: e.target.value.trim() }) }),
+      select(supplierOptions, r.supplierId, (v) => updateRule(r.id, { supplierId: v }), '보낼 공급처'),
+      select([['direct', '공급처 직송'], ['self', '내가 직접 발송(소분)']], r.shipping, (v) => updateRule(r.id, { shipping: v }), '배송 방법'),
+      button('삭제', async () => {
+        if (!(await confirmDialog(`상품 연결 "${r.productNo || r.keyword || '(빈 칸)'}"을 지울까요?`))) return;
+        commit({ ...state, rules: state.rules.filter((x) => x.id !== r.id) }, '상품 연결 삭제'); renderSetup(); renderPlan();
+      }),
     )));
     if (!state.rules.length) rulesBox.append(el('p', { className: 'small muted', textContent: '상품 연결이 없습니다. 쇼핑몰 상품번호(또는 상품명 키워드)마다 공급처를 정해 주세요.' }));
     $('#ord-self-courier').value = state.selfCourier;
@@ -167,7 +170,7 @@ export function createOrdersPanel() {
 
   function groupCard(group) {
     const message = buildSupplierMessage(group, { shopName: state.shopName, now: stamp() });
-    const area = el('textarea', { rows: 8, readOnly: true, value: message });
+    const area = el('textarea', { rows: 8, readOnly: true, value: message, ariaLabel: `${group.supplier.name} 발주 메시지` });
     const already = group.orders.filter((o) => o.alreadySent).length;
     const stamps = [
       group.pastCutoff ? el('span', { className: 'ord-tag ord-tag--warn', textContent: `마감 ${group.supplier.cutoff} 지남 → 다음 발송일` }) : null,
@@ -223,6 +226,7 @@ export function createOrdersPanel() {
         const input = el('input', {
           value: state.batch.tracking[o.productOrderNo] ?? '',
           inputMode: 'numeric',
+          ariaLabel: `${o.productOrderNo} 송장번호`,
           placeholder: '송장번호',
           onchange: (e) => setTracking(o.productOrderNo, e.target.value.replace(/[^\d]/g, '')),
         });

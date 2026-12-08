@@ -20,9 +20,10 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="top__title">
-    <strong>요셉의 <em>사무실</em></strong>
+    <h1 class="top__h1"><strong>요셉의 <em>사무실</em></strong></h1>
     <span class="muted small">상세페이지 · 발주 · 견적서</span>
   </div>
   <div class="top__meta">
@@ -36,7 +37,7 @@
     <h2>설정</h2>
     <p class="callout only-claude">이 화면은 <strong>Claude 계정</strong>으로 실행됩니다. API 키와 별도 요금이 필요 없고, Claude 사용량에서 차감됩니다. 근거 단계 웹 검색은 GitHub Pages 버전(API 키)에서만 됩니다.</p>
     <label class="field only-api">Claude API 키
-      <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+      <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
       <span class="small muted">키는 이 기기의 브라우저에만 저장되고, Anthropic API로만 보냅니다. 공용 기기에서는 쓰지 마세요.</span>
     </label>
     <label class="field">모델
@@ -76,7 +77,7 @@
   <button type="button" data-stage="export">⑤ 내보내기</button>
 </nav>
 
-<main>
+<main id="main" tabindex="-1">
   <p class="status" id="status" role="status" aria-live="polite" hidden></p>
 
   <!-- ===== 홈 ===== -->
@@ -119,9 +120,9 @@
       <label class="field">타깃 — 누가 사는지<input name="target" placeholder="예: 아이에게 좋은 걸 먹이고 싶은 30~50대 엄마"></label>
       <fieldset class="stack">
         <legend>내가 하고 싶은 주장 3가지</legend>
-        <input name="claim1" placeholder="1. 예: 수확한 날 바로 보낸다">
-        <input name="claim2" placeholder="2.">
-        <input name="claim3" placeholder="3.">
+        <input name="claim1" aria-label="주장 1" placeholder="1. 예: 수확한 날 바로 보낸다">
+        <input name="claim2" aria-label="주장 2" placeholder="2.">
+        <input name="claim3" aria-label="주장 3" placeholder="3.">
       </fieldset>
       <label class="field">첨부 자료 — 성적서·인증서 내용, 원재료표, 경쟁 제품 상세페이지 링크 3~5개
         <textarea name="attachments" rows="5" placeholder="링크는 한 줄에 하나씩. 성적서 내용은 그대로 붙여 넣으세요."></textarea>
@@ -181,9 +182,9 @@
       <h3>콘티에 넣을 정보</h3>
       <fieldset class="stack">
         <legend>강점 3가지 (남긴 주장)</legend>
-        <input name="strength1" placeholder="강점 1">
-        <input name="strength2" placeholder="강점 2">
-        <input name="strength3" placeholder="강점 3">
+        <input name="strength1" aria-label="강점 1" placeholder="강점 1">
+        <input name="strength2" aria-label="강점 2" placeholder="강점 2">
+        <input name="strength3" aria-label="강점 3" placeholder="강점 3">
       </fieldset>
       <label class="field">핵심 소구 1문장<input name="coreMessage" placeholder="예: 엄마가 안심하고, 아이가 잘 먹는 딸기"></label>
       <label class="field">금지 — 내 카테고리에서 쓰면 안 되는 말<input name="banned" placeholder="예: 질병 예방·면역 같은 효능, 경쟁사 실명, 최저가"></label>
@@ -293,7 +294,7 @@
 
     <h3>① 주문 불러오기</h3>
     <p class="small muted">스마트스토어 판매자센터 → 주문 엑셀 다운로드 → 엑셀에서 열고 <strong>제목 줄까지 전체 선택(Ctrl+A) → 복사(Ctrl+C)</strong> → 아래에 붙여 넣기. 처음이면 연습용 가짜 주문으로 먼저 해 보세요.</p>
-    <textarea id="ord-paste" rows="5" placeholder="주문 표를 여기에 붙여 넣으세요"></textarea>
+    <textarea id="ord-paste" rows="5" aria-label="주문 표 붙여넣기" placeholder="주문 표를 여기에 붙여 넣으세요"></textarea>
     <div class="row">
       <button type="button" class="btn" id="ord-read">주문 읽기</button>
       <label class="btn btn--ghost">CSV 파일 올리기<input type="file" id="ord-file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden></label>
@@ -339,11 +340,11 @@
 <template id="revise-template">
   <form class="stack revise__form">
     <p class="small muted">수정은 한 번에 몰아서, 번호를 매겨서. 잘한 것도 같이 말해야 좋은 부분이 안 바뀝니다. "예쁘게·느낌 있게" 같은 말은 AI가 모릅니다.</p>
-    <input name="keep1" placeholder="잘한 것 1 — 그대로 둘 것">
-    <input name="keep2" placeholder="잘한 것 2">
-    <div class="fix"><input name="where1" placeholder="어디"><input name="problem1" placeholder="무엇이 문제"><input name="change1" placeholder="어떻게 바꿔"></div>
-    <div class="fix"><input name="where2" placeholder="어디"><input name="problem2" placeholder="무엇이 문제"><input name="change2" placeholder="어떻게 바꿔"></div>
-    <div class="fix"><input name="where3" placeholder="어디"><input name="problem3" placeholder="무엇이 문제"><input name="change3" placeholder="어떻게 바꿔"></div>
+    <input name="keep1" aria-label="잘한 것 1" placeholder="잘한 것 1 — 그대로 둘 것">
+    <input name="keep2" aria-label="잘한 것 2" placeholder="잘한 것 2">
+    <div class="fix"><input name="where1" aria-label="고칠 곳 1: 어디" placeholder="어디"><input name="problem1" aria-label="고칠 곳 1: 무엇이 문제" placeholder="무엇이 문제"><input name="change1" aria-label="고칠 곳 1: 어떻게 바꿀지" placeholder="어떻게 바꿔"></div>
+    <div class="fix"><input name="where2" aria-label="고칠 곳 2: 어디" placeholder="어디"><input name="problem2" aria-label="고칠 곳 2: 무엇이 문제" placeholder="무엇이 문제"><input name="change2" aria-label="고칠 곳 2: 어떻게 바꿀지" placeholder="어떻게 바꿔"></div>
+    <div class="fix"><input name="where3" aria-label="고칠 곳 3: 어디" placeholder="어디"><input name="problem3" aria-label="고칠 곳 3: 무엇이 문제" placeholder="무엇이 문제"><input name="change3" aria-label="고칠 곳 3: 어떻게 바꿀지" placeholder="어떻게 바꿔"></div>
     <button type="submit" class="btn">수정 요청 보내기</button>
   </form>
 </template>
