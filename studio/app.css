@@ -280,18 +280,18 @@ body:is([data-app="orders"], [data-app="docs"]) .steps, body:is([data-app="order
 
 /* ========== 고급 테마: 네이비 머리 띠 · 세리프 제목 · 골드 포인트 ========== */
 .top {
-  background: var(--navy);
+  background: var(--surface);
   border-bottom: 1px solid var(--gold);
-  color: #fff;
+  color: var(--navy);
   backdrop-filter: none;
 }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 10; }
-.top__title strong { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
-.top__title strong em { font-style: normal; color: var(--gold-bright); }
-.top__title .muted { color: var(--gold-bright); letter-spacing: 0.08em; }
-.top__meta .muted { color: #c7ccd6; }
-.top .btn--ghost { color: var(--gold-bright); border-color: var(--gold); background: transparent; }
-.top .btn--ghost:hover { background: rgba(212, 180, 106, 0.12); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--surface); z-index: 10; }
+.top__title strong { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: 0.02em; color: var(--navy); }
+.top__title strong em { font-style: normal; color: var(--gold-deep); }
+.top__title .muted { color: var(--muted); letter-spacing: 0.08em; }
+.top__meta .muted { color: var(--muted); }
+.top .btn--ghost { color: var(--navy); border-color: var(--gold); background: transparent; }
+.top .btn--ghost:hover { background: var(--gold-soft); }
 
 h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.005em; }
 h2::after { content: ""; display: block; width: 36px; height: 2px; margin-top: 10px; background: var(--gold); }
@@ -330,56 +330,35 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .top__title .muted { font-size: 13px; }
 }
 
-/* ===== 홈: DESIGN.md(Linear) 토큰. 홈 화면에서만 어두운 바탕, 다른 업무 화면은 기존 아이보리 그대로 ===== */
-body[data-app="home"] {
-  --l-canvas: #010102; --l-s1: #0f1011; --l-s2: #141516; --l-line: #23252a; --l-line-strong: #34343a;
-  --l-ink: #f7f8f8; --l-muted: #d0d6e0; --l-subtle: #8a8f98; --l-primary: #5e6ad2; --l-primary-hover: #828fff;
-  background: var(--l-canvas); color: var(--l-ink); color-scheme: dark;
-}
-body[data-app="home"] .top { background: var(--l-canvas); border-bottom: 1px solid var(--l-line); }
-body[data-app="home"] .top .btn--ghost { color: var(--l-ink); border-color: var(--l-line); }
-body[data-app="home"] .top .btn--ghost:hover { background: var(--l-s1); }
-body[data-app="home"] .apps button { background: var(--l-s1); border-color: var(--l-line); color: var(--l-subtle); box-shadow: none; }
-body[data-app="home"] .apps button:hover { color: var(--l-ink); border-color: var(--l-line-strong); }
-body[data-app="home"] .apps button[aria-current="page"] { background: var(--l-s2); color: var(--l-ink); border-color: var(--l-line-strong); }
+/* ---------- 홈: 오늘 할 일 · 업무 바로가기 · 최근 기록 (아이보리 · 네이비 · 금색 선) ---------- */
 body[data-app="home"] [data-app-section="home"] { display: block; }
-body[data-app="home"] .top__title strong em { color: var(--l-ink); }
-body[data-app="home"] .top__title .muted { color: var(--l-subtle); }
-body[data-app="home"] .status { background: var(--l-s1); color: var(--l-muted); border: 1px solid var(--l-line); }
-.home h2::after { content: none; }
-@media (max-width: 480px) { .apps button { font-size: 14px; padding-inline: 4px; } }
 body[data-app="home"] .steps, body[data-app="home"] [data-panel] { display: none !important; }
-
-.home { padding: 32px 0 64px; animation: home-in 240ms ease-out; }
-.home-head { margin-bottom: 24px; }
-.home-eyebrow { margin: 0 0 4px; color: var(--l-subtle); font-size: 13px; font-weight: 500; letter-spacing: 0.4px; }
-.home h2 { margin: 0; font-family: var(--font); font-size: 28px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.2; color: var(--l-ink); }
-.home-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 1024px) { .home-grid { grid-template-columns: repeat(3, 1fr); } }
-.home-card { background: var(--l-s1); border: 1px solid var(--l-line); border-radius: 12px; padding: 24px; }
-.home-card h3 { margin: 0 0 16px; font-size: 15px; font-weight: 600; color: var(--l-muted); letter-spacing: -0.1px; }
-.home ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.home-muted { color: var(--l-subtle); font-size: 14px; }
-
+.home-head { margin: var(--space-2) 0 var(--space-5); }
+.home-eyebrow { margin: 0 0 var(--space-1); color: var(--gold-deep); font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+.home h2 { margin: 0; }
+.home-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); } }
+.home-card { background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: var(--radius); padding: var(--space-5); box-shadow: var(--shadow); }
+.home-card h3 { margin: 0 0 var(--space-4); font-family: var(--font-display); font-size: 18px; }
+.home ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.home-muted { color: var(--muted); font-size: 14px; }
 .home-task, .home-app {
-  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 14px; background: var(--l-s2); color: var(--l-ink); border: 1px solid var(--l-line); border-radius: 8px;
+  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm);
   font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease;
 }
-.home-task:hover, .home-app:hover { border-color: var(--l-line-strong); background: #18191a; }
-.home-task:focus-visible, .home-app:focus-visible { outline: 2px solid rgba(94, 106, 210, 0.5); outline-offset: 2px; }
+.home-task:hover, .home-app:hover { border-color: var(--gold); background: var(--gold-soft); }
 .home-task__label { font-size: 15px; }
-.home-task__count { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; }
-.home-task.is-hot { border-color: var(--l-primary); }
-.home-task.is-hot .home-task__count { color: var(--l-primary-hover); }
+.home-task__count { font-size: 22px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.home-task.is-hot { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: inset 0 -3px 0 var(--gold); }
+.home-task.is-hot .home-task__count { color: var(--gold-bright); }
+.home-task.is-hot:hover { background: var(--accent-hover); }
 .home-app { flex-direction: column; align-items: flex-start; gap: 2px; }
-.home-app strong { font-size: 15px; font-weight: 600; }
-
-.home-recent li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--l-line); font-size: 14px; color: var(--l-muted); }
+.home-app strong { font-size: 16px; color: var(--navy); }
+.home-recent li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .home-recent li:last-child { border-bottom: 0; }
-.home-recent time { flex: none; font-variant-numeric: tabular-nums; }
-.home-recent--warn span { color: #e2b45a; }
-.home-recent--error span { color: #eb5757; }
-
-@keyframes home-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .home { animation: none; } .home-task, .home-app { transition: none; } }
+.home-recent time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.home-recent--warn span { color: #7a4f00; }
+.home-recent--error span { color: var(--danger); }
+@media (max-width: 480px) { .apps button { font-size: 14px; padding-inline: 4px; } }
+@media (prefers-reduced-motion: reduce) { .home-task, .home-app { transition: none; } }
