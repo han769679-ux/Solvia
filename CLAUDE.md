@@ -19,3 +19,6 @@
 - 발주·송장 자동화 설계: `docs/automation/order-shipping-plan.md` (멀티파이프 명령문의 9가지 함정을 API 방식으로 반영, 확인 필요 목록 있음)
 - 쏠비아 전용 스킬(`.claude/skills/`): `solvia-detail-page`(상세페이지·금지 표현·고시), `solvia-orders`(발주·송장·9가지 함정), `solvia-b2b-docs`(견적서·거래명세표·세액). 업무 규칙이 바뀌면 해당 SKILL.md도 함께 고친다
 - 다음 계획: ② 네이버 커머스API 연동부터(상품 등록 + 주문·발송), 채널을 붙일 수 있는 구조로 설계
+
+## 디자인 규칙
+@DESIGN.md
