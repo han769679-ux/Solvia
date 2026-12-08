@@ -16,7 +16,6 @@ import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
 import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, readFileAsDataUrl, downloadBlob, setSaver, confirmDialog, copyText } from './ui.js';
 import { createReviewPanel } from './review.js';
-import { createHomePanel } from './home.js';
 
 const STAGES = ['product', 'evidence', 'conti', 'mockup', 'export'];
 const MAX_PHOTOS = 5;
@@ -503,21 +502,17 @@ async function detectBackend() {
 }
 
 const APP_KEY = 'studio.app';
-const APPS = ['home', 'detail', 'orders', 'docs'];
+const APPS = ['detail', 'orders', 'docs'];
 const appPanels = {};
 
 function showApp(app) {
-  const target = APPS.includes(app) ? app : 'home';
+  const target = APPS.includes(app) ? app : 'detail';
   document.body.dataset.app = target;
   document.querySelectorAll('.apps button').forEach((b) => {
     if (b.dataset.app === target) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   try { localStorage.setItem(APP_KEY, target); } catch { /* 저장 못 해도 동작 */ }
-  if (target === 'home') {
-    appPanels.home ??= createHomePanel({ go: (next) => { showApp(next); window.scrollTo({ top: 0 }); } });
-    appPanels.home.render();
-  }
   if (target === 'orders') {
     appPanels.orders ??= createOrdersPanel();
     appPanels.orders.render();
@@ -562,8 +557,8 @@ function init() {
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
   document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
-  let savedApp = 'home';
-  try { savedApp = localStorage.getItem(APP_KEY) ?? 'home'; } catch { /* 기본값 */ }
+  let savedApp = 'detail';
+  try { savedApp = localStorage.getItem(APP_KEY) ?? 'detail'; } catch { /* 기본값 */ }
   showApp(savedApp);
   detectBackend().then((mode) => {
     if (mode === 'api' && !loadApiKey()) setStatus('처음이라면 오른쪽 위 "설정"에서 Claude API 키를 넣어 주세요.');

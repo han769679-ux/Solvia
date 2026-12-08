@@ -76,7 +76,6 @@ function sse(text) {
   });
 
   await page.goto(base);
-  await page.click('.apps [data-app=detail]'); // 첫 화면은 홈
   await page.click('#open-settings');
   await page.fill('#api-key', 'sk-ant-test-key');
   await page.click('#save-settings');
