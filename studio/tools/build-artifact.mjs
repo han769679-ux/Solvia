@@ -29,7 +29,7 @@ const body = index
 
 const html = [
   '<title>요셉의 사무실</title>',
-  '<meta name="claude:search" content="온라인 쇼핑몰 운영자의 개인 업무 앱. 첫 화면에서 오늘 처리할 주문 건수와 최근 작업을 보고, 상세페이지 제작, 주문 발주와 송장 처리, 견적서와 거래명세표 작성으로 넘어간다. 어두운 홈 화면과 아이보리색 업무 화면으로 된 셀러 백오피스 대시보드.">',
+  '<meta name="claude:search" content="온라인 쇼핑몰 운영자의 개인 업무 앱. 첫 화면에서 오늘 처리할 주문 건수와 최근 작업을 보고, 상세페이지 제작, 주문 발주와 송장 처리, 견적서와 거래명세표 작성으로 넘어간다. 아이보리 바탕에 네이비와 화려한 금빛 테두리로 꾸민 셀러 백오피스 대시보드.">',
   '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">',
   `<style>${read('app.css')}</style>`,
   body.trim(),
