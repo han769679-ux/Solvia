@@ -60,6 +60,7 @@ function mockClaude() {
   await page.goto(`http://localhost:${server.address().port}/`);
 
   await page.waitForSelector('body.mode-claude');
+  await page.click('.apps [data-app=detail]'); // 첫 화면은 홈
   assert.match(await page.textContent('#status'), /Claude 계정으로 실행/);
   await page.click('#open-settings');
   assert.equal(await page.isVisible('#api-key'), false, 'no API key field in artifact mode');
