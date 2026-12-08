@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>요셉의 사무실</title>
 <meta name="description" content="쏠비아의 상세페이지 제작, 발주·송장 처리, 견적서·거래명세표 작성을 한곳에서 하는 업무 앱">
-<meta name="theme-color" content="#1b2a41">
+<meta name="theme-color" content="#fffdf8">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -62,6 +62,7 @@
 </dialog>
 
 <nav class="apps" aria-label="업무">
+  <button type="button" data-app="home">홈</button>
   <button type="button" data-app="detail">상세페이지</button>
   <button type="button" data-app="orders">발주</button>
   <button type="button" data-app="docs">견적·명세표</button>
@@ -77,6 +78,32 @@
 
 <main>
   <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+
+  <!-- ===== 홈 ===== -->
+  <section class="app-section home" data-app-section="home" id="home" aria-labelledby="home-title">
+    <header class="home-head">
+      <p class="home-eyebrow" id="home-date"></p>
+      <h2 id="home-title">오늘의 업무</h2>
+    </header>
+    <div class="home-grid">
+      <section class="home-card">
+        <h3>오늘 할 일</h3>
+        <ul class="home-tasks" id="home-tasks"></ul>
+      </section>
+      <section class="home-card">
+        <h3>업무 바로가기</h3>
+        <ul class="home-apps">
+          <li><button type="button" class="home-app" data-go="detail"><strong>상세페이지</strong><span class="home-muted">근거 → 콘티 → 시안 순서로 만들기</span></button></li>
+          <li><button type="button" class="home-app" data-go="orders"><strong>발주 도우미</strong><span class="home-muted">주문 붙여넣기부터 발송처리 엑셀까지</span></button></li>
+          <li><button type="button" class="home-app" data-go="docs"><strong>견적·명세표</strong><span class="home-muted">견적서와 거래명세표 PDF</span></button></li>
+        </ul>
+      </section>
+      <section class="home-card">
+        <h3>최근 작업 기록</h3>
+        <ul class="home-recent" id="home-recent"></ul>
+      </section>
+    </div>
+  </section>
 
   <!-- ① 제품 정보 -->
   <section class="panel" data-panel="product">
