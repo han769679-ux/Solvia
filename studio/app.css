@@ -223,8 +223,8 @@ a.btn { text-decoration: none; }
 .apps button { flex: 1 1 0; min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--radius-sm); font: inherit; font-weight: 600; cursor: pointer; }
 .apps button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .app-section { display: none; }
-body[data-app="orders"] [data-app-section="orders"], body[data-app="margin"] [data-app-section="margin"], body[data-app="docs"] [data-app-section="docs"] { display: block; }
-body:is([data-app="orders"], [data-app="margin"], [data-app="docs"]) .steps, body:is([data-app="orders"], [data-app="margin"], [data-app="docs"]) [data-panel] { display: none !important; }
+body[data-app="orders"] [data-app-section="orders"], body[data-app="margin"] [data-app-section="margin"], body[data-app="thumb"] [data-app-section="thumb"], body[data-app="docs"] [data-app-section="docs"] { display: block; }
+body:is([data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) .steps, body:is([data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) [data-panel] { display: none !important; }
 @media (min-width: 1024px) { .apps { max-width: 1180px; padding-left: var(--space-6); padding-right: var(--space-6); } }
 
 /* ---------- 발주 도우미 ---------- */
@@ -360,7 +360,7 @@ body[data-app="home"] .steps, body[data-app="home"] [data-panel] { display: none
 .home-recent time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .home-recent--warn span { color: #7a4f00; }
 .home-recent--error span { color: var(--danger); }
-@media (max-width: 480px) { .apps button { font-size: 14px; padding-inline: 4px; } }
+@media (max-width: 480px) { .apps { display: grid; grid-template-columns: repeat(3, 1fr); } .apps button { font-size: 14px; padding-inline: 4px; } }
 @media (prefers-reduced-motion: reduce) { .home-task, .home-app { transition: none; } }
 
 /* ========== 화려한 금색: 금속 느낌 그라데이션을 선·제목·강조에 (바탕은 밝은 아이보리 유지) ========== */
@@ -480,3 +480,11 @@ h2, h3, legend { text-wrap: balance; }
 .margin-box { padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--gold-soft); border: 1px solid #e3cd94; }
 .margin-box summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--navy); cursor: pointer; }
 .margin-target { font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+
+/* ===== 썸네일 ===== */
+.thumb-layout { display: grid; gap: var(--space-4); }
+@media (min-width: 1024px) { .thumb-layout { grid-template-columns: 1fr 1fr; align-items: start; } }
+.thumb-canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px solid var(--line); touch-action: none; cursor: grab; background: var(--surface-2); }
+.thumb-presets .chip { min-height: 44px; padding: 0 var(--space-4); }
+.thumb-presets .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.thumb-notes { margin: 0; padding-left: 1.2em; color: #7a4f00; }

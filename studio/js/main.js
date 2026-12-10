@@ -11,6 +11,7 @@ import { createChatResearch } from './chat-research.js';
 import { createOrdersPanel } from './orders/ui.js';
 import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
+import { createThumbPanel } from './thumb/ui.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -504,7 +505,7 @@ async function detectBackend() {
 }
 
 const APP_KEY = 'studio.app';
-const APPS = ['home', 'detail', 'orders', 'margin', 'docs'];
+const APPS = ['home', 'detail', 'orders', 'margin', 'thumb', 'docs'];
 const appPanels = {};
 
 function showApp(app) {
@@ -526,6 +527,10 @@ function showApp(app) {
   if (target === 'margin') {
     appPanels.margin ??= createMarginPanel();
     appPanels.margin.render();
+  }
+  if (target === 'thumb') {
+    appPanels.thumb ??= createThumbPanel();
+    appPanels.thumb.render();
   }
   if (target === 'docs') {
     appPanels.docs ??= createDocsPanel();

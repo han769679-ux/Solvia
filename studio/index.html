@@ -24,7 +24,7 @@
 <header class="top">
   <div class="top__title">
     <h1 class="top__h1"><strong>요셉의 <em>사무실</em></strong></h1>
-    <span class="muted small">상세페이지 · 발주 · 마진 · 견적서</span>
+    <span class="muted small">쏠비아 업무 도구</span>
   </div>
   <div class="top__meta">
     <span class="small muted only-api" id="cost" title="이 프로젝트에서 쓴 Claude API 비용(추정)">$0.00</span>
@@ -67,6 +67,7 @@
   <button type="button" data-app="detail">상세페이지</button>
   <button type="button" data-app="orders">발주</button>
   <button type="button" data-app="margin">마진</button>
+  <button type="button" data-app="thumb">썸네일</button>
   <button type="button" data-app="docs">견적·명세표</button>
 </nav>
 
@@ -98,6 +99,7 @@
           <li><button type="button" class="home-app" data-go="detail"><strong>상세페이지</strong><span class="home-muted">근거 → 콘티 → 시안 순서로 만들기</span></button></li>
           <li><button type="button" class="home-app" data-go="orders"><strong>발주 도우미</strong><span class="home-muted">주문 붙여넣기부터 발송처리 엑셀까지</span></button></li>
           <li><button type="button" class="home-app" data-go="margin"><strong>마진 계산기</strong><span class="home-muted">판매처 수수료 빼고 과일 중량별 순수익</span></button></li>
+          <li><button type="button" class="home-app" data-go="thumb"><strong>썸네일</strong><span class="home-muted">내 사진에 뱃지 얹어 PNG로</span></button></li>
           <li><button type="button" class="home-app" data-go="docs"><strong>견적·명세표</strong><span class="home-muted">견적서와 거래명세표 PDF</span></button></li>
         </ul>
       </section>
@@ -331,6 +333,12 @@
   <section class="panel app-section" data-app-section="margin">
     <h2>마진 계산기</h2>
     <div id="margin-root" class="stack"></div>
+  </section>
+
+  <!-- ===== 썸네일 ===== -->
+  <section class="panel app-section" data-app-section="thumb">
+    <h2>썸네일 만들기</h2>
+    <div id="thumb-root" class="stack"></div>
   </section>
 
   <!-- ===== 견적서·거래명세표 ===== -->
