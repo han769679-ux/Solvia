@@ -61,3 +61,14 @@ test('planSegments handles no gifs, overlaps, gif at top and empty docs', () => 
     { type: 'gif', id: 'G01' },
   ]);
 });
+
+test('drone line uses 소형전자 notice fields and catches drone claims', async () => {
+  const { noticeFieldsFor, DRONE_NOTICE_FIELDS: drone } = await import('../js/compliance.js');
+  assert.equal(noticeFieldsFor('drone'), drone);
+  assert.equal(noticeFieldsFor('fruit'), NOTICE_FIELDS);
+  const text = buildNoticeText({ kc: 'R-R-abc-1' }, 'drone');
+  assert.match(text, /KC 인증정보\(전파법 등 인증 대상일 때\): R-R-abc-1/);
+  assert.equal(missingNoticeFields({ kc: 'x' }, 'drone').length, drone.length - 1);
+  const words = findRiskyPhrases('군용급 모든 기종 호환, 끊김 없는 영상').map((f) => f.word);
+  assert.deepEqual(words, ['군용', '모든 기종', '끊김 없']);
+});

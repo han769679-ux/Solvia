@@ -596,6 +596,7 @@ function init() {
     setLine(b.dataset.line);
     showLine();
     showApp(document.body.dataset.app);
+    reviewPanel?.render();
   }));
   let savedApp = 'home';
   try { savedApp = localStorage.getItem(APP_KEY) ?? 'home'; } catch { /* 기본값 */ }

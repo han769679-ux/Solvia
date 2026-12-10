@@ -66,3 +66,13 @@ test('parseSpecs accepts pasted Excel, pipe tables, bullets and spaced columns',
     [['커넥터', 'SMA'], ['전압', '5V'], ['', '방수 미지원'], ['작동 온도', '-10~50℃']]);
   assert.deepEqual(parseSpecs('사용 시간: 12:30분'), [['사용 시간', '12:30분']]);
 });
+
+test('return / A/S lines appear only when filled, escaped', async () => {
+  const { buildDetailHtml: build } = await import('../js/thumb/template.js');
+  const photo = 'data:image/png;base64,AAAA';
+  const html = build({ line: 'drone', name: 'x', photos: [photo], returnTo: '물류센터 <1층>', asInfo: '1년' });
+  assert.match(html, /반품 보내실 곳: 물류센터 &lt;1층&gt;/);
+  assert.match(html, /A\/S: 1년/);
+  assert.doesNotMatch(html, /반품 배송비/);
+  assert.doesNotMatch(build({ name: 'x', photos: [photo] }), /반품 보내실 곳/);
+});

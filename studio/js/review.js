@@ -2,8 +2,9 @@
 
 import {
   textFromHtml, parseBannedList, findRiskyPhrases, REVIEW_CHECKS, allChecked,
-  NOTICE_FIELDS, buildNoticeText, missingNoticeFields,
+  noticeFieldsFor, buildNoticeText, missingNoticeFields,
 } from './compliance.js';
+import { getLine } from './line.js';
 import { $, copyText, setStatus } from './ui.js';
 
 /**
@@ -31,7 +32,9 @@ export function createReviewPanel({ getProject, commit, getMockupHtml, getEmptyP
     return row;
   }));
 
-  noticeForm.replaceChildren(...NOTICE_FIELDS.map(({ id, label, placeholder }) => {
+  let noticeLine = '';
+  // 고시 항목은 상품 종류(과일=농수산물, 드론=소형전자)에 따라 다시 그린다
+  const buildNoticeForm = () => noticeForm.replaceChildren(...noticeFieldsFor(getLine()).map(({ id, label, placeholder }) => {
     const field = document.createElement('label');
     field.className = 'field';
     const input = document.createElement('input');
@@ -46,13 +49,13 @@ export function createReviewPanel({ getProject, commit, getMockupHtml, getEmptyP
   }));
 
   $('#copy-notice').addEventListener('click', async () => {
-    const text = buildNoticeText(getProject().notice);
+    const text = buildNoticeText(getProject().notice, getLine());
     const ok = await copyText(text);
     setStatus(ok ? '고시 내용을 복사했습니다. 스마트스토어 등록 화면에 붙여 넣으세요.' : text, ok ? 'ok' : 'info');
   });
 
   function refreshNoticeMissing() {
-    const missing = missingNoticeFields(getProject().notice).length;
+    const missing = missingNoticeFields(getProject().notice, getLine()).length;
     $('#notice-missing').textContent = missing ? `빈 항목 ${missing}개` : '모든 항목을 채웠습니다.';
   }
 
@@ -98,7 +101,12 @@ export function createReviewPanel({ getProject, commit, getMockupHtml, getEmptyP
   function render() {
     const project = getProject();
     checksBox.querySelectorAll('input').forEach((input) => { input.checked = project.reviewChecks?.[input.name] === true; });
-    NOTICE_FIELDS.forEach(({ id }) => { noticeForm.elements.namedItem(id).value = project.notice?.[id] ?? ''; });
+    if (noticeLine !== getLine()) {
+      noticeLine = getLine();
+      buildNoticeForm();
+      $('#notice-title').textContent = `4. 상품정보제공고시 (${noticeLine === 'drone' ? '소형전자 — 드론 상품' : '농수산물 — 과일'})`;
+    }
+    noticeFieldsFor(noticeLine).forEach(({ id }) => { noticeForm.elements.namedItem(id).value = project.notice?.[id] ?? ''; });
     renderRisky();
     renderPlaceholderWarning();
     refreshNoticeMissing();

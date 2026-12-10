@@ -49,7 +49,7 @@ export const MAX_CUSTOM_POINTS = 2;
 export const MAX_POINT_LENGTH = 6;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const isPhoto = (url) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(url ?? ''));
+export const isPhoto = (url) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(url ?? ''));
 const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c ?? '')) ? c : BASE_COLORS[1]);
 
 /** 쉼표로 나눈 옵션: "3kg, 5kg,,10과" → ['3kg','5kg','10과'] */
@@ -110,6 +110,13 @@ h1{font-size:${big ? 44 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
 `;
 }
 
+/** 대표님이 적은 반품·A/S 조건(빈 칸은 빼고) */
+function returnLines(input) {
+  return [['반품 보내실 곳', input.returnTo], ['반품 배송비', input.returnFee], ['A/S', input.asInfo], ['문의', input.cs]]
+    .filter(([, v]) => String(v ?? '').trim())
+    .map(([k, v]) => `<p>${k}: ${esc(v)}</p>`).join('\n  ');
+}
+
 function fruitInfo(input, direct) {
   return `<section class="sec"><h2>배송 안내</h2><div class="info">
   ${input.origin ? `<p>산지: ${esc(input.origin)}</p>` : ''}
@@ -118,7 +125,7 @@ function fruitInfo(input, direct) {
 <section class="sec"><h2>교환·반품 안내</h2><div class="info">
   <p>신선식품 특성상 단순 변심에 의한 교환·반품은 어렵습니다.</p>
   <p>받으신 상품이 파손·부패되었다면 받은 날 사진과 함께 연락 주세요. 확인 후 교환 또는 환불해 드립니다.</p>
-  ${input.cs ? `<p>문의: ${esc(input.cs)}</p>` : ''}
+  ${returnLines(input)}
 </div></section>`;
 }
 
@@ -136,7 +143,7 @@ function droneInfo(input) {
 <section class="sec"><h2>교환·반품 안내</h2><div class="info">
   <p>받으신 날부터 7일 안에 교환·반품을 신청할 수 있습니다. 사용했거나 고객 부주의로 망가져 다시 팔 수 없게 된 제품은 어렵습니다.</p>
   <p>불량·파손은 받은 날 사진과 함께 연락 주세요. 확인 후 교환 또는 환불해 드립니다.</p>
-  ${input.cs ? `<p>문의: ${esc(input.cs)}</p>` : ''}
+  ${returnLines(input)}
 </div></section>`;
 }
 
