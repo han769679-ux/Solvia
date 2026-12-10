@@ -578,7 +578,7 @@ function init() {
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
   document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
-  // ③ 상세페이지: 정밀 만들기(①~⑤ 단계) / 빠른 만들기(템플릿)
+  // ③ 상세페이지: 고속(템플릿) / 정밀(①~⑤ 단계)
   const DETAIL_MODE_KEY = 'studio.detailMode';
   const showDetailMode = (mode) => {
     document.body.dataset.detailMode = mode === 'quick' ? 'quick' : 'precise';
