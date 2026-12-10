@@ -1,0 +1,114 @@
+// 상세페이지 템플릿(순수 함수): 입력값 → 상세페이지 HTML(폭 430px, 캡처하면 860px 이미지).
+// 대표님이 넣은 글자는 모두 이스케이프하고, 사진은 이 기기에서 만든 data:image URL만 받는다.
+
+import { findRiskyPhrases } from '../compliance.js';
+
+export const BASE_COLORS = Object.freeze(['#e2b33b', '#e07b2e', '#c8453a', '#3f7a4a', '#5b3f8c', '#3a6fbf', '#7a5232', '#222222']);
+export const TEMPLATES = Object.freeze([
+  { id: 'band', label: '컬러 띠' },
+  { id: 'frame', label: '액자 사진' },
+  { id: 'title', label: '큰 제목' },
+]);
+export const POINTS = Object.freeze(['산지직송', '가정용 실속', 'GAP 인증', '선물용']);
+export const POINT_NEEDS = Object.freeze({
+  산지직송: '농가에서 바로 보내는 상품일 때만',
+  'GAP 인증': '농가의 GAP 인증서를 받아 두었을 때만',
+});
+export const MAX_PHOTOS = 9;
+export const MAX_NOTICE = 50;
+export const MAX_CUSTOM_POINTS = 2;
+export const MAX_POINT_LENGTH = 6;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isPhoto = (url) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(url ?? ''));
+const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c ?? '')) ? c : BASE_COLORS[1]);
+
+/** 쉼표로 나눈 옵션: "3kg, 5kg,,10과" → ['3kg','5kg','10과'] */
+export function parseOptions(text) {
+  return String(text ?? '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+}
+
+/** 넣은 글자 중 위험 표현 목록 */
+export function templateWarnings(input) {
+  const text = [input.name, input.origin, input.notice, ...(input.customPoints ?? [])].join(' ');
+  return findRiskyPhrases(text);
+}
+
+/** 만들기 전에 꼭 고칠 것: 오류 문구 목록 */
+export function templateErrors(input) {
+  const errors = [];
+  if (!String(input.name ?? '').trim()) errors.push('상품명을 넣어 주세요.');
+  const photos = (input.photos ?? []).filter(isPhoto);
+  if (!photos.length) errors.push('사진을 1장 이상 넣어 주세요.');
+  if ((input.photos ?? []).length > MAX_PHOTOS) errors.push(`사진은 ${MAX_PHOTOS}장까지입니다.`);
+  if (String(input.notice ?? '').length > MAX_NOTICE) errors.push(`안내 메시지는 ${MAX_NOTICE}자까지입니다.`);
+  (input.customPoints ?? []).forEach((p) => {
+    if (String(p).length > MAX_POINT_LENGTH) errors.push(`강조 포인트 "${p}"는 ${MAX_POINT_LENGTH}자까지입니다.`);
+  });
+  return errors;
+}
+
+function styles(color, template) {
+  const band = template === 'band';
+  const frame = template === 'frame';
+  const big = template === 'title';
+  return `
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:430px;background:#fff;color:#1f1f1f;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;word-break:keep-all;line-height:1.6}
+.c{color:${color}}
+.head{padding:${big ? '56px 24px 32px' : '40px 24px 28px'};text-align:center;${band ? `background:${color};color:#fff` : ''}}
+.origin{font-size:15px;font-weight:700;letter-spacing:.08em;${band ? 'color:#fff;opacity:.9' : `color:${color}`}}
+h1{font-size:${big ? 44 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
+.points{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.points span{font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;${band ? `background:#fff;color:${color}` : `background:${color};color:#fff`}}
+.event{margin:20px 24px 0;padding:16px;border:2px dashed ${color};border-radius:12px;text-align:center;font-size:15px}
+.event strong{display:block;font-size:18px;color:${color}}
+.photos{padding:${frame ? '24px' : '0'};${frame ? `background:${color}1f` : ''}}
+.photos img{display:block;width:100%;${frame ? 'border:8px solid #fff;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.18);margin-bottom:20px' : 'margin-bottom:4px'}}
+.sec{padding:36px 24px 8px}
+.sec h2{font-size:${big ? 26 : 21}px;font-weight:900;text-align:center;margin-bottom:16px;${band ? `background:${color};color:#fff;padding:10px;border-radius:6px` : `color:${color}`}}
+.opts{list-style:none;display:grid;gap:8px}
+.opts li{border:1px solid #ddd;border-radius:10px;padding:12px 16px;font-size:17px;font-weight:700;text-align:center}
+.notice{margin:24px;padding:16px;background:#f6f3ec;border-left:5px solid ${color};font-size:16px;font-weight:600}
+.info{font-size:14px;color:#444}
+.info p{margin-bottom:8px}
+`;
+}
+
+/**
+ * @param {{ name: string, origin?: string, options?: string, photos: string[], color?: string, template?: string,
+ *   points?: string[], customPoints?: string[], reviewEvent?: boolean, notice?: string, cs?: string }} input
+ * @returns {string} 완성 HTML 문서
+ */
+export function buildDetailHtml(input) {
+  const color = safeColor(input.color);
+  const template = TEMPLATES.some((t) => t.id === input.template) ? input.template : 'band';
+  const photos = (input.photos ?? []).filter(isPhoto).slice(0, MAX_PHOTOS);
+  const [main, ...rest] = photos;
+  const points = [...(input.points ?? []), ...(input.customPoints ?? []).map((p) => String(p).trim()).filter(Boolean)];
+  const options = parseOptions(input.options);
+  const direct = points.includes('산지직송');
+  const img = (src, alt) => `<img src="${src}" alt="${esc(alt)}">`;
+
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>${styles(color, template)}</style></head><body>
+<header class="head">
+  ${input.origin ? `<p class="origin">${esc(input.origin)}</p>` : ''}
+  <h1>${esc(input.name)}</h1>
+  ${points.length ? `<div class="points">${points.map((p) => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
+</header>
+${input.reviewEvent ? `<div class="event"><strong>포토 리뷰 이벤트</strong>받아 보신 그대로, 좋은 점도 아쉬운 점도 사진과 함께 남겨 주시면 감사 쿠폰을 드립니다.</div>` : ''}
+<section class="photos">${main ? img(main, `${input.name} 대표 사진`) : ''}</section>
+${options.length ? `<section class="sec"><h2>옵션 안내</h2><ul class="opts">${options.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>` : ''}
+${rest.length ? `<section class="sec"><h2>상품 사진</h2></section><section class="photos">${rest.map((p, i) => img(p, `${input.name} 사진 ${i + 2}`)).join('')}</section>` : ''}
+${input.notice ? `<p class="notice">${esc(input.notice)}</p>` : ''}
+<section class="sec"><h2>배송 안내</h2><div class="info">
+  ${input.origin ? `<p>산지: ${esc(input.origin)}</p>` : ''}
+  <p>${direct ? '산지(농가)에서 바로 포장해 보내 드립니다.' : '주문 확인 후 포장해 보내 드립니다.'} 산지 사정과 날씨에 따라 발송이 하루이틀 늦어질 수 있습니다.</p>
+</div></section>
+<section class="sec"><h2>교환·반품 안내</h2><div class="info">
+  <p>신선식품 특성상 단순 변심에 의한 교환·반품은 어렵습니다.</p>
+  <p>받으신 상품이 파손·부패되었다면 받은 날 사진과 함께 연락 주세요. 확인 후 교환 또는 환불해 드립니다.</p>
+  ${input.cs ? `<p>문의: ${esc(input.cs)}</p>` : ''}
+</div></section>
+</body></html>`;
+}

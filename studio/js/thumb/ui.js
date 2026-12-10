@@ -126,7 +126,7 @@ export function createThumbPanel() {
     if (file) loadPhoto(file);
   });
   window.addEventListener('paste', (e) => {
-    if (document.body.dataset.app !== 'thumb') return;
+    if (document.body.dataset.app !== 'thumb' || root.hidden) return;
     const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
     if (file) loadPhoto(file);
   });

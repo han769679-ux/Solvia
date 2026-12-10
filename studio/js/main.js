@@ -12,6 +12,7 @@ import { createOrdersPanel } from './orders/ui.js';
 import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
 import { createThumbPanel } from './thumb/ui.js';
+import { createTemplatePanel } from './thumb/detail-ui.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -529,7 +530,19 @@ function showApp(app) {
     appPanels.margin.render();
   }
   if (target === 'thumb') {
-    appPanels.thumb ??= createThumbPanel();
+    if (!appPanels.thumb) {
+      appPanels.thumb = createThumbPanel();
+      appPanels.tmpl = createTemplatePanel();
+      document.querySelectorAll('[data-thumb-tab]').forEach((tab) => tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-thumb-tab]').forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', String(on));
+          $(`#${t.dataset.thumbTab}-root`).hidden = !on;
+        });
+        appPanels[tab.dataset.thumbTab].render();
+      }));
+    }
     appPanels.thumb.render();
   }
   if (target === 'docs') {
