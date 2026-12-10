@@ -11,6 +11,9 @@ import { createChatResearch } from './chat-research.js';
 import { createOrdersPanel } from './orders/ui.js';
 import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
+import { createThumbPanel } from './thumb/ui.js';
+import { createTemplatePanel } from './thumb/detail-ui.js';
+import { getLine, setLine } from './line.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -504,7 +507,7 @@ async function detectBackend() {
 }
 
 const APP_KEY = 'studio.app';
-const APPS = ['home', 'detail', 'orders', 'margin', 'docs'];
+const APPS = ['home', 'margin', 'thumb', 'detail', 'orders', 'docs'];
 const appPanels = {};
 
 function showApp(app) {
@@ -526,6 +529,23 @@ function showApp(app) {
   if (target === 'margin') {
     appPanels.margin ??= createMarginPanel();
     appPanels.margin.render();
+  }
+  if (target === 'thumb') {
+    if (!appPanels.thumb) {
+      appPanels.thumb = createThumbPanel();
+      appPanels.tmpl = createTemplatePanel();
+      document.querySelectorAll('[data-thumb-tab]').forEach((tab) => tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-thumb-tab]').forEach((t) => {
+          const on = t === tab;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', String(on));
+          $(`#${t.dataset.thumbTab}-root`).hidden = !on;
+        });
+        appPanels[tab.dataset.thumbTab].render();
+      }));
+    }
+    appPanels.thumb.render();
+    if (!$('#tmpl-root').hidden) appPanels.tmpl.render();
   }
   if (target === 'docs') {
     appPanels.docs ??= createDocsPanel();
@@ -567,6 +587,17 @@ function init() {
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
   document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
+  const showLine = () => {
+    document.body.dataset.line = getLine();
+    document.querySelectorAll('.line-switch [data-line]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.line === getLine())));
+  };
+  showLine();
+  document.querySelectorAll('.line-switch [data-line]').forEach((b) => b.addEventListener('click', () => {
+    setLine(b.dataset.line);
+    showLine();
+    showApp(document.body.dataset.app);
+    reviewPanel?.render();
+  }));
   let savedApp = 'home';
   try { savedApp = localStorage.getItem(APP_KEY) ?? 'home'; } catch { /* 기본값 */ }
   showApp(savedApp);
