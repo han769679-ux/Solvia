@@ -19,7 +19,8 @@ export function createThumbPanel() {
   const root = $('#thumb-root');
   let photo = null; // HTMLImageElement
   let view = { zoom: 1, ox: 0, oy: 0 };
-  let fit = false; // 제품 전체 보이기: 잘라내지 않고 남는 곳은 흰 배경
+  let fit = false; // 제품 전체 보이기: 잘라내지 않고 남는 곳은 흰 배경. 드론 상품은 사진을 넣을 때 자동으로 켠다
+  const fitBox = el('input', { type: 'checkbox', onchange: (e) => { fit = e.target.checked; draw(); } });
   let badges = [];
   let drag = null;
   let built = false;
@@ -89,7 +90,14 @@ export function createThumbPanel() {
     try {
       const url = await resizeImage(file, PHOTO_MAX_SIDE);
       const img = new Image();
-      img.onload = () => { photo = img; view = { zoom: 1, ox: 0, oy: 0 }; syncSliders(); draw(); };
+      img.onload = () => {
+        photo = img;
+        view = { zoom: 1, ox: 0, oy: 0 };
+        fit = getLine() === 'drone';
+        fitBox.checked = fit;
+        syncSliders();
+        draw();
+      };
       img.src = url;
     } catch (error) {
       setStatus(error.message, 'error');
@@ -156,9 +164,7 @@ export function createThumbPanel() {
       el('p', { className: 'small muted', textContent: '내 사진에 뱃지를 얹어 1000×1000 썸네일을 만듭니다. 사진은 이 화면에서만 쓰고 어디에도 보내지 않습니다.' }),
       el('p', { className: 'callout small', textContent: '판매처 대표이미지는 글자·뱃지 없는 깨끗한 사진이 검색 노출에 유리할 수 있습니다. 뱃지 넣은 이미지는 추가 이미지로 쓰고, 대표이미지 규정은 각 판매자센터 안내에서 확인하세요.' }),
       el('div', { className: 'thumb-layout' },
-        el('div', { className: 'stack' }, canvas, sliders, el('label', { className: 'check' }, el('input', {
-          type: 'checkbox', checked: fit, onchange: (e) => { fit = e.target.checked; draw(); },
-        }), ' 제품 전체 보이기(잘라내지 않고 남는 곳은 흰 배경) — 긴 안테나·조종기에 좋아요')),
+        el('div', { className: 'stack' }, canvas, sliders, el('label', { className: 'check' }, fitBox, ' 제품 전체 보이기(잘라내지 않고 남는 곳은 흰 배경) — 드론 상품은 자동으로 켜짐')),
         el('div', { className: 'stack' },
           el('label', { className: 'field' }, '상품명', nameInput),
           el('label', { className: 'btn btn--ghost' }, '사진 고르기', el('input', {
