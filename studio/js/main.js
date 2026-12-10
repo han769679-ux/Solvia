@@ -506,7 +506,7 @@ async function detectBackend() {
 }
 
 const APP_KEY = 'studio.app';
-const APPS = ['home', 'detail', 'orders', 'margin', 'thumb', 'docs'];
+const APPS = ['home', 'margin', 'thumb', 'detail', 'orders', 'docs'];
 const appPanels = {};
 
 function showApp(app) {

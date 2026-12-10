@@ -64,10 +64,10 @@
 
 <nav class="apps" aria-label="업무">
   <button type="button" data-app="home">홈</button>
-  <button type="button" data-app="detail">상세페이지</button>
-  <button type="button" data-app="orders">발주</button>
-  <button type="button" data-app="margin">마진</button>
-  <button type="button" data-app="thumb">썸네일·상세</button>
+  <button type="button" data-app="margin">① 마진</button>
+  <button type="button" data-app="thumb">② 썸네일</button>
+  <button type="button" data-app="detail">③ 상세페이지</button>
+  <button type="button" data-app="orders">④ 발주</button>
   <button type="button" data-app="docs">견적·명세표</button>
 </nav>
 
@@ -96,11 +96,11 @@
       <section class="home-card">
         <h3>업무 바로가기</h3>
         <ul class="home-apps">
-          <li><button type="button" class="home-app" data-go="detail"><strong>상세페이지</strong><span class="home-muted">근거 → 콘티 → 시안 순서로 만들기</span></button></li>
-          <li><button type="button" class="home-app" data-go="orders"><strong>발주 도우미</strong><span class="home-muted">주문 붙여넣기부터 발송처리 엑셀까지</span></button></li>
-          <li><button type="button" class="home-app" data-go="margin"><strong>마진 계산기</strong><span class="home-muted">판매처 수수료 빼고 과일 중량별 순수익</span></button></li>
-          <li><button type="button" class="home-app" data-go="thumb"><strong>썸네일</strong><span class="home-muted">썸네일 PNG·상세페이지 이미지</span></button></li>
-          <li><button type="button" class="home-app" data-go="docs"><strong>견적·명세표</strong><span class="home-muted">견적서와 거래명세표 PDF</span></button></li>
+          <li><button type="button" class="home-app" data-go="margin"><strong>① 마진 계산기</strong><span class="home-muted">팔 과일·가격 정하기: 수수료 빼고 중량별 순수익</span></button></li>
+          <li><button type="button" class="home-app" data-go="thumb"><strong>② 썸네일</strong><span class="home-muted">내 사진으로 썸네일 PNG (간단 상세 이미지도)</span></button></li>
+          <li><button type="button" class="home-app" data-go="detail"><strong>③ 상세페이지 마무리</strong><span class="home-muted">근거 → 콘티 → 시안 → 검수·고시까지 완성</span></button></li>
+          <li><button type="button" class="home-app" data-go="orders"><strong>④ 발주 도우미</strong><span class="home-muted">주문이 들어오면: 발주부터 발송처리 엑셀까지</span></button></li>
+          <li><button type="button" class="home-app" data-go="docs"><strong>견적·명세표</strong><span class="home-muted">거래처(B2B) 견적서와 거래명세표 PDF</span></button></li>
         </ul>
       </section>
       <section class="home-card">
@@ -337,7 +337,7 @@
 
   <!-- ===== 썸네일 ===== -->
   <section class="panel app-section" data-app-section="thumb">
-    <h2>썸네일·상세페이지</h2>
+    <h2>썸네일 만들기</h2>
     <div class="row margin-sheets" role="tablist" aria-label="만들 것 고르기">
       <button type="button" class="chip is-on" role="tab" aria-selected="true" data-thumb-tab="thumb">썸네일 만들기</button>
       <button type="button" class="chip" role="tab" aria-selected="false" data-thumb-tab="tmpl">상세페이지 만들기</button>
