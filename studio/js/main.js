@@ -531,21 +531,12 @@ function showApp(app) {
     appPanels.margin.render();
   }
   if (target === 'thumb') {
-    if (!appPanels.thumb) {
-      appPanels.thumb = createThumbPanel();
-      appPanels.tmpl = createTemplatePanel();
-      document.querySelectorAll('[data-thumb-tab]').forEach((tab) => tab.addEventListener('click', () => {
-        document.querySelectorAll('[data-thumb-tab]').forEach((t) => {
-          const on = t === tab;
-          t.classList.toggle('is-on', on);
-          t.setAttribute('aria-selected', String(on));
-          $(`#${t.dataset.thumbTab}-root`).hidden = !on;
-        });
-        appPanels[tab.dataset.thumbTab].render();
-      }));
-    }
+    appPanels.thumb ??= createThumbPanel();
     appPanels.thumb.render();
-    if (!$('#tmpl-root').hidden) appPanels.tmpl.render();
+  }
+  if (target === 'detail' && document.body.dataset.detailMode === 'quick') {
+    appPanels.tmpl ??= createTemplatePanel();
+    appPanels.tmpl.render();
   }
   if (target === 'docs') {
     appPanels.docs ??= createDocsPanel();
@@ -587,6 +578,18 @@ function init() {
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
   document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
+  // ③ 상세페이지: 고속(템플릿) / 정밀(①~⑤ 단계)
+  const DETAIL_MODE_KEY = 'studio.detailMode';
+  const showDetailMode = (mode) => {
+    document.body.dataset.detailMode = mode === 'quick' ? 'quick' : 'precise';
+    document.querySelectorAll('.detail-mode [data-detail-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.detailMode === document.body.dataset.detailMode)));
+    try { localStorage.setItem(DETAIL_MODE_KEY, document.body.dataset.detailMode); } catch { /* 저장 못 해도 동작 */ }
+  };
+  try { showDetailMode(localStorage.getItem(DETAIL_MODE_KEY)); } catch { showDetailMode('precise'); }
+  document.querySelectorAll('.detail-mode [data-detail-mode]').forEach((b) => b.addEventListener('click', () => {
+    showDetailMode(b.dataset.detailMode);
+    showApp('detail');
+  }));
   const showLine = () => {
     document.body.dataset.line = getLine();
     document.querySelectorAll('.line-switch [data-line]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.line === getLine())));
