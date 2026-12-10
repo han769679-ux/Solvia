@@ -184,8 +184,8 @@ export function createTemplatePanel() {
           text(drone ? '브랜드·제조사' : '산지', 'origin', { placeholder: drone ? '예: 제조사 이름' : '예: 경북 청송' }),
           text(drone ? '구성(쉼표로 나누기)' : '옵션(쉼표로 나누기)', 'options', { placeholder: drone ? '예: 10m, 50m, 100m' : '예: 3kg, 5kg, 10과' }),
           drone ? text('KC 인증번호(있으면)', 'kc', { placeholder: '예: R-R-xxx-xxxx' }) : null,
-          drone ? el('label', { className: 'field' }, `제품 사양(한 줄에 하나, "항목: 값", ${MAX_SPECS}줄까지)`, el('textarea', {
-            value: form.specs, rows: 5, placeholder: '예:\n주파수: 5.8GHz\n길이: 10m\n커넥터: SMA',
+          drone ? el('label', { className: 'field' }, `제품 사양 — 엑셀·카탈로그 표를 복사해 그대로 붙여 넣으면 표로 바뀝니다(${MAX_SPECS}줄까지)`, el('textarea', {
+            value: form.specs, rows: 6, placeholder: '예:\n주파수: 5.8GHz\n길이: 10m\n커넥터: SMA',
             oninput: (e) => update({ specs: e.target.value }),
           })) : null,
           el('h3', { textContent: '사진' }),

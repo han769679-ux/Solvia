@@ -25,15 +25,24 @@ export const DRONE_POINT_NEEDS = Object.freeze({
 export const pointsFor = (line) => (line === 'drone' ? DRONE_POINTS : POINTS);
 export const needsFor = (line) => (line === 'drone' ? DRONE_POINT_NEEDS : POINT_NEEDS);
 export const MAX_PHOTOS = 9;
-export const MAX_SPECS = 15;
+export const MAX_SPECS = 20;
 
-/** 사양: 한 줄에 "항목: 값" → [['주파수','5.8GHz'], ...] (콜론 없는 줄은 값만 있는 줄) */
+/**
+ * 사양 붙여넣기 → [['주파수','5.8GHz'], ...]. 엑셀·웹 표 복사(탭), "|" 표, "항목: 값", "항목 = 값",
+ * 두 칸 이상 띄운 줄을 모두 받는다. 글머리표(-, •, 1.)와 표 머리줄·구분줄은 뺀다. 나눌 곳이 없는 줄은 값만 있는 줄.
+ */
 export function parseSpecs(text) {
-  return String(text ?? '').split('\n').map((line) => line.trim()).filter(Boolean).slice(0, MAX_SPECS)
+  return String(text ?? '').split(/\r?\n/)
+    .map((line) => line.trim().replace(/^(?:[-•·*▶■□○●]+|\d+[.)])\s*/, '').replace(/^\||\|$/g, '').trim())
+    .filter((line) => line && !/^[\s|:-]+$/.test(line))
     .map((line) => {
-      const i = line.search(/[:：]/);
-      return i === -1 ? ['', line] : [line.slice(0, i).trim(), line.slice(i + 1).trim()];
-    });
+      const cells = /[\t|]/.test(line) ? line.split(/\s*[\t|]+\s*/).filter(Boolean) : null;
+      if (cells) return cells.length > 1 ? [cells[0], cells.slice(1).join(' / ')] : ['', cells[0] ?? ''];
+      const m = line.match(/^([^:：=]+?)\s*[:：=]\s*(.+)$/) ?? line.match(/^(\S.*?)\s{2,}(.+)$/);
+      return m ? [m[1].trim(), m[2].trim()] : ['', line];
+    })
+    .filter(([k, v], i) => !(i === 0 && /^(항목|구분|사양|spec)/i.test(k) && /^(내용|값|사양|상세|value)/i.test(v)))
+    .slice(0, MAX_SPECS);
 }
 export const MAX_NOTICE = 50;
 export const MAX_CUSTOM_POINTS = 2;

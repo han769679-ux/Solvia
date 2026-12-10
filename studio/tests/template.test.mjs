@@ -57,3 +57,12 @@ test('parseSpecs splits "항목: 값" lines and renders an escaped table for dro
   assert.match(html, /<th>커넥터<\/th><td>&lt;SMA&gt;<\/td>/);
   assert.doesNotMatch(build({ name: 'x', photos: [], specs: 'a: b' }), /제품 사양/);
 });
+
+test('parseSpecs accepts pasted Excel, pipe tables, bullets and spaced columns', async () => {
+  const { parseSpecs } = await import('../js/thumb/template.js');
+  assert.deepEqual(parseSpecs('항목\t내용\n주파수\t5.8GHz\n무게\t120g'), [['주파수', '5.8GHz'], ['무게', '120g']]);
+  assert.deepEqual(parseSpecs('| 항목 | 사양 |\n|---|---|\n| 길이 | 10m |'), [['길이', '10m']]);
+  assert.deepEqual(parseSpecs('- 커넥터: SMA\n• 전압 = 5V\n1. 방수 미지원\n작동 온도   -10~50℃'),
+    [['커넥터', 'SMA'], ['전압', '5V'], ['', '방수 미지원'], ['작동 온도', '-10~50℃']]);
+  assert.deepEqual(parseSpecs('사용 시간: 12:30분'), [['사용 시간', '12:30분']]);
+});
