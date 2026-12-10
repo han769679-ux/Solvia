@@ -1,7 +1,8 @@
 // 마진 계산기 화면: 판매처(스마트스토어·토스쇼핑·쿠팡)별 수수료율로 과일 중량별 순수익을 계산한다.
 // 원가·판매가는 이 기기 브라우저에만 저장한다.
 
-import { calcRow, calcReview, targetSourcing, rowsForFruit, effectiveRate, toNumber } from './calc.js';
+import { calcRow, calcReview, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber } from './calc.js';
+import { LINES, getLine } from '../line.js';
 import { $, setStatus, confirmDialog } from '../ui.js';
 
 const KEY = 'studio.margin.v1';
@@ -10,9 +11,9 @@ const COMPETITOR_SLOTS = 5;
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const percent = (r) => (r === null ? '-' : `${(r * 100).toFixed(1)}%`);
 
-const emptySheet = (name) => ({
+const emptySheet = (name, line) => ({
   id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
-  name, rows: rowsForFruit(name), competitors: Array(COMPETITOR_SLOTS).fill(''),
+  line, name, rows: line === 'fruit' ? rowsForFruit(name) : rowsForProduct(name), competitors: Array(COMPETITOR_SLOTS).fill(''),
   review: { reviewFee: '', count: '', price: '', cost: '' },
 });
 
@@ -41,8 +42,13 @@ export function createMarginPanel() {
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { setStatus('브라우저 저장이 막혀 있어 입력 내용을 저장하지 못했습니다.', 'error'); }
   }
-  const sheet = () => state.sheets.find((s) => s.id === state.sheetId) ?? state.sheets[0];
-  const fee = () => state.fees[state.channel];
+  const line = () => LINES[getLine()];
+  const taxable = () => line().taxable;
+  const lineSheets = () => state.sheets.filter((s) => (s.line ?? 'fruit') === getLine());
+  const sheet = () => lineSheets().find((s) => s.id === state.sheetId) ?? lineSheets()[0];
+  const channels = () => CHANNELS.filter(([id]) => line().channels.includes(id));
+  const channel = () => (line().channels.includes(state.channel) ? state.channel : line().channels[0]);
+  const fee = () => state.fees[channel()];
   const feeMissing = () => String(fee() ?? '').trim() === '';
 
   function patchSheet(patch) {
@@ -59,25 +65,26 @@ export function createMarginPanel() {
   function channelBar() {
     return el('div', { className: 'stack' },
       el('div', { className: 'row margin-channels', role: 'group', ariaLabel: '판매처' },
-        ...CHANNELS.map(([id, label]) => el('button', {
-          type: 'button', className: `btn ${state.channel === id ? '' : 'btn--ghost'}`, textContent: label,
-          ariaPressed: String(state.channel === id),
+        ...channels().map(([id, label]) => el('button', {
+          type: 'button', className: `btn ${channel() === id ? '' : 'btn--ghost'}`, textContent: label,
+          ariaPressed: String(channel() === id),
           onclick: () => { state.channel = id; save(); render(); },
         }))),
-      el('label', { className: 'field' }, `${CHANNELS.find(([id]) => id === state.channel)[1]} 수수료율(%) — 부가세 빼고`,
+      el('label', { className: 'field' }, `${CHANNELS.find(([id]) => id === channel())[1]} 수수료율(%) — 부가세 빼고`,
         el('input', {
           value: fee(), inputMode: 'decimal', placeholder: '예: 10.6',
-          oninput: (e) => { state.fees = { ...state.fees, [state.channel]: e.target.value }; save(); refresh(); },
+          oninput: (e) => { state.fees = { ...state.fees, [channel()]: e.target.value }; save(); refresh(); },
         }),
         el('span', { className: 'small muted', id: 'margin-rate-note' })));
   }
 
   function sheetBar() {
-    const input = el('input', { placeholder: '과일 이름 (예: 복숭아)', ariaLabel: '과일 이름' });
+    const what = getLine() === 'fruit' ? '과일 이름' : '상품 이름';
+    const input = el('input', { placeholder: getLine() === 'fruit' ? '과일 이름 (예: 복숭아)' : '상품 이름 (예: FPV 안테나)', ariaLabel: what });
     const create = () => {
       const name = input.value.trim();
-      if (!name) { setStatus('과일 이름을 넣어 주세요.', 'error'); return; }
-      const s = emptySheet(name);
+      if (!name) { setStatus(`${what}을 넣어 주세요.`, 'error'); return; }
+      const s = emptySheet(name, getLine());
       state.sheets = [...state.sheets, s];
       state.sheetId = s.id;
       save();
@@ -86,8 +93,8 @@ export function createMarginPanel() {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') create(); });
     return el('div', { className: 'stack' },
       el('div', { className: 'row' }, input, el('button', { type: 'button', className: 'btn', textContent: '생성', onclick: create })),
-      state.sheets.length ? el('div', { className: 'row margin-sheets', role: 'group', ariaLabel: '과일 시트' },
-        ...state.sheets.map((s) => el('button', {
+      lineSheets().length ? el('div', { className: 'row margin-sheets', role: 'group', ariaLabel: `${line().label} 시트` },
+        ...lineSheets().map((s) => el('button', {
           type: 'button', className: `chip ${s.id === sheet().id ? 'is-on' : ''}`, textContent: s.name,
           ariaPressed: String(s.id === sheet().id),
           onclick: () => { state.sheetId = s.id; save(); render(); },
@@ -96,9 +103,10 @@ export function createMarginPanel() {
 
   function rowsTable(s) {
     const outputs = [];
-    const head = ['상품명', '원가', '판매가', '쿠폰적용 최종가', '판매 개수', '수수료', '예상 순수익', '마진율', ''];
+    const tax = taxable();
+    const head = ['상품명', tax ? '매입가(부가세 포함)' : '원가', tax ? '판매가(부가세 포함)' : '판매가', '쿠폰적용 최종가', '판매 개수', '수수료', ...(tax ? ['낼 부가세'] : []), '예상 순수익', '마진율', ''];
     const body = s.rows.map((row, i) => {
-      const cells = { fee: el('td', { className: 'num' }), net: el('td', { className: 'num strong' }), rate: el('td', { className: 'num' }) };
+      const cells = { fee: el('td', { className: 'num' }), vat: tax ? el('td', { className: 'num' }) : null, net: el('td', { className: 'num strong' }), rate: el('td', { className: 'num' }) };
       outputs.push([i, cells]);
       const set = (key) => (v) => patchSheet({ rows: sheet().rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)) });
       return el('tr', {},
@@ -107,7 +115,7 @@ export function createMarginPanel() {
         el('td', {}, numInput(`${row.name} 판매가`, row.price, set('price'))),
         el('td', {}, numInput(`${row.name} 쿠폰적용 최종가`, row.finalPrice, set('finalPrice'), '판매가와 같음')),
         el('td', {}, numInput(`${row.name} 판매 개수`, row.qty, set('qty'), '1')),
-        cells.fee, cells.net, cells.rate,
+        cells.fee, cells.vat, cells.net, cells.rate,
         el('td', {}, el('button', {
           type: 'button', className: 'btn btn--ghost', textContent: '줄 삭제', ariaLabel: `${row.name} 줄 삭제`,
           onclick: () => { patchSheet({ rows: sheet().rows.filter((_, j) => j !== i) }); render(); },
@@ -117,13 +125,14 @@ export function createMarginPanel() {
     const table = el('div', { className: 'ord-table-wrap' }, el('table', { className: 'ord-table margin-table' },
       el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { textContent: h })))),
       el('tbody', {}, ...body),
-      el('tfoot', {}, el('tr', {}, el('th', { colSpan: 6, textContent: '판매 개수만큼 합친 순수익' }), totalCell, el('td')))));
+      el('tfoot', {}, el('tr', {}, el('th', { colSpan: tax ? 7 : 6, textContent: '판매 개수만큼 합친 순수익' }), totalCell, el('td')))));
     const update = () => {
       let total = 0;
       outputs.forEach(([i, cells]) => {
-        const r = calcRow(sheet().rows[i], fee());
+        const r = calcRow(sheet().rows[i], fee(), { taxable: tax });
         total += r.total;
         cells.fee.textContent = won(r.fee);
+        if (cells.vat) cells.vat.textContent = won(r.vat);
         cells.net.textContent = won(r.net);
         cells.net.classList.toggle('margin-loss', r.net < 0);
         cells.rate.textContent = percent(r.marginRate);
@@ -172,7 +181,7 @@ export function createMarginPanel() {
     const s = sheet();
     if (!(await confirmDialog(`"${s.name}" 시트를 지울까요? 넣은 원가·판매가도 함께 지워집니다.`))) return;
     state.sheets = state.sheets.filter((x) => x.id !== s.id);
-    state.sheetId = state.sheets[0]?.id ?? '';
+    state.sheetId = lineSheets()[0]?.id ?? '';
     save();
     render();
   }
@@ -183,7 +192,7 @@ export function createMarginPanel() {
     const parts = [];
     if (s) {
       const rows = rowsTable(s);
-      const review = reviewBox(s);
+      const review = taxable() ? { box: null, update: () => 0 } : reviewBox(s);
       const comp = competitorBox(s);
       parts.push(rows.table,
         el('div', { className: 'row' },
@@ -196,18 +205,28 @@ export function createMarginPanel() {
         comp.update();
         summary.textContent = feeMissing()
           ? '수수료율이 비어 있어 수수료 0원으로 계산 중입니다. 위에 판매처 수수료율을 넣어 주세요.'
-          : `실제 순수익 ${won(salesTotal - reviewTotal)} (판매 순수익 ${won(salesTotal)} − 체험단 비용 ${won(reviewTotal)})`;
+          : taxable()
+            ? `실제 순수익 ${won(salesTotal)} (부가세 낼 금액까지 뺀 금액)`
+            : `실제 순수익 ${won(salesTotal - reviewTotal)} (판매 순수익 ${won(salesTotal)} − 체험단 비용 ${won(reviewTotal)})`;
         summary.className = `ord-alert ord-alert--${feeMissing() || salesTotal - reviewTotal < 0 ? 'warn' : 'ok'}`;
-        $('#margin-rate-note').textContent = feeMissing() ? '스마트스토어센터·토스쇼핑 판매자센터의 수수료 안내에서 확인해 넣어 주세요.' : `실제로 빠지는 비율 ${(effectiveRate(fee()) * 100).toFixed(2)}% (수수료 + 수수료의 부가세 10%)`;
+        $('#margin-rate-note').textContent = feeMissing()
+          ? '판매자센터의 수수료 안내에서 확인해 넣어 주세요.'
+          : taxable()
+            ? `수수료의 부가세 10%는 부가세 신고 때 공제되어 '낼 부가세'에서 빠집니다.`
+            : `실제로 빠지는 비율 ${(effectiveRate(fee()) * 100).toFixed(2)}% (수수료 + 수수료의 부가세 10%)`;
       };
     } else {
       refresh = () => { $('#margin-rate-note').textContent = ''; };
     }
     root.replaceChildren(...[
-      el('p', { className: 'small muted', textContent: '과일은 부가세 면세라 상품 부가세는 빼지 않고, 판매처 수수료와 수수료의 부가세(10%)만 뺍니다. 원가·판매가는 이 기기에만 저장됩니다.' }),
+      el('p', { className: 'small muted', textContent: taxable()
+        ? '드론 상품은 부가세 10% 과세 상품입니다. 판매가·매입가는 부가세 포함 금액으로 넣으세요. 판매가 속 부가세에서 매입가·수수료에 낸 부가세를 빼고 남는 금액을 "낼 부가세"로 계산합니다(일반과세자 기준). 금액은 이 기기에만 저장됩니다.'
+        : '과일은 부가세 면세라 상품 부가세는 빼지 않고, 판매처 수수료와 수수료의 부가세(10%)만 뺍니다. 원가·판매가는 이 기기에만 저장됩니다.' }),
       channelBar(),
       sheetBar(),
-      s ? null : el('p', { className: 'small muted', textContent: '과일 이름을 넣고 [생성]을 누르면 1·2·3·5kg 줄이 만들어집니다. 줄마다 이름·금액을 고치거나 지울 수 있습니다.' }),
+      s ? null : el('p', { className: 'small muted', textContent: getLine() === 'fruit'
+        ? '과일 이름을 넣고 [생성]을 누르면 1·2·3·5kg 줄이 만들어집니다. 줄마다 이름·금액을 고치거나 지울 수 있습니다.'
+        : '상품 이름을 넣고 [생성]을 누르면 줄이 하나 생깁니다. 구성(예: 10m, 50m)마다 [+ 줄 추가]로 늘리세요.' }),
       ...parts,
     ].filter(Boolean));
     refresh();

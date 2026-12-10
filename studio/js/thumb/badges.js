@@ -16,6 +16,16 @@ export const PRESET_BADGES = Object.freeze([
   { text: '무료배송', color: '#1b2a41' },
 ]);
 
+/** 드론 상품(스마트스토어)용 뱃지 */
+export const DRONE_BADGES = Object.freeze([
+  { text: '오늘의 특가', color: '#d7261e' },
+  { text: '당일출고', color: '#1b2a41', need: '공급처가 그날 보내 주는 시간 안에 주문했을 때만' },
+  { text: '정품', color: '#2f6b3a', need: '공급처에서 정품 확인(수입·유통 서류)을 받았을 때만' },
+  { text: 'A/S 지원', color: '#2f6b3a', need: '공급처와 A/S 방법을 정해 두었을 때만' },
+  { text: 'KC 인증', color: '#c25a00', need: '상품의 KC 인증번호를 받아 두었을 때만' },
+  { text: '무료배송', color: '#1b2a41' },
+]);
+
 /** 뱃지를 하나 더한다. 최대 개수를 넘거나 같은 글자면 그대로 돌려준다. */
 export function addBadge(badges, badge) {
   if (badges.length >= MAX_BADGES || badges.some((b) => b.text === badge.text)) return badges;

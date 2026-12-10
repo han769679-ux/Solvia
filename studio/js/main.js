@@ -13,6 +13,7 @@ import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
 import { createThumbPanel } from './thumb/ui.js';
 import { createTemplatePanel } from './thumb/detail-ui.js';
+import { getLine, setLine } from './line.js';
 import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
@@ -544,6 +545,7 @@ function showApp(app) {
       }));
     }
     appPanels.thumb.render();
+    if (!$('#tmpl-root').hidden) appPanels.tmpl.render();
   }
   if (target === 'docs') {
     appPanels.docs ??= createDocsPanel();
@@ -585,6 +587,16 @@ function init() {
   window.addEventListener('beforeunload', (event) => { if (busy) event.preventDefault(); });
   renderAll();
   document.querySelectorAll('.apps button').forEach((b) => b.addEventListener('click', () => { showApp(b.dataset.app); window.scrollTo({ top: 0 }); }));
+  const showLine = () => {
+    document.body.dataset.line = getLine();
+    document.querySelectorAll('.line-switch [data-line]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.line === getLine())));
+  };
+  showLine();
+  document.querySelectorAll('.line-switch [data-line]').forEach((b) => b.addEventListener('click', () => {
+    setLine(b.dataset.line);
+    showLine();
+    showApp(document.body.dataset.app);
+  }));
   let savedApp = 'home';
   try { savedApp = localStorage.getItem(APP_KEY) ?? 'home'; } catch { /* 기본값 */ }
   showApp(savedApp);

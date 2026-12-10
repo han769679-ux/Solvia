@@ -43,3 +43,15 @@ test('rowsForFruit makes 1·2·3·5kg rows and ignores blank names', () => {
   assert.deepEqual(rowsForFruit(' 사과 ').map((r) => r.name), ['사과 1kg', '사과 2kg', '사과 3kg', '사과 5kg']);
   assert.deepEqual(rowsForFruit('  '), []);
 });
+
+test('calcRow taxable: VAT on sale minus VAT on cost and fee (일반과세자)', async () => {
+  const { rowsForProduct } = await import('../js/margin/calc.js');
+  // 판매가 11,000·매입가 5,500(부가세 포함), 수수료 5% → 공급가 기준 10,000 − 5,000 − 550
+  const r = calcRow({ cost: 5500, price: 11000 }, 5, { taxable: true });
+  assert.equal(r.fee, 605);
+  assert.equal(r.vat, 1000 - 500 - 55);
+  assert.equal(r.net, 10000 - 5000 - 550);
+  assert.equal(calcRow({ cost: 5500, price: 11000 }, 5).vat, 0);
+  assert.deepEqual(rowsForProduct(' FPV 안테나 ').map((x) => x.name), ['FPV 안테나']);
+  assert.deepEqual(rowsForProduct(''), []);
+});

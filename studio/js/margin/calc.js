@@ -1,4 +1,6 @@
-// 마진 계산(순수 함수). 과일(미가공 농산물)은 면세라 상품 부가세는 없고, 판매처 수수료에 붙는 부가세 10%만 뺀다.
+// 마진 계산(순수 함수).
+// 과일(미가공 농산물)은 면세: 상품 부가세 없음, 판매처 수수료의 부가세 10%는 돌려받지 못해 비용으로 뺀다.
+// 드론 상품은 과세(일반과세자 기준): 판매가 속 부가세를 내고, 매입가·수수료에 낸 부가세는 공제받는다.
 
 export const FEE_VAT = 0.1;
 export const TARGET_SOURCING_RATIO = 0.7;
@@ -18,16 +20,20 @@ export function effectiveRate(feePercent) {
  * 한 줄 계산. 쿠폰적용 최종가를 비우면 판매가로 계산한다.
  * @param {{ cost?: any, price?: any, finalPrice?: any, qty?: any }} row
  * @param {number|string} feePercent 판매처 수수료율(%) — 부가세 빼고
+ * @param {{ taxable?: boolean }} [options] taxable: 과세 상품(판매가·원가는 부가세 포함 금액)
  */
-export function calcRow(row, feePercent) {
+export function calcRow(row, feePercent, { taxable = false } = {}) {
   const cost = toNumber(row.cost);
   const sale = String(row.finalPrice ?? '').trim() === '' ? toNumber(row.price) : toNumber(row.finalPrice);
   const fee = Math.round(sale * effectiveRate(feePercent));
-  const net = sale - cost - fee;
+  // 낼 부가세 = 판매가 속 부가세 − 매입가 속 부가세 − 수수료의 부가세
+  const vat = taxable ? Math.round(sale / 11) - Math.round(cost / 11) - Math.round((sale * toNumber(feePercent)) / 1000) : 0;
+  const net = sale - cost - fee - vat;
   const qty = String(row.qty ?? '').trim() === '' ? 1 : toNumber(row.qty);
   return {
     sale,
     fee,
+    vat,
     net,
     marginRate: sale > 0 ? net / sale : null,
     discount: Math.max(0, toNumber(row.price) - sale),
@@ -62,4 +68,10 @@ export function rowsForFruit(fruit) {
   const name = String(fruit ?? '').trim();
   if (!name) return [];
   return DEFAULT_WEIGHTS.map((w) => ({ name: `${name} ${w}`, cost: '', price: '', finalPrice: '', qty: '' }));
+}
+
+/** 드론 상품처럼 중량이 없는 상품: 이름 그대로 한 줄 */
+export function rowsForProduct(product) {
+  const name = String(product ?? '').trim();
+  return name ? [{ name, cost: '', price: '', finalPrice: '', qty: '' }] : [];
 }

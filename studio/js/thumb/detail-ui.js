@@ -2,18 +2,19 @@
 // 사진은 이 화면에서만 쓰고 저장·전송하지 않는다. 글자 입력값만 이 기기 브라우저에 저장한다.
 
 import {
-  BASE_COLORS, TEMPLATES, POINTS, POINT_NEEDS, MAX_PHOTOS, MAX_NOTICE, MAX_CUSTOM_POINTS, MAX_POINT_LENGTH,
+  BASE_COLORS, TEMPLATES, pointsFor, needsFor, MAX_PHOTOS, MAX_NOTICE, MAX_CUSTOM_POINTS, MAX_POINT_LENGTH,
   buildDetailHtml, templateErrors, templateWarnings,
 } from './template.js';
 import { captureDocument } from '../capture.js';
 import { buildCaptureDoc } from '../frame.js';
 import { $, setStatus, resizeImage, downloadBlob } from '../ui.js';
+import { getLine } from '../line.js';
 
 const STORE_KEY = 'studio.tmpl.v1';
 const PHOTO_MAX_SIDE = 1600;
 const DEFAULT_FORM = {
   name: '', origin: '', options: '', color: BASE_COLORS[1], template: 'band',
-  points: [], customPoints: [], reviewEvent: false, notice: '', cs: '',
+  points: [], customPoints: [], reviewEvent: false, notice: '', cs: '', kc: '',
 };
 
 const el = (tag, props = {}, ...children) => {
@@ -34,7 +35,7 @@ export function createTemplatePanel() {
   const root = $('#tmpl-root');
   let form = loadForm();
   let photos = [];
-  let built = false;
+  let builtLine = '';
   let timer = 0;
 
   const preview = el('iframe', { className: 'tmpl-preview', title: '상세페이지 미리보기' });
@@ -47,7 +48,8 @@ export function createTemplatePanel() {
   const warnBox = el('div', { className: 'stack' });
   const slices = el('div', { className: 'slices' });
 
-  const input = () => ({ ...form, photos });
+  // 강조 포인트는 지금 상품 종류에 있는 것만 쓴다(과일↔드론을 오가도 섞이지 않게)
+  const input = () => ({ ...form, photos, line: getLine(), reviewEvent: getLine() === 'fruit' && form.reviewEvent, points: form.points.filter((p) => pointsFor(getLine()).includes(p)) });
 
   function update(patch) {
     form = { ...form, ...patch };
@@ -59,7 +61,8 @@ export function createTemplatePanel() {
 
   function renderPreview() {
     preview.srcdoc = buildDetailHtml(input());
-    const needs = form.points.filter((p) => POINT_NEEDS[p]).map((p) => `"${p}"는 ${POINT_NEEDS[p]} 쓰세요.`);
+    const needMap = needsFor(getLine());
+    const needs = input().points.filter((p) => needMap[p]).map((p) => `"${p}"는 ${needMap[p]} 쓰세요.`);
     const risky = templateWarnings(input()).map((w) => `"${w.word}" — ${w.reason}`);
     warnBox.replaceChildren(
       ...(risky.length ? [el('div', { className: 'ord-alert ord-alert--danger' }, el('strong', { textContent: '광고 규정 위험 표현' }), el('ul', {}, ...risky.map((t) => el('li', { textContent: t }))))] : []),
@@ -84,7 +87,7 @@ export function createTemplatePanel() {
       })),
     );
     templateRow.replaceChildren(...TEMPLATES.map((t) => chip(t.label, form.template === t.id, () => update({ template: t.id }))));
-    pointRow.replaceChildren(...POINTS.map((p) => chip(p, form.points.includes(p), () => update({
+    pointRow.replaceChildren(...pointsFor(getLine()).map((p) => chip(p, form.points.includes(p), () => update({
       points: form.points.includes(p) ? form.points.filter((x) => x !== p) : [...form.points, p],
     }))));
     customRow.replaceChildren(...form.customPoints.map((p, i) => chip(`${p} ✕`, true, () => update({
@@ -156,28 +159,31 @@ export function createTemplatePanel() {
     value: form[key], oninput: (e) => update({ [key]: e.target.value }), ...props,
   }));
 
+  root.addEventListener('dragover', (e) => e.preventDefault());
+  root.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer?.files ?? []); });
+  document.addEventListener('paste', (e) => {
+    if (document.body.dataset.app !== 'thumb' || root.hidden) return;
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (files.length) { e.preventDefault(); addFiles(files); }
+  });
+
   function build() {
+    const drone = getLine() === 'drone';
     const customInput = el('input', { placeholder: `직접 입력(${MAX_POINT_LENGTH}자까지)`, ariaLabel: '직접 입력 강조 포인트', maxLength: MAX_POINT_LENGTH });
     const fileInput = el('input', {
       type: 'file', accept: 'image/*', multiple: true, hidden: true,
       onchange: (e) => { addFiles(e.target.files ?? []); e.target.value = ''; },
     });
     const dropZone = el('label', { className: 'btn btn--ghost' }, `사진 고르기 (1~${MAX_PHOTOS}장, 첫 장이 대표)`, fileInput);
-    root.addEventListener('dragover', (e) => e.preventDefault());
-    root.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer?.files ?? []); });
-    document.addEventListener('paste', (e) => {
-      if (document.body.dataset.app !== 'thumb' || root.hidden) return;
-      const files = [...(e.clipboardData?.files ?? [])];
-      if (files.length) { e.preventDefault(); addFiles(files); }
-    });
 
     root.replaceChildren(
       el('p', { className: 'small muted', textContent: '내 사진을 템플릿에 넣어 상세페이지 이미지(가로 860px)를 만듭니다. 사진은 이 화면에서만 쓰고 어디에도 보내지 않습니다.' }),
       el('div', { className: 'thumb-layout' },
         el('div', { className: 'stack' },
-          text('상품명', 'name', { placeholder: '예: 청송 꿀사과 5kg' }),
-          text('산지', 'origin', { placeholder: '예: 경북 청송' }),
-          text('옵션(쉼표로 나누기)', 'options', { placeholder: '예: 3kg, 5kg, 10과' }),
+          text('상품명', 'name', { placeholder: drone ? '예: FPV 광섬유 키트' : '예: 청송 꿀사과 5kg' }),
+          text(drone ? '브랜드·제조사' : '산지', 'origin', { placeholder: drone ? '예: 제조사 이름' : '예: 경북 청송' }),
+          text(drone ? '구성(쉼표로 나누기)' : '옵션(쉼표로 나누기)', 'options', { placeholder: drone ? '예: 10m, 50m, 100m' : '예: 3kg, 5kg, 10과' }),
+          drone ? text('KC 인증번호(있으면)', 'kc', { placeholder: '예: R-R-xxx-xxxx' }) : null,
           el('h3', { textContent: '사진' }),
           dropZone,
           el('p', { className: 'small muted', textContent: '이 영역에 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다. 화살표로 순서를 바꿉니다.' }),
@@ -196,12 +202,14 @@ export function createTemplatePanel() {
             },
           })),
           customRow,
-          el('label', { className: 'check' }, el('input', {
+          drone ? null : el('label', { className: 'check' }, el('input', {
             type: 'checkbox', checked: form.reviewEvent, onchange: (e) => update({ reviewEvent: e.target.checked }),
           }), ' 리뷰 이벤트 넣기(제목 아래)'),
-          text(`안내 메시지(${MAX_NOTICE}자까지)`, 'notice', { maxLength: MAX_NOTICE, placeholder: '예: 크기는 조금씩 달라도 맛은 같습니다' }),
+          text(`안내 메시지(${MAX_NOTICE}자까지)`, 'notice', { maxLength: MAX_NOTICE, placeholder: drone ? '예: 조종기와 함께 쓰는 방법은 설명서를 봐 주세요' : '예: 크기는 조금씩 달라도 맛은 같습니다' }),
           text('CS 연락처(교환·반품 안내에 씀, 이 기기에만 저장)', 'cs', { placeholder: '예: 톡톡 문의' }),
-          el('p', { className: 'callout small', textContent: '상품정보제공고시(품목·생산자·원산지 등)는 이미지가 아니라 스마트스토어·토스쇼핑의 고시 입력칸에 따로 넣으세요.' }),
+          el('p', { className: 'callout small', textContent: drone
+            ? '상품정보제공고시(품명·모델명·KC 인증·제조자·A/S 책임자 등)는 이미지가 아니라 스마트스토어 고시 입력칸에 따로 넣으세요. 조종기·송수신기처럼 전파를 쓰는 기기는 KC 전파인증이 없으면 팔 수 없습니다.'
+            : '상품정보제공고시(품목·생산자·원산지 등)는 이미지가 아니라 토스쇼핑·쿠팡의 고시 입력칸에 따로 넣으세요.' }),
           warnBox,
           el('button', { type: 'button', className: 'btn', textContent: '상세 이미지 만들기', onclick: exportImages }),
           slices,
@@ -209,11 +217,11 @@ export function createTemplatePanel() {
         el('div', { className: 'stack' }, el('h3', { textContent: '미리보기' }), preview),
       ),
     );
-    built = true;
+    builtLine = getLine();
   }
 
   function render() {
-    if (!built) { build(); renderControls(); renderPreview(); }
+    if (builtLine !== getLine()) { build(); renderControls(); renderPreview(); slices.replaceChildren(); }
   }
 
   return { render };

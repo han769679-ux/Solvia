@@ -38,3 +38,14 @@ test('buildDetailHtml leaves out optional parts when empty', () => {
   const html = buildDetailHtml({ name: '배', photos: [PHOTO] });
   for (const t of ['옵션 안내', '포토 리뷰', 'class="notice"', '문의:', '상품 사진']) assert.ok(!html.includes(t), t);
 });
+
+test('drone line: 구성·제품 정보·KC, no fresh-food wording, KC needs a number', async () => {
+  const { buildDetailHtml: build, templateErrors: errorsOf, pointsFor } = await import('../js/thumb/template.js');
+  const photo = 'data:image/png;base64,AAAA';
+  const html = build({ line: 'drone', name: 'FPV 광섬유 키트', origin: '제조사', options: '10m, 50m', photos: [photo], kc: 'R-R-abc-123', points: ['KC 인증'] });
+  assert.match(html, /구성 안내/);
+  assert.match(html, /KC 인증번호: R-R-abc-123/);
+  assert.doesNotMatch(html, /신선식품/);
+  assert.ok(pointsFor('drone').includes('KC 인증'));
+  assert.ok(errorsOf({ line: 'drone', name: 'x', photos: [photo], points: ['KC 인증'] }).some((e) => e.includes('KC')));
+});

@@ -1,8 +1,9 @@
 // 썸네일 만들기(내 사진으로): 사진을 1000×1000에 맞추고 뱃지를 최대 2개 얹어 PNG로 내려받는다.
 // 사진은 이 화면 안에서만 쓰고 저장·전송하지 않는다.
 
-import { SIZE, MAX_BADGES, PRESET_BADGES, addBadge, customBadgeError, badgeRect, clampCenter, coverRect } from './badges.js';
+import { SIZE, MAX_BADGES, PRESET_BADGES, DRONE_BADGES, addBadge, customBadgeError, badgeRect, clampCenter, coverRect } from './badges.js';
 import { $, setStatus, resizeImage, downloadBlob } from '../ui.js';
+import { getLine } from '../line.js';
 
 const FONT_SIZE = 64;
 const FONT = `800 ${FONT_SIZE}px Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif`;
@@ -144,16 +145,13 @@ export function createThumbPanel() {
     sliders.querySelectorAll('input').forEach((input) => { input.value = view[input.dataset.key]; });
   }
 
-  const nameInput = el('input', { placeholder: '예: 청송 부사 사과 5kg', ariaLabel: '상품명(파일 이름에 씀)' });
+  const nameInput = el('input', { placeholder: '예: FPV 안테나 / 청송 사과 5kg', ariaLabel: '상품명(파일 이름에 씀)' });
   const customInput = el('input', { placeholder: `직접 입력(${6}자까지)`, ariaLabel: '직접 입력 뱃지', maxLength: 6 });
 
   function build() {
-    presetRow.replaceChildren(...PRESET_BADGES.map((b) => el('button', {
-      type: 'button', className: 'chip', textContent: b.text, onclick: () => add(b),
-    })));
     root.replaceChildren(
       el('p', { className: 'small muted', textContent: '내 사진에 뱃지를 얹어 1000×1000 썸네일을 만듭니다. 사진은 이 화면에서만 쓰고 어디에도 보내지 않습니다.' }),
-      el('p', { className: 'callout small', textContent: '스마트스토어 대표이미지는 글자·뱃지 없는 깨끗한 사진이 검색 노출에 유리할 수 있습니다. 뱃지 넣은 이미지는 추가 이미지나 다른 판매처에 쓰고, 대표이미지 규정은 스마트스토어센터 안내에서 확인하세요.' }),
+      el('p', { className: 'callout small', textContent: '판매처 대표이미지는 글자·뱃지 없는 깨끗한 사진이 검색 노출에 유리할 수 있습니다. 뱃지 넣은 이미지는 추가 이미지로 쓰고, 대표이미지 규정은 각 판매자센터 안내에서 확인하세요.' }),
       el('div', { className: 'thumb-layout' },
         el('div', { className: 'stack' }, canvas, sliders),
         el('div', { className: 'stack' },
@@ -189,8 +187,16 @@ export function createThumbPanel() {
     built = true;
   }
 
+  function renderPresets() {
+    const presets = getLine() === 'drone' ? DRONE_BADGES : PRESET_BADGES;
+    presetRow.replaceChildren(...presets.map((b) => el('button', {
+      type: 'button', className: 'chip', textContent: b.text, onclick: () => add(b),
+    })));
+  }
+
   function render() {
     if (!built) build();
+    renderPresets();
     renderBadges();
   }
 
