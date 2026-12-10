@@ -181,7 +181,7 @@ export function createTemplatePanel() {
   root.addEventListener('dragover', (e) => e.preventDefault());
   root.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer?.files ?? []); });
   document.addEventListener('paste', (e) => {
-    if (document.body.dataset.app !== 'thumb' || root.hidden) return;
+    if (document.body.dataset.app !== 'detail' || document.body.dataset.detailMode !== 'quick') return;
     const files = [...(e.clipboardData?.files ?? [])];
     if (files.length) { e.preventDefault(); addFiles(files); }
   });
