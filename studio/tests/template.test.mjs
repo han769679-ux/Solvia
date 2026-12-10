@@ -49,3 +49,11 @@ test('drone line: 구성·제품 정보·KC, no fresh-food wording, KC needs a n
   assert.ok(pointsFor('drone').includes('KC 인증'));
   assert.ok(errorsOf({ line: 'drone', name: 'x', photos: [photo], points: ['KC 인증'] }).some((e) => e.includes('KC')));
 });
+
+test('parseSpecs splits "항목: 값" lines and renders an escaped table for drone', async () => {
+  const { parseSpecs, buildDetailHtml: build } = await import('../js/thumb/template.js');
+  assert.deepEqual(parseSpecs('주파수: 5.8GHz\n\n길이：10m\n방수 지원'), [['주파수', '5.8GHz'], ['길이', '10m'], ['', '방수 지원']]);
+  const html = build({ line: 'drone', name: 'x', photos: ['data:image/png;base64,AAAA'], specs: '커넥터: <SMA>' });
+  assert.match(html, /<th>커넥터<\/th><td>&lt;SMA&gt;<\/td>/);
+  assert.doesNotMatch(build({ name: 'x', photos: [], specs: 'a: b' }), /제품 사양/);
+});

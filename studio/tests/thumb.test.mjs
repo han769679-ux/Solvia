@@ -30,3 +30,9 @@ test('coverRect fills the square from the short side', () => {
   assert.equal(zoomed.w, 2000);
   assert.equal(zoomed.x, 0); // 왼쪽 끝으로 붙임
 });
+
+test('coverRect fit shows the whole photo inside the square', async () => {
+  const { coverRect: rect } = await import('../js/thumb/badges.js');
+  const r = rect(2000, 500, 1, 0, 0, true);
+  assert.deepEqual([r.w, r.h, r.x, r.y], [1000, 250, 0, 375]);
+});

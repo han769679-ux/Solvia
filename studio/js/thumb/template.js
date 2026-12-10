@@ -25,6 +25,16 @@ export const DRONE_POINT_NEEDS = Object.freeze({
 export const pointsFor = (line) => (line === 'drone' ? DRONE_POINTS : POINTS);
 export const needsFor = (line) => (line === 'drone' ? DRONE_POINT_NEEDS : POINT_NEEDS);
 export const MAX_PHOTOS = 9;
+export const MAX_SPECS = 15;
+
+/** 사양: 한 줄에 "항목: 값" → [['주파수','5.8GHz'], ...] (콜론 없는 줄은 값만 있는 줄) */
+export function parseSpecs(text) {
+  return String(text ?? '').split('\n').map((line) => line.trim()).filter(Boolean).slice(0, MAX_SPECS)
+    .map((line) => {
+      const i = line.search(/[:：]/);
+      return i === -1 ? ['', line] : [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+    });
+}
 export const MAX_NOTICE = 50;
 export const MAX_CUSTOM_POINTS = 2;
 export const MAX_POINT_LENGTH = 6;
@@ -40,7 +50,7 @@ export function parseOptions(text) {
 
 /** 넣은 글자 중 위험 표현 목록 */
 export function templateWarnings(input) {
-  const text = [input.name, input.origin, input.notice, input.kc, ...(input.customPoints ?? [])].join(' ');
+  const text = [input.name, input.origin, input.notice, input.kc, input.specs, ...(input.customPoints ?? [])].join(' ');
   return findRiskyPhrases(text);
 }
 
@@ -85,6 +95,9 @@ h1{font-size:${big ? 44 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
 .notice{margin:24px;padding:16px;background:#f6f3ec;border-left:5px solid ${color};font-size:16px;font-weight:600}
 .info{font-size:14px;color:#444}
 .info p{margin-bottom:8px}
+.specs{width:100%;border-collapse:collapse;font-size:15px}
+.specs th,.specs td{border:1px solid #ddd;padding:10px 12px;text-align:left;vertical-align:top}
+.specs th{width:36%;background:#f6f6f6;font-weight:700}
 `;
 }
 
@@ -101,7 +114,9 @@ function fruitInfo(input, direct) {
 }
 
 function droneInfo(input) {
-  return `<section class="sec"><h2>제품 정보</h2><div class="info">
+  const specs = parseSpecs(input.specs);
+  return `${specs.length ? `<section class="sec"><h2>제품 사양</h2><table class="specs">${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></section>` : ''}
+<section class="sec"><h2>제품 정보</h2><div class="info">
   ${input.origin ? `<p>브랜드·제조사: ${esc(input.origin)}</p>` : ''}
   ${input.kc ? `<p>KC 인증번호: ${esc(input.kc)}</p>` : ''}
   <p>사용 전 제품에 함께 든 설명서를 꼭 읽어 주세요.</p>

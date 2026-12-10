@@ -57,9 +57,9 @@ export function clampCenter(x, y, w, h) {
   };
 }
 
-/** 사진을 정사각형에 꽉 채울 때(cover) 그릴 위치. zoom 1 = 꽉 채움, 오프셋은 -1~1 */
-export function coverRect(imgW, imgH, zoom = 1, offsetX = 0, offsetY = 0) {
-  const scale = (SIZE / Math.min(imgW, imgH)) * zoom;
+/** 사진을 정사각형에 그릴 위치. zoom 1 = 꽉 채움(fit이면 전체 보이기), 오프셋은 -1~1 */
+export function coverRect(imgW, imgH, zoom = 1, offsetX = 0, offsetY = 0, fit = false) {
+  const scale = (SIZE / (fit ? Math.max(imgW, imgH) : Math.min(imgW, imgH))) * zoom;
   const w = imgW * scale;
   const h = imgH * scale;
   return { x: ((SIZE - w) / 2) * (1 + offsetX) + 0, y: ((SIZE - h) / 2) * (1 + offsetY) + 0, w, h }; // + 0: -0 없애기

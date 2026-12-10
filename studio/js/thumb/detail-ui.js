@@ -2,7 +2,7 @@
 // 사진은 이 화면에서만 쓰고 저장·전송하지 않는다. 글자 입력값만 이 기기 브라우저에 저장한다.
 
 import {
-  BASE_COLORS, TEMPLATES, pointsFor, needsFor, MAX_PHOTOS, MAX_NOTICE, MAX_CUSTOM_POINTS, MAX_POINT_LENGTH,
+  BASE_COLORS, TEMPLATES, pointsFor, needsFor, MAX_PHOTOS, MAX_SPECS, MAX_NOTICE, MAX_CUSTOM_POINTS, MAX_POINT_LENGTH,
   buildDetailHtml, templateErrors, templateWarnings,
 } from './template.js';
 import { captureDocument } from '../capture.js';
@@ -14,7 +14,7 @@ const STORE_KEY = 'studio.tmpl.v1';
 const PHOTO_MAX_SIDE = 1600;
 const DEFAULT_FORM = {
   name: '', origin: '', options: '', color: BASE_COLORS[1], template: 'band',
-  points: [], customPoints: [], reviewEvent: false, notice: '', cs: '', kc: '',
+  points: [], customPoints: [], reviewEvent: false, notice: '', cs: '', kc: '', specs: '',
 };
 
 const el = (tag, props = {}, ...children) => {
@@ -184,6 +184,10 @@ export function createTemplatePanel() {
           text(drone ? '브랜드·제조사' : '산지', 'origin', { placeholder: drone ? '예: 제조사 이름' : '예: 경북 청송' }),
           text(drone ? '구성(쉼표로 나누기)' : '옵션(쉼표로 나누기)', 'options', { placeholder: drone ? '예: 10m, 50m, 100m' : '예: 3kg, 5kg, 10과' }),
           drone ? text('KC 인증번호(있으면)', 'kc', { placeholder: '예: R-R-xxx-xxxx' }) : null,
+          drone ? el('label', { className: 'field' }, `제품 사양(한 줄에 하나, "항목: 값", ${MAX_SPECS}줄까지)`, el('textarea', {
+            value: form.specs, rows: 5, placeholder: '예:\n주파수: 5.8GHz\n길이: 10m\n커넥터: SMA',
+            oninput: (e) => update({ specs: e.target.value }),
+          })) : null,
           el('h3', { textContent: '사진' }),
           dropZone,
           el('p', { className: 'small muted', textContent: '이 영역에 끌어다 놓거나 Ctrl+V로 붙여 넣어도 됩니다. 화살표로 순서를 바꿉니다.' }),
