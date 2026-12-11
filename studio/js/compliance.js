@@ -28,6 +28,8 @@ export const RISKY_PHRASES = Object.freeze([
   // 드론 상품(무선기기·부품)
   { word: '군용', reason: '군 납품·시험 근거 없으면 과장, 군사용 오인 소지' },
   { word: '재밍', reason: '전파 방해 관련 표현 — 불법 장비 오인 소지(전파법)' },
+  { word: '무력화', reason: '군사 연상 문구(드론 상세페이지 기준표)' },
+  { word: '타격', reason: '군사 연상 문구(드론 상세페이지 기준표)' },
   { word: '인증 불필요', reason: 'KC 인증 대상 여부를 확인 없이 단정(전파법)' },
   { word: '모든 기종', reason: '호환 목록 근거 없이 단정' },
   { word: '완벽 호환', reason: '호환 목록 근거 없이 단정' },
