@@ -11,6 +11,7 @@ import { createChatResearch } from './chat-research.js';
 import { createOrdersPanel } from './orders/ui.js';
 import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
+import { createKeywordPanel } from './keyword/ui.js';
 import { createThumbPanel } from './thumb/ui.js';
 import { createTemplatePanel } from './thumb/detail-ui.js';
 import { getLine, setLine } from './line.js';
@@ -507,7 +508,7 @@ async function detectBackend() {
 }
 
 const APP_KEY = 'studio.app';
-const APPS = ['home', 'margin', 'thumb', 'detail', 'orders', 'docs'];
+const APPS = ['home', 'keyword', 'margin', 'thumb', 'detail', 'orders', 'docs'];
 const appPanels = {};
 
 function showApp(app) {
@@ -525,6 +526,10 @@ function showApp(app) {
   if (target === 'orders') {
     appPanels.orders ??= createOrdersPanel();
     appPanels.orders.render();
+  }
+  if (target === 'keyword') {
+    appPanels.keyword ??= createKeywordPanel();
+    appPanels.keyword.render();
   }
   if (target === 'margin') {
     appPanels.margin ??= createMarginPanel();

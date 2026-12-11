@@ -69,6 +69,7 @@
 
 <nav class="apps" aria-label="업무">
   <button type="button" data-app="home">홈</button>
+  <button type="button" data-app="keyword">⓪ 키워드</button>
   <button type="button" data-app="margin">① 마진</button>
   <button type="button" data-app="thumb">② 썸네일</button>
   <button type="button" data-app="detail">③ 상세페이지</button>
@@ -106,6 +107,7 @@
       <section class="home-card">
         <h3>업무 바로가기</h3>
         <ul class="home-apps">
+          <li><button type="button" class="home-app" data-go="keyword"><strong>⓪ 황금키워드·상품명</strong><span class="home-muted">팔 상품 고르기 전: 검색 많고 경쟁 적은 키워드로 상품명</span></button></li>
           <li><button type="button" class="home-app" data-go="margin"><strong>① 마진 계산기</strong><span class="home-muted">팔 상품·가격 정하기: 수수료·부가세 빼고 순수익</span></button></li>
           <li><button type="button" class="home-app" data-go="thumb"><strong>② 썸네일</strong><span class="home-muted">내 사진으로 썸네일 PNG</span></button></li>
           <li><button type="button" class="home-app" data-go="detail"><strong>③ 상세페이지</strong><span class="home-muted">고속(템플릿) 또는 정밀(근거→콘티→시안→검수)</span></button></li>
@@ -337,6 +339,12 @@
       <button type="button" class="btn btn--ghost" id="ord-export-log">기록 파일 받기</button>
       <button type="button" class="btn btn--danger" id="ord-clear">주문 데이터 지우기</button>
     </div>
+  </section>
+
+  <!-- ===== 황금키워드·상품명 ===== -->
+  <section class="panel app-section" data-app-section="keyword">
+    <h2>황금키워드 · 상품명</h2>
+    <div id="keyword-root" class="stack"></div>
   </section>
 
   <!-- ===== 마진 계산기 ===== -->

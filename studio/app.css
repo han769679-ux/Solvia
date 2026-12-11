@@ -223,8 +223,8 @@ a.btn { text-decoration: none; }
 .apps button { flex: 1 1 0; min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--radius-sm); font: inherit; font-weight: 600; cursor: pointer; }
 .apps button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .app-section { display: none; }
-body[data-app="orders"] [data-app-section="orders"], body[data-app="margin"] [data-app-section="margin"], body[data-app="thumb"] [data-app-section="thumb"], body[data-app="docs"] [data-app-section="docs"] { display: block; }
-body:is([data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) .steps, body:is([data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) [data-panel] { display: none !important; }
+body[data-app="keyword"] [data-app-section="keyword"], body[data-app="orders"] [data-app-section="orders"], body[data-app="margin"] [data-app-section="margin"], body[data-app="thumb"] [data-app-section="thumb"], body[data-app="docs"] [data-app-section="docs"] { display: block; }
+body:is([data-app="keyword"], [data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) .steps, body:is([data-app="keyword"], [data-app="orders"], [data-app="margin"], [data-app="thumb"], [data-app="docs"]) [data-panel] { display: none !important; }
 @media (min-width: 1024px) { .apps { max-width: 1180px; padding-left: var(--space-6); padding-right: var(--space-6); } }
 
 /* ---------- 발주 도우미 ---------- */
@@ -517,3 +517,12 @@ body[data-app="detail"] .detail-mode { display: grid; }
 @media (min-width: 1024px) { .detail-mode { max-width: 1180px; padding-left: var(--space-6); padding-right: var(--space-6); } }
 body[data-app="detail"][data-detail-mode="quick"] [data-app-section="quick"] { display: block; }
 body[data-app="detail"][data-detail-mode="quick"] .steps, body[data-app="detail"][data-detail-mode="quick"] [data-panel] { display: none !important; }
+
+/* 황금키워드·상품명 */
+.keyword-table tr.is-golden td { background: var(--gold-soft); }
+.keyword-table td:first-child { text-align: center; }
+.keyword-table td:nth-child(2), .keyword-table td.num { white-space: nowrap; }
+.keyword-table input[type="checkbox"] { width: 24px; height: 24px; }
+.keyword-title { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.keyword-title p { margin: 0; }
+.keyword-title__text { font-size: 17px; font-weight: 600; color: var(--navy); }
