@@ -8,7 +8,8 @@ import { $, setStatus, copyText } from '../ui.js';
 const KEY = 'studio.keyword.v1';
 const SHOW_ROWS = 100;
 const AUTO_PICK = 8;
-const blank = () => ({ text: '', minSearch: '100', maxCompetition: '5', brand: '', exclude: '', picked: null, own: '' });
+// 드론 부품은 검색수가 작은 분야라 기본 최소 검색수를 낮춘다.
+const blank = () => ({ text: '', minSearch: getLine() === 'drone' ? '30' : '100', maxCompetition: '5', brand: '', exclude: '', picked: null, own: '' });
 
 function load() {
   try {
