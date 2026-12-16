@@ -1,4 +1,16 @@
 {
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": { "source": "github", "repo": "anthropics/claude-plugins-official" }
+    }
+  },
+  "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "ralph-loop@claude-plugins-official": true
+  },
   "env": {
     "ECC_HOOK_PROFILE": "standard",
     "ECC_DISABLED_HOOKS": "pre:bash:gateguard-fact-force,pre:bash:auto-tmux-dev,pre:bash:tmux-reminder,post:bash:command-log-cost,post:observe:continuous-learning,post:governance-capture,post:session-activity-tracker,post:ecc-metrics-bridge,post:ecc-context-monitor,post:skill:track"
