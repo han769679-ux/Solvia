@@ -99,6 +99,26 @@ TESTS = {
  ]),
 }
 
+# 서술형: (종류, 문제, 정답, 채점 메모)
+ARR, FIX, WR = "주어진 말을 바르게 배열하여 우리말과 같은 뜻의 문장을 쓰시오.", "어법상 <u>틀린</u> 부분을 찾아 바르게 고쳐 문장 전체를 다시 쓰시오.", "우리말과 같은 뜻이 되도록 조건에 맞게 영작하시오."
+WRITING = {
+ 1: [(ARR, "너희 아버지는 무슨 일을 하시니?<br><i>( does / what / your father / do )</i>", "What does your father do?", ""),
+     (ARR, "그녀는 지금 숙제를 하고 있다.<br><i>( doing / she / her homework / is / now )</i>", "She is doing her homework now.", "Now she is doing her homework. 도 정답"),
+     (FIX, "<i>My sister don't like milk.</i>", "My sister doesn't like milk.", "does not 도 정답"),
+     (FIX, "<i>There is three books on the desk.</i>", "There are three books on the desk.", ""),
+     (WR, "너는 피아노를 칠 수 있니?<br>조건: can을 사용할 것, 5단어로 쓸 것", "Can you play the piano?", "")],
+ 2: [(ARR, "나는 오늘 밤에 할 숙제가 많다.<br><i>( have / homework / a lot of / to do / I / tonight )</i>", "I have a lot of homework to do tonight.", ""),
+     (ARR, "이 사진은 우리 아빠가 찍었다.<br><i>( was / by / this picture / taken / my dad )</i>", "This picture was taken by my dad.", ""),
+     (FIX, "<i>I have lived here since five years.</i>", "I have lived here for five years.", ""),
+     (FIX, "<i>Swimming in the river are dangerous.</i>", "Swimming in the river is dangerous.", ""),
+     (WR, "나는 제주도에 가 본 적이 있다.<br>조건: 현재완료와 been을 사용할 것, 6단어로 쓸 것", "I have been to Jeju Island.", "I've been to Jeju Island. 는 단어 수가 달라도 정답 처리")],
+ 3: [(ARR, "내가 원하는 것은 새 자전거이다.<br><i>( want / what / is / I / a new bike )</i>", "What I want is a new bike.", ""),
+     (ARR, "그 소식을 듣고, 그녀는 울기 시작했다.<br><i>( the news / hearing / she / to cry / started )</i>", "Hearing the news, she started to cry.", "쉼표 빠져도 정답 처리"),
+     (FIX, "<i>If I have a car, I would drive you home.</i>", "If I had a car, I would drive you home.", ""),
+     (FIX, "<i>I don't know where does he live.</i>", "I don't know where he lives.", "두 곳(does 삭제, lives) 모두 고쳐야 정답"),
+     (WR, "그는 너무 피곤해서 걸을 수 없었다.<br>조건: too ~ to를 사용할 것, 6단어로 쓸 것", "He was too tired to walk.", "")],
+}
+
 CSS = """
 @page{size:A4;margin:14mm 15mm 18mm}
 *{box-sizing:border-box}
@@ -130,6 +150,12 @@ table.lv td,table.lv th{border:1px solid #111;padding:7px 9px;vertical-align:top
 table.lv th{background:#eee}
 .memo{border:1px solid #111;height:52mm;padding:8px;font-size:9.5pt;color:#555}
 h3{font-size:12pt;margin:14px 0 4px}
+.w{break-inside:avoid;margin:0 0 30px;font-size:11pt}
+.w .t{margin:0 0 2px}.w i{font-family:'Noto Serif KR',serif;font-style:normal}
+.w .p{margin:0 0 4px 18px}
+.w .line{border-bottom:1px solid #111;height:36px;margin-left:18px}
+.wrap-w{margin-top:14px;border-top:2px solid #111;padding-top:8px}
+table.key td.l{text-align:left}
 """
 
 def render(g, t):
@@ -146,22 +172,32 @@ def render(g, t):
     assert len(answers) == 20 and all(1 <= a <= 5 for a in answers)
     key = "".join(f"<th>{i}</th>" for i in range(1, 11)), "".join(f"<td>{C[a-1]}</td>" for a in answers[:10]), \
           "".join(f"<th>{i}</th>" for i in range(11, 21)), "".join(f"<td>{C[a-1]}</td>" for a in answers[10:])
+    ws = WRITING[g]
+    assert len(ws) == 5
+    wq = "".join(f'<div class="w"><p class="t"><b>{21+i}.</b> {k}</p><p class="p">{q_}</p><div class="line"></div><div class="line"></div></div>' for i, (k, q_, a, m) in enumerate(ws))
+    wkey = "".join(f'<tr><td>{21+i}</td><td class="l">{a}</td><td class="l">{m}</td></tr>' for i, (k, q_, a, m) in enumerate(ws))
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <title>새라 잉글리쉬 영어 레벨 테스트 Level {g}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
 <header><div><h1>영어 레벨 테스트 Level {g}</h1><div class="sub">평가 범위: {t['focus']}</div></div>
-<div class="sub">20문항 · 각 5점 · 40분</div></header>
+<div class="sub">객관식 20문항 · 서술형 5문항<br>각 4점 · 50분</div></header>
 <table class="info"><tr><td class="k">이름</td><td></td><td class="k">학교</td><td></td><td class="k">날짜</td><td></td><td class="k">점수</td><td style="text-align:right">/ 100</td></tr></table>
 <p class="guide">※ 각 문항의 알맞은 답을 하나만 고르세요. 모르는 문제는 비워 두지 말고 가장 가까운 답을 고르세요.</p>
 <div class="cols">{''.join(out)}</div>
+<div class="page-break"></div>
+<header><div><h1>서술형 (21~25번)</h1><div class="sub">답을 문장으로 쓰세요. 각 4점</div></div></header>
+{wq}
 
 <div class="page-break"></div>
 <header><div><h1>정답 및 채점표</h1><div class="sub">Level {g} · 상담용 (학생에게 배부하지 마세요)</div></div></header>
 <table class="key"><tr>{key[0]}</tr><tr>{key[1]}</tr><tr>{key[2]}</tr><tr>{key[3]}</tr></table>
+<h3>서술형 정답</h3>
+<table class="key"><tr><th style="width:8%">번호</th><th>정답</th><th style="width:32%">채점 참고</th></tr>{wkey}</table>
+<p class="sub">※ 서술형은 문장 전체가 맞아야 4점(부분 점수 없음). 대소문자·마침표 실수는 감점하지 않습니다.</p>
 <h3>영역별 점수</h3>
-<table class="key"><tr><th>어휘 (1~5번)</th><th>문법 (6~15번)</th><th>독해 (16~20번)</th><th>총점</th></tr>
-<tr><td style="height:34px">/ 25</td><td>/ 50</td><td>/ 25</td><td>/ 100</td></tr></table>
+<table class="key"><tr><th>어휘 (1~5번)</th><th>문법 (6~15번)</th><th>독해 (16~20번)</th><th>서술형 (21~25번)</th><th>총점</th></tr>
+<tr><td style="height:34px">/ 20</td><td>/ 40</td><td>/ 20</td><td>/ 20</td><td>/ 100</td></tr></table>
 <h3>상담 메모</h3>
 <div class="memo">약한 영역 / 학습 습관 / 희망 수업 요일·시간:</div>
 </body></html>"""
