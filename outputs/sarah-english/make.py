@@ -202,6 +202,11 @@ def render(g, t):
 <div class="memo">약한 영역 / 학습 습관 / 희망 수업 요일·시간:</div>
 </body></html>"""
 
+MARK = '<div class="page-break"></div>\n<header><div><h1>정답 및 채점표'
 for g, t in TESTS.items():
-    (OUT / f"sarah-english-level-test-L{g}.html").write_text(render(g, t), encoding="utf-8")
+    doc = render(g, t)
+    test, key = doc.split(MARK)  # 시험지와 정답지를 다른 파일로
+    head = doc[:doc.index("<body>") + 6]
+    (OUT / f"sarah-english-level-test-L{g}.html").write_text(test + "</body></html>", encoding="utf-8")
+    (OUT / f"sarah-english-answer-L{g}.html").write_text(head + '\n<header><div><h1>정답 및 채점표' + key, encoding="utf-8")
 print("ok")
