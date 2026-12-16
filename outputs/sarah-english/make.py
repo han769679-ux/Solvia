@@ -147,17 +147,17 @@ def render(g, t):
     key = "".join(f"<th>{i}</th>" for i in range(1, 11)), "".join(f"<td>{C[a-1]}</td>" for a in answers[:10]), \
           "".join(f"<th>{i}</th>" for i in range(11, 21)), "".join(f"<td>{C[a-1]}</td>" for a in answers[10:])
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
-<title>새라 잉글리쉬 중{g} 영어 레벨 테스트</title>
+<title>새라 잉글리쉬 영어 레벨 테스트 Level {g}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
-<header><div><h1>중학교 {g}학년 영어 레벨 테스트</h1><div class="sub">평가 범위: {t['focus']}</div></div>
+<header><div><h1>영어 레벨 테스트 Level {g}</h1><div class="sub">평가 범위: {t['focus']}</div></div>
 <div class="sub">20문항 · 각 5점 · 40분</div></header>
 <table class="info"><tr><td class="k">이름</td><td></td><td class="k">학교</td><td></td><td class="k">날짜</td><td></td><td class="k">점수</td><td style="text-align:right">/ 100</td></tr></table>
 <p class="guide">※ 각 문항의 알맞은 답을 하나만 고르세요. 모르는 문제는 비워 두지 말고 가장 가까운 답을 고르세요.</p>
 <div class="cols">{''.join(out)}</div>
 
 <div class="page-break"></div>
-<header><div><h1>정답 및 채점표</h1><div class="sub">중학교 {g}학년 · 상담용 (학생에게 배부하지 마세요)</div></div></header>
+<header><div><h1>정답 및 채점표</h1><div class="sub">Level {g} · 상담용 (학생에게 배부하지 마세요)</div></div></header>
 <table class="key"><tr>{key[0]}</tr><tr>{key[1]}</tr><tr>{key[2]}</tr><tr>{key[3]}</tr></table>
 <h3>영역별 점수</h3>
 <table class="key"><tr><th>어휘 (1~5번)</th><th>문법 (6~15번)</th><th>독해 (16~20번)</th><th>총점</th></tr>
@@ -167,5 +167,5 @@ def render(g, t):
 </body></html>"""
 
 for g, t in TESTS.items():
-    (OUT / f"sarah-english-level-test-m{g}.html").write_text(render(g, t), encoding="utf-8")
+    (OUT / f"sarah-english-level-test-L{g}.html").write_text(render(g, t), encoding="utf-8")
 print("ok")
