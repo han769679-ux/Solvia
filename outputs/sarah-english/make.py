@@ -109,7 +109,7 @@ h1{font-family:'Noto Serif KR',serif;font-size:20pt;margin:0;letter-spacing:-.5p
 .sub{font-size:9.5pt;color:#444}
 .info{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10pt}
 .info td{border:1px solid #111;padding:6px 8px;height:30px}
-.info td.k{background:#eee;width:12%;text-align:center;font-weight:700}
+.info td.k{background:#eee;width:9%;text-align:center;font-weight:700}
 .guide{font-size:9pt;color:#333;margin:0 0 10px}
 .cols{column-count:2;column-gap:9mm;column-rule:1px solid #bbb}
 h2{font-size:11pt;background:#111;color:#fff;display:inline-block;padding:1px 10px;margin:4px 0 8px;break-after:avoid}
@@ -152,8 +152,7 @@ def render(g, t):
 <style>{CSS}</style></head><body>
 <header><div><h1>중학교 {g}학년 영어 레벨 테스트</h1><div class="sub">평가 범위: {t['focus']}</div></div>
 <div class="sub">20문항 · 각 5점 · 40분</div></header>
-<table class="info"><tr><td class="k">이름</td><td></td><td class="k">학교</td><td></td><td class="k">날짜</td><td style="width:16%"></td></tr>
-<tr><td class="k">연락처</td><td colspan="3"></td><td class="k">점수</td><td style="text-align:right">/ 100</td></tr></table>
+<table class="info"><tr><td class="k">이름</td><td></td><td class="k">학교</td><td></td><td class="k">날짜</td><td></td><td class="k">점수</td><td style="text-align:right">/ 100</td></tr></table>
 <p class="guide">※ 각 문항의 알맞은 답을 하나만 고르세요. 모르는 문제는 비워 두지 말고 가장 가까운 답을 고르세요.</p>
 <div class="cols">{''.join(out)}</div>
 
