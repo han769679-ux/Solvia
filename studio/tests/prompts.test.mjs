@@ -110,3 +110,12 @@ test('과일이면 근거·콘티 명령문에 당도(브릭스)·한 알 무게
   assert.doesNotMatch(ev(product), /브릭스/);
   assert.doesNotMatch(co(product, '근거'), /브릭스/);
 });
+
+test('과일이면 시안 명령문에 모범 시안이 붙고, 가상 숫자를 베끼지 말라고 한다', async () => {
+  const { buildMockupPrompt: mk } = await import('../js/prompts.js');
+  const fruit = mk({ fruit: true });
+  assert.match(fruit, /이 상자의 사과/);
+  assert.match(fruit, /절대 베끼지 말고/);
+  assert.doesNotMatch(fruit, /data:image/);
+  assert.doesNotMatch(mk(), /모범 시안/);
+});

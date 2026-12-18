@@ -363,7 +363,7 @@ function bindConti() {
     }
     runStep('conti', buildContiPrompt(productForPrompt(), project.chosenEvidence, { fruit: getLine() === 'fruit' }));
   });
-  $('#make-mockup').addEventListener('click', () => runStep('mockup', buildMockupPrompt()));
+  $('#make-mockup').addEventListener('click', () => runStep('mockup', buildMockupPrompt({ fruit: getLine() === 'fruit' })));
 }
 
 function bindRevisions() {

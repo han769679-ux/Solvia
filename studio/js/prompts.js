@@ -1,6 +1,8 @@
 // 「AI 상세페이지 명령문」 1~3단계와 수정 명령문을 입력값으로 채워 주는 순수 함수 모음.
 // 화면·네트워크와 무관해서 node:test로 바로 검증한다.
 
+import { FRUIT_EXEMPLAR_HTML } from './fruit-exemplar.js';
+
 export const STEP_KEYS = Object.freeze(['evidence', 'conti', 'mockup']);
 
 const BLANK = '(미입력)';
@@ -116,8 +118,8 @@ export function buildContiPrompt(product, chosenEvidence, { fruit = false } = {}
 }
 
 /** 3단계 — 시안 명령문. 앱이 결과를 파싱할 수 있게 출력 형식을 고정한다. */
-export function buildMockupPrompt() {
-  return [
+export function buildMockupPrompt({ fruit = false } = {}) {
+  const lines = [
     '콘티 OK. 이제 텍스트가 아니라 스크롤해서 볼 수 있는 상세페이지 시안으로 만들어줘.',
     '[형식] 모바일 세로 한 장짜리 웹페이지(HTML). 바로 열어볼 수 있게. CSS·JS는 모두 HTML 안에 넣고, 외부 리소스는 Google Fonts만 써.',
     '[사진 자리] 실제 이미지 파일을 넣지 말고, 사진·GIF 자리마다 아래 형태의 자리표시 박스를 넣어. 앱이 나중에 실제 사진으로 바꾼다.',
@@ -138,7 +140,21 @@ export function buildMockupPrompt() {
     '(섹션 번호별 헤드·서브 카피)',
     '## 컷리스트',
     '(📷 사진 표와 🎬 GIF 표를 따로. 컷 번호 / 장면 / 구도·소품 / 비고)',
-  ].join('\n');
+  ];
+  if (fruit) {
+    lines.push(
+      '',
+      '[과일 모범 시안] 아래는 대표님이 고른 과일 상세페이지 본보기다. 구성 순서·말투·디자인 수준을 이만큼 맞춰:',
+      ' 첫 화면 제목 + 당일 출고 띠 → "이 상자의 과일" 표찰(품종·당도·한 알 무게·수확) → 상자에 담기까지(순서) → 식감(솔직하게) → 무게로 고르기 표 → 선물로 보낼 때 → 하자가 아니에요(자연 현상 사진 + 책임지는 하자) → 언제 먹으면 맛있나 → 자주 묻는 질문 → 배송·교환·반품.',
+      ' 본보기 속 숫자(브릭스·무게·마감 시간·수확 시기 등)와 사과 이야기는 가상 값이다. 절대 베끼지 말고 확정한 근거에서 가져와. 근거에 없으면 "농가 확인 필요"로 써.',
+      ' 과일이 바뀌면 자연 현상·먹기 좋은 때·품종 특성은 그 과일에 맞게 새로 써. 색은 그 과일에 어울리게 바꿔도 된다.',
+      ' 그림은 CSS·SVG로 그리지 말고 📷 사진 자리로 둬(이미지 저장 때 그림이 깨진다).',
+      '```html',
+      FRUIT_EXEMPLAR_HTML,
+      '```',
+    );
+  }
+  return lines.join('\n');
 }
 
 /** 「수정하는 법」 명령문 */
