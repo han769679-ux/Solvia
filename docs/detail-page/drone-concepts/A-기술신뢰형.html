@@ -1,32 +1,176 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body><style>@font-face{font-family:P;font-weight:400;src:url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Regular.woff2")}@font-face{font-family:P;font-weight:500;src:url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Medium.woff2")}@font-face{font-family:P;font-weight:700;src:url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Bold.woff2")}@font-face{font-family:P;font-weight:800;src:url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-ExtraBold.woff2")}@font-face{font-family:P;font-weight:900;src:url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Black.woff2")}*{box-sizing:border-box;margin:0;padding:0}html,body{width:430px;font-family:P,sans-serif;word-break:keep-all;line-height:1.55}
-body{background:#fff;color:#14213d}.or{color:#ff6b1a}
-.hero{padding:48px 28px 36px;background:#14213d;color:#fff}.eye{font:800 12px P;letter-spacing:.25em;color:#ff6b1a}
-.hero h1{font:900 34px/1.25 P;margin:12px 0}.hero p{color:#c9d2e3;font-size:15px}
-.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#eef1f6;color:#8a94a8;font:600 13px P;border:2px dashed #c9d2e3}
-.sec{padding:40px 28px}.sec h2{font:800 24px/1.3 P;margin-bottom:20px}.k{font:800 12px P;letter-spacing:.2em;color:#ff6b1a;margin-bottom:6px}
-.prob{display:grid;gap:10px}.prob div{border:1px solid #dfe4ee;border-radius:10px;padding:14px 16px;font-size:15px}.prob b{color:#ff6b1a;margin-right:8px}
-.diagram{background:#f6f8fb;border-radius:14px;padding:20px 12px}.cap{text-align:center;font-size:13px;color:#5a6478;margin-top:10px}
-.pts{display:grid;gap:14px}.pt{display:flex;gap:14px}.pt .n{font:900 28px P;color:#ff6b1a;width:40px}.pt h3{font:800 17px P}.pt p{font-size:14px;color:#5a6478}
-.spec{width:100%;border-collapse:collapse;font-size:14px}.spec th,.spec td{border-bottom:1px solid #dfe4ee;padding:12px 6px;text-align:left}.spec th{width:38%;color:#5a6478;font-weight:600}
-.parts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.parts div{background:#f6f8fb;border-radius:8px;padding:12px;font:600 14px P}
-.compat{border:2px solid #ff6b1a;border-radius:12px;padding:18px}.compat h3{font:800 17px P;margin-bottom:6px}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컨셉 A 기술신뢰형 — 광섬유 FPV 연결 키트</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+  /* 방향: 광섬유 데이터시트. 흰 종이 + 흑연 글자 + 단일모드 광섬유 피복의 노랑 한 줄이 페이지를 관통한다 */
+  :root {
+    --paper: #ffffff;
+    --ink: #22272e;
+    --ink-2: #59616c;
+    --rule: #d5d9de;
+    --fiber: #e8b100;
+    --fiber-soft: #fff6d6;
+    --gutter: 96px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 860px; background: var(--paper); color: var(--ink);
+    font-family: "IBM Plex Sans KR", sans-serif; font-size: 17px; line-height: 1.65;
+    word-break: keep-all; font-variant-numeric: tabular-nums; }
+  .page { position: relative; }
+  /* 시그니처: 왼쪽 여백을 따라 내려가는 광섬유 한 가닥 */
+  .page::before { content: ""; position: absolute; left: 48px; top: 0; bottom: 0; width: 4px; background: var(--fiber); }
+  .note { padding: 14px 56px 14px var(--gutter); font-size: 14px; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+
+  .block { position: relative; padding: 72px 64px 72px var(--gutter); border-bottom: 1px solid var(--rule); }
+  .block::before { /* 블록 시작점 = 광섬유 접속점 */
+    content: ""; position: absolute; left: 41px; top: 82px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--paper); border: 4px solid var(--fiber); }
+  h1 { font-size: 46px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 30px; line-height: 1.35; font-weight: 700; margin-bottom: 28px; }
+  .lead { font-size: 20px; color: var(--ink-2); margin-top: 18px; max-width: 34em; }
+  .model { font-size: 15px; color: var(--ink-2); margin-bottom: 14px; }
+
+  /* 첫 화면: 광섬유 단면도 */
+  .section-drawing { margin: 48px 0 40px; }
+  .section-drawing svg { display: block; width: 100%; height: auto; }
+  .keyfacts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .keyfacts div { padding: 18px 16px 18px 0; }
+  .keyfacts div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+  .keyfacts dt { font-size: 14px; color: var(--ink-2); }
+  .keyfacts dd { font-size: 30px; font-weight: 600; line-height: 1.3; }
+  .keyfacts dd small { font-size: 17px; font-weight: 500; margin-left: 2px; }
+
+  .photo { margin: 0 64px 0 var(--gutter); display: grid; place-items: end start; background: #eef0f2; color: var(--ink-2);
+    font-size: 15px; padding: 20px 24px; }
+  .photo b { display: block; color: var(--ink); font-weight: 600; }
+
+  .uses { display: grid; gap: 0; }
+  .uses p { padding: 18px 0; border-top: 1px solid var(--rule); }
+  .uses p:last-child { border-bottom: 1px solid var(--rule); }
+  .uses strong { display: inline-block; min-width: 9em; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  th, td { text-align: left; padding: 14px 12px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  thead th { border-bottom: 2px solid var(--ink); font-size: 15px; color: var(--ink-2); font-weight: 500; }
+  tbody th { font-weight: 500; color: var(--ink-2); width: 34%; }
+  td.num, th.num { text-align: right; }
+  .compat { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .compat h3 { font-size: 19px; font-weight: 600; padding-bottom: 10px; border-bottom: 2px solid var(--ink); margin-bottom: 10px; }
+  .compat li { list-style: none; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .compat .no h3 { border-color: var(--ink-2); color: var(--ink-2); }
+  .docs { background: var(--fiber-soft); padding: 28px 32px; }
+  .docs p + p { margin-top: 8px; }
+  .docs strong { font-weight: 600; }
 </style>
-<div style="background:#ff6b1a;color:#fff;font:700 12px P;text-align:center;padding:6px">컨셉 시안 A · 기술 신뢰형 — 문구·값은 예시입니다</div>
-<header class="hero"><p class="eye">SIGNAL BY LIGHT</p><h1>전파 대신<br><span class="or">빛으로</span> 잇는다</h1><p>광섬유 FPV 연결 키트 — 드론과 조종기를 한 가닥의 광섬유로 연결합니다.</p></header>
-<div class="ph" style="height:300px"><svg viewBox="0 0 100 60" width="56" height="34"><rect x="2" y="8" width="96" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="33" r="14" fill="none" stroke="currentColor" stroke-width="3"/><rect x="34" y="2" width="32" height="10" rx="3" fill="currentColor"/></svg><span>사진 자리 · 제품 대표 사진(흰 배경)</span></div>
-<section class="sec"><p class="k">PROBLEM</p><h2>전파로 연결할 때<br>이런 고민 있으셨죠</h2><div class="prob">
-<div><b>01</b>건물·숲 뒤로 가면 영상이 끊긴다</div><div><b>02</b>주변 전파가 많은 곳에서 화면이 흔들린다</div><div><b>03</b>멀어질수록 화질이 떨어진다</div></div></section>
-<section class="sec" style="padding-top:0"><p class="k">SOLUTION</p><h2>광섬유로 직접 연결</h2><div class="diagram">
-<svg viewBox="0 0 380 120" width="100%"><g fill="#14213d"><rect x="10" y="40" width="70" height="40" rx="8"/><rect x="300" y="40" width="70" height="40" rx="8"/></g>
-<path d="M80 60 C 140 10, 240 110, 300 60" fill="none" stroke="#ff6b1a" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round"/>
-<g font-family="P" font-weight="700" font-size="13" fill="#fff" text-anchor="middle"><text x="45" y="65">드론</text><text x="335" y="65">조종기</text></g>
-<text x="190" y="112" font-family="P" font-size="12" fill="#5a6478" text-anchor="middle">광섬유 케이블</text></svg>
-<p class="cap">무선 전파 대신 광섬유 케이블로 영상·조종 신호를 주고받는 방식</p></div></section>
-<section class="sec" style="padding-top:0"><p class="k">POINT</p><h2>핵심 포인트</h2><div class="pts">
-<div class="pt"><span class="n">01</span><div><h3>가늘고 가벼운 케이블</h3><p>비행 무게 부담을 줄인 얇은 광섬유(예시)</p></div></div>
-<div class="pt"><span class="n">02</span><div><h3>옵션별 길이 선택</h3><p>3km · 5km · 10km 중 용도에 맞게</p></div></div>
-<div class="pt"><span class="n">03</span><div><h3>간단한 연결</h3><p>송신·수신 모듈을 꽂고 전원을 켜면 끝</p></div></div></div></section>
-<div class="ph" style="height:240px"><svg viewBox="0 0 100 60" width="56" height="34"><rect x="2" y="8" width="96" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="33" r="14" fill="none" stroke="currentColor" stroke-width="3"/><rect x="34" y="2" width="32" height="10" rx="3" fill="currentColor"/></svg><span>사진 자리 · 사용 장면 · 스풀 클로즈업</span></div>
-<section class="sec"><p class="k">SPEC</p><h2>제품 사양</h2><table class="spec"><tr><th>케이블 길이</th><td>3km / 5km / 10km (옵션)</td></tr><tr><th>케이블 지름</th><td>0.25mm (예시)</td></tr><tr><th>커넥터</th><td>SMA (예시)</td></tr><tr><th>스풀 무게</th><td>10km 기준 약 000g</td></tr><tr><th>작동 온도</th><td>-10 ~ 50℃ (예시)</td></tr><tr><th>KC 인증번호</th><td>R-R-XXX-XXXXXX (예시)</td></tr></table></section>
-<section class="sec" style="padding-top:0"><p class="k">IN THE BOX</p><h2>구성품</h2><div class="parts"><div>광섬유 스풀</div><div>드론 쪽 송신 모듈</div><div>조종기 쪽 수신 모듈</div><div>연결 케이블</div><div>사용 설명서</div></div></section>
-<section class="sec" style="padding-top:0"><div class="compat"><h3>호환 기종 확인</h3><p style="font-size:14px;color:#5a6478">○○ 조종기, △△ 기체 (예시) — 구매 전 기종을 꼭 확인해 주세요.</p></div></section></body></html>
+</head>
+<body>
+<div class="page">
+  <p class="note">컨셉 A 기술신뢰형 시안입니다. 숫자와 모델명은 예시이며, 아쎄따 자료가 오면 실제 값으로 바꿉니다.</p>
+
+  <section class="block">
+    <p class="model">모델명 ○○-FK10 · 커넥터 SMA</p>
+    <h1>드론과 조종기를<br>광섬유 한 가닥으로 연결합니다</h1>
+    <p class="lead">영상과 조종 신호를 전파 대신 빛으로 보내는 연결 키트입니다. 길이는 3km, 5km, 10km 중에서 고릅니다.</p>
+
+    <figure class="section-drawing" aria-label="광섬유 단면도: 코어, 클래딩, 코팅의 지름">
+      <svg viewBox="0 0 700 300" font-family="IBM Plex Sans KR" font-size="15" fill="#22272e">
+        <circle cx="190" cy="150" r="125" fill="#fff6d6" stroke="#e8b100" stroke-width="4"/>
+        <circle cx="190" cy="150" r="70" fill="#ffffff" stroke="#22272e" stroke-width="2"/>
+        <circle cx="190" cy="150" r="9" fill="#22272e"/>
+        <line x1="199" y1="150" x2="420" y2="70" stroke="#22272e" stroke-width="1.5"/>
+        <line x1="255" y1="128" x2="420" y2="150" stroke="#22272e" stroke-width="1.5"/>
+        <line x1="300" y1="205" x2="420" y2="230" stroke="#22272e" stroke-width="1.5"/>
+        <text x="432" y="64" font-weight="600">코어 지름 9μm</text>
+        <text x="432" y="86" fill="#59616c">빛이 지나가는 길</text>
+        <text x="432" y="144" font-weight="600">클래딩 지름 125μm</text>
+        <text x="432" y="166" fill="#59616c">빛을 안쪽으로 되돌리는 유리층</text>
+        <text x="432" y="224" font-weight="600">코팅 포함 0.25mm</text>
+        <text x="432" y="246" fill="#59616c">0.5mm 샤프심의 절반 굵기</text>
+      </svg>
+      <figcaption style="font-size:14px;color:#59616c;margin-top:8px">광섬유 단면 (실제 비율 아님)</figcaption>
+    </figure>
+
+    <dl class="keyfacts">
+      <div><dt>케이블 길이</dt><dd>10<small>km</small></dd></div>
+      <div><dt>스풀 무게</dt><dd>○○○<small>g</small></dd></div>
+      <div><dt>케이블 지름</dt><dd>0.25<small>mm</small></dd></div>
+    </dl>
+  </section>
+
+  <div class="photo" style="height:480px"><span><b>실제 제품 사진</b>흰 배경에서 키트 전체를 45도로 찍은 사진이 들어갑니다</span></div>
+
+  <section class="block">
+    <h2>이런 곳에서 씁니다</h2>
+    <div class="uses">
+      <p><strong>교육·연구 기관</strong>전파 환경에 영향받지 않는 비행 실습과 시험</p>
+      <p><strong>시설 점검</strong>철골 구조물이나 송전 설비처럼 전파가 반사되는 곳</p>
+      <p><strong>산림 작업</strong>나무가 빽빽해 영상 신호가 약해지는 비탈</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>연결 방식</h2>
+    <svg viewBox="0 0 700 190" width="100%" font-family="IBM Plex Sans KR" font-size="16" fill="#22272e" aria-label="드론, 스풀, 광섬유, 지상 장치, 조종기 연결 그림">
+      <rect x="0" y="60" width="130" height="64" fill="#fff" stroke="#22272e" stroke-width="2"/>
+      <text x="65" y="98" text-anchor="middle" font-weight="600">드론</text>
+      <rect x="130" y="76" width="90" height="32" fill="#fff6d6" stroke="#e8b100" stroke-width="2"/>
+      <text x="175" y="98" text-anchor="middle" font-size="14">송신 스풀</text>
+      <path d="M220 92 C 300 20, 380 164, 460 92" fill="none" stroke="#e8b100" stroke-width="4"/>
+      <text x="340" y="170" text-anchor="middle" fill="#59616c" font-size="14">광섬유 (풀리면서 따라감)</text>
+      <rect x="460" y="60" width="110" height="64" fill="#fff" stroke="#22272e" stroke-width="2"/>
+      <text x="515" y="98" text-anchor="middle" font-weight="600">지상 장치</text>
+      <line x1="570" y1="92" x2="600" y2="92" stroke="#22272e" stroke-width="2"/>
+      <rect x="600" y="60" width="100" height="64" fill="#fff" stroke="#22272e" stroke-width="2"/>
+      <text x="650" y="98" text-anchor="middle" font-weight="600">조종기</text>
+    </svg>
+    <p style="margin-top:20px;color:#59616c">드론 쪽 스풀에서 광섬유가 풀리며 지상 장치까지 이어집니다. 비행 거리는 케이블 길이 안에서만 가능합니다.</p>
+  </section>
+
+  <section class="block">
+    <h2>길이별 비교</h2>
+    <table>
+      <thead><tr><th>길이</th><th class="num">스풀 무게</th><th class="num">스풀 크기</th><th class="num">판매가</th></tr></thead>
+      <tbody>
+        <tr><td>3km</td><td class="num">○○g</td><td class="num">○○×○○mm</td><td class="num">○○○,○○○원</td></tr>
+        <tr><td>5km</td><td class="num">○○g</td><td class="num">○○×○○mm</td><td class="num">○○○,○○○원</td></tr>
+        <tr><td>10km</td><td class="num">○○○g</td><td class="num">○○×○○mm</td><td class="num">○○○,○○○원</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>사양</h2>
+    <table>
+      <tbody>
+        <tr><th>광섬유 종류</th><td>G.657A2 단일모드</td></tr>
+        <tr><th>커넥터</th><td>SMA</td></tr>
+        <tr><th>입력 전원</th><td>DC ○V</td></tr>
+        <tr><th>조종 신호 방식</th><td>CRSF, S-BUS</td></tr>
+        <tr><th>사용 온도</th><td>-10~50℃</td></tr>
+        <tr><th>KC 전파인증</th><td>R-R-○○○-○○○○○</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>맞는 기체와 안 맞는 기체</h2>
+    <div class="compat">
+      <div><h3>연결됩니다</h3><ul><li>○○ 계열 조종기</li><li>프레임 ○인치 이상 기체</li><li>CRSF 수신 기체</li></ul></div>
+      <div class="no"><h3>연결되지 않습니다</h3><ul><li>전용 앱으로만 조종하는 완제품 촬영 드론</li><li>적재 무게 ○○g 미만 기체</li></ul></div>
+    </div>
+    <p style="margin-top:24px;color:#59616c">쓰시는 기체 모델명을 문의로 남겨 주시면 구매 전에 확인해 드립니다.</p>
+  </section>
+
+  <section class="block">
+    <h2>기관·기업 구매</h2>
+    <div class="docs">
+      <p><strong>견적서, 거래명세표, 세금계산서</strong>를 발행합니다.</p>
+      <p>수량과 납품 희망일을 문의로 남겨 주시면 견적서를 보내 드립니다.</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>
