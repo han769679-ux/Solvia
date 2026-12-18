@@ -8,6 +8,25 @@ const CAPTURE_FRAME_WIDTH = 430;
 const SETTLE_MS = 300;
 const JPEG_QUALITY = 0.92;
 
+/** 웹 글꼴은 글자가 쓰일 때 조각별로 늦게 받아 fonts.ready가 먼저 끝난다. 쓰는 글꼴·글자를 직접 받아 둔다. */
+async function loadUsedFonts(doc) {
+  if (!doc.fonts) return;
+  const needs = new Map();
+  doc.body?.querySelectorAll('*').forEach((el) => {
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    if (!text) return;
+    const st = doc.defaultView.getComputedStyle(el);
+    const font = `${st.fontStyle} ${st.fontWeight} 16px ${st.fontFamily}`;
+    needs.set(font, (needs.get(font) ?? '') + text);
+  });
+  await Promise.all([...needs].map(([font, text]) => doc.fonts.load(font, text).catch(() => null)));
+  await doc.fonts.ready;
+  // html2canvas는 앱 화면 쪽 캔버스에 글자를 그리므로, 시안 안에서 받은 글꼴을 앱 쪽에도 알려 줘야 한다
+  [...doc.fonts].filter((face) => face.status === 'loaded').forEach((face) => {
+    try { document.fonts.add(face); } catch { /* 옮길 수 없는 글꼴은 대체 글꼴로 찍힌다 */ }
+  });
+}
+
 function waitForLoad(frame) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('시안을 불러오지 못했습니다.')), 30000);
@@ -41,7 +60,7 @@ export async function captureDocument(srcdoc, { gifShots = {}, onProgress } = {}
     const doc = frame.contentDocument;
     if (!doc) throw new Error('시안 문서에 접근할 수 없습니다.');
     doc.documentElement.classList.add('capture');
-    await doc.fonts?.ready;
+    await loadUsedFonts(doc);
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
     const width = doc.documentElement.clientWidth;

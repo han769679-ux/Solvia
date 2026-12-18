@@ -204,7 +204,7 @@ summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
 .only-claude { display: none; }
 body.mode-claude .only-claude { display: block; }
 body.mode-claude .only-api { display: none !important; }
-#confirm-message { margin: 0; font-size: 16px; line-height: 1.6; }
+#confirm-message { margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-line; }
 
 /* ---------- Claude 채팅으로 근거 찾기 ---------- */
 body.mode-claude .research-mode { display: flex; }
@@ -526,3 +526,16 @@ body[data-app="detail"][data-detail-mode="quick"] .steps, body[data-app="detail"
 .keyword-title { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .keyword-title p { margin: 0; }
 .keyword-title__text { font-size: 17px; font-weight: 600; color: var(--navy); }
+
+/* 자동 진행: 지금 채우는 칸을 금빛으로 표시하고, 아래 띠에 진행 상황과 [멈추기] */
+.home-autorun { margin-top: var(--space-4); }
+.autorun-sheet { width: min(640px, calc(100vw - 32px)); }
+.autorun-focus { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: var(--radius-sm); transition: outline-color 160ms; }
+.autorun-bar {
+  position: fixed; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  width: min(640px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--gold);
+  border-radius: var(--radius); box-shadow: var(--gold-glow); font-weight: 600;
+}
+.autorun-bar span { flex: 1; }
+.autorun-bar[hidden] { display: none; }
