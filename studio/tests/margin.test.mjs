@@ -55,3 +55,12 @@ test('calcRow taxable: VAT on sale minus VAT on cost and fee (일반과세자)',
   assert.deepEqual(rowsForProduct(' FPV 안테나 ').map((x) => x.name), ['FPV 안테나']);
   assert.deepEqual(rowsForProduct(''), []);
 });
+
+test('calcSettlement subtracts every cost from sales, minus signs ignored', async () => {
+  const { calcSettlement } = await import('../js/margin/calc.js');
+  const r = calcSettlement({ sales: '1,000,000', fee: 100000, refund: '-20,000', cost: 500000, loss: 10000, review: 50000, ads: 30000, etc: '' });
+  assert.equal(r.net, 290000);
+  assert.equal(r.beforeReview, 340000);
+  assert.equal(r.rate, 0.29);
+  assert.equal(calcSettlement({}).rate, null);
+});

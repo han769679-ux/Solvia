@@ -70,6 +70,12 @@ function serve() {
   assert.equal(await page.locator('#margin-root tbody tr').count(), 3);
   assert.equal(await page.inputValue('#margin-root tbody tr >> nth=1 >> input >> nth=1'), '24000');
   assert.match(await page.textContent('#margin-summary'), /실제 순수익/);
+  // 기간별 진짜 순수익: 판매금액에서 빼는 돈을 모두 뺀다
+  await page.click('#settle-box summary');
+  await page.fill('#settle-box [aria-label="판매금액"]', '1,000,000');
+  await page.fill('#settle-box [aria-label="광고비"]', '-100000');
+  assert.match(await page.textContent('#settle-result'), /진짜 순수익 900,000원 · 순수익률 90\.0%/);
+  await page.screenshot({ path: path.join(OUT, `${tag}-settle.png`), fullPage: true });
 
   // 키워드: 후보가 나옴
   await page.click('.apps [data-app=keyword]');
