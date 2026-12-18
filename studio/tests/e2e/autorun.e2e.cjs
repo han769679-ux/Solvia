@@ -27,7 +27,9 @@ function serve() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serve();
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktop = process.env.VIEWPORT === 'desktop';
+  const tag = desktop ? 'desktop' : 'mobile';
+  const page = await browser.newPage(desktop ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/`);
@@ -46,10 +48,12 @@ function serve() {
   await sheet.getByLabel('수수료율(%)').fill('10.6');
   await sheet.locator('input[type=file]').setInputFiles([path.join(ROOT, 'icon-512.png'), path.join(ROOT, 'icon-192.png')]);
   await sheet.getByLabel(/단계마다 멈추고/).uncheck();
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-form.png`) });
   await sheet.locator('button[type=submit]').click();
 
   await page.waitForSelector('.autorun-bar:not([hidden])');
-  await page.screenshot({ path: path.join(OUT, 'autorun-running.png') });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-running.png`) });
   await page.waitForFunction(() => /자동 진행 (끝|이 멈췄|을 멈췄)/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
   assert.match(await page.textContent('#status'), /자동 진행 끝/);
 
@@ -58,7 +62,7 @@ function serve() {
   assert.equal(await page.inputValue('#product-form [name=volume]'), '12과, 15과, 20과');
   assert.equal(await page.inputValue('#product-form [name=price]'), '12과 42,900원 / 15과 38,900원 / 20과 32,900원');
   await page.waitForSelector('#photo-thumbs img');
-  await page.screenshot({ path: path.join(OUT, 'autorun-done.png'), fullPage: true });
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-done.png`), fullPage: true });
 
   // 마진: 옵션 3줄, 순수익 계산됨
   await page.click('.apps [data-app=margin]');
@@ -89,5 +93,5 @@ function serve() {
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();
-  console.log('E2E OK (autorun) — 키워드·마진·썸네일·고속 상세·정밀 제품 정보, 멈추기');
+  console.log(`E2E OK (autorun ${tag})`, ' — 키워드·마진·썸네일·고속 상세·정밀 제품 정보, 멈추기');
 })().catch((e) => { console.error(e); process.exit(1); });
