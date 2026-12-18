@@ -8,6 +8,7 @@ import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './pa
 import { runTurn, toUserContent, describeError } from './claude.js';
 import { createSampleBackend } from './sample-backend.js';
 import { createChatResearch } from './chat-research.js';
+import { createAutorun } from './autorun/ui.js';
 import { createOrdersPanel } from './orders/ui.js';
 import { createDocsPanel } from './docs/ui.js';
 import { createMarginPanel } from './margin/ui.js';
@@ -609,6 +610,8 @@ function init() {
   let savedApp = 'home';
   try { savedApp = localStorage.getItem(APP_KEY) ?? 'home'; } catch { /* 기본값 */ }
   showApp(savedApp);
+  const autorun = createAutorun({ go: (app) => { showApp(app); window.scrollTo({ top: 0 }); } });
+  $('#autorun-open').addEventListener('click', () => autorun.open());
   detectBackend().then((mode) => {
     if (mode === 'api' && !loadApiKey()) setStatus('처음이라면 오른쪽 위 "설정"에서 Claude API 키를 넣어 주세요.');
     if (mode === 'api' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
