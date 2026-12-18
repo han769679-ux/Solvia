@@ -16,34 +16,34 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 860px; background: var(--paper); color: var(--ink);
-    font-family: "Noto Sans KR", sans-serif; font-size: 18px; line-height: 1.7; word-break: keep-all; }
+    font-family: "Noto Sans KR", sans-serif; font-size: 29px; line-height: 1.7; word-break: keep-all; }
   h1, h2, .step h3 { font-family: "Gowun Dodum", sans-serif; font-weight: 400; }
-  .note { padding: 14px 64px; font-size: 14px; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+  .note { padding: 14px 64px; font-size: 22px; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
 
   .hero { padding: 80px 64px 0; }
-  h1 { font-size: 56px; line-height: 1.3; letter-spacing: -0.01em; }
-  .hero .lead { margin-top: 20px; font-size: 21px; color: var(--ink-2); max-width: 30em; }
+  h1 { font-size: 76px; line-height: 1.3; letter-spacing: -0.01em; }
+  .hero .lead { margin-top: 20px; font-size: 34px; color: var(--ink-2); max-width: 30em; }
   .hero svg { display: block; width: 100%; height: auto; margin-top: 40px; }
 
   .block { padding: 88px 64px; }
-  h2 { font-size: 40px; line-height: 1.35; margin-bottom: 36px; }
+  h2 { font-size: 64px; line-height: 1.35; margin-bottom: 36px; }
 
   .box { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
   .box p { padding: 14px 0; border-bottom: 1px dashed var(--rule); display: flex; justify-content: space-between; }
   .box span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-  .step { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; padding: 40px 0; border-top: 1px solid var(--rule); }
+  .step { display: grid; grid-template-columns: 220px 1fr; gap: 40px; align-items: center; padding: 40px 0; border-top: 1px solid var(--rule); }
   .step:last-child { border-bottom: 1px solid var(--rule); }
   .step svg { width: 100%; height: auto; background: var(--wash); border-radius: 16px; }
-  .step .no { font-family: "Gowun Dodum", sans-serif; font-size: 22px; color: var(--line); }
-  .step h3 { font-size: 30px; line-height: 1.35; margin: 4px 0 10px; }
+  .step .no { font-family: "Gowun Dodum", sans-serif; font-size: 35px; color: var(--line); }
+  .step h3 { font-size: 48px; line-height: 1.35; margin: 4px 0 10px; }
   .step p { color: var(--ink-2); }
 
   .help { background: var(--wash); border-radius: 24px; margin: 0 64px 88px; padding: 48px; }
-  .help h2 { font-size: 34px; margin-bottom: 16px; }
+  .help h2 { font-size: 54px; margin-bottom: 16px; }
   .help ul { list-style: none; }
   .help li { padding: 10px 0 10px 28px; position: relative; }
-  .help li::before { content: ""; position: absolute; left: 0; top: 22px; width: 12px; height: 2px; background: var(--line); }
+  .help li::before { content: ""; position: absolute; left: 0; top: 1.15em; width: 12px; height: 2px; background: var(--line); }
 </style>
 </head>
 <body>
@@ -63,9 +63,9 @@
         <line x1="600" y1="180" x2="590" y2="150"/>
       </g>
       <path d="M125 140 C 200 260, 330 120, 420 230 S 520 250, 560 220" fill="none" stroke="#3b6fd4" stroke-width="3" stroke-dasharray="1 0"/>
-      <text x="125" y="40" font-family="Noto Sans KR" font-size="16" fill="#5a6480" text-anchor="middle">드론</text>
-      <text x="630" y="290" font-family="Noto Sans KR" font-size="16" fill="#5a6480" text-anchor="middle">조종기와 지상 장치</text>
-      <text x="360" y="150" font-family="Noto Sans KR" font-size="16" fill="#3b6fd4" text-anchor="middle">광섬유</text>
+      <text x="125" y="40" font-family="Noto Sans KR" font-size="26" fill="#5a6480" text-anchor="middle">드론</text>
+      <text x="630" y="290" font-family="Noto Sans KR" font-size="26" fill="#5a6480" text-anchor="middle">조종기와 지상 장치</text>
+      <text x="360" y="150" font-family="Noto Sans KR" font-size="26" fill="#3b6fd4" text-anchor="middle">광섬유</text>
     </svg>
   </section>
 
@@ -76,7 +76,7 @@
       <p>드론 쪽 송신 모듈 <span>1개</span></p>
       <p>지상 장치 <span>1개</span></p>
       <p>연결 케이블 <span>2개</span></p>
-      <p>한국어 설명서 <span>1부</span></p>
+      <p>설명서 <span>1부</span></p>
       <p>스풀 고정 밴드 <span>2개</span></p>
     </div>
   </section>
@@ -85,19 +85,19 @@
     <h2>이 순서대로 하세요</h2>
 
     <div class="step">
-      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><path d="M126 62 A40 40 0 1 0 174 62"/><line x1="150" y1="40" x2="150" y2="96"/></g><text x="150" y="170" text-anchor="middle" font-family="Noto Sans KR" font-size="15" fill="#3b6fd4">전원 끄기</text></svg>
+      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><path d="M126 62 A40 40 0 1 0 174 62"/><line x1="150" y1="40" x2="150" y2="96"/></g></svg>
       <div><p class="no">하나</p><h3>드론과 조종기 전원을 끕니다</h3><p>연결하는 동안에는 전원이 꺼져 있어야 합니다.</p></div>
     </div>
     <div class="step">
-      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="70" y="60" width="160" height="50" rx="12"/><rect x="120" y="110" width="60" height="34" rx="6" stroke="#3b6fd4"/></g><text x="150" y="180" text-anchor="middle" font-family="Noto Sans KR" font-size="15" fill="#3b6fd4">스풀 달기</text></svg>
+      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="70" y="60" width="160" height="50" rx="12"/><rect x="120" y="110" width="60" height="34" rx="6" stroke="#3b6fd4"/></g></svg>
       <div><p class="no">둘</p><h3>스풀을 드론 아래에 고정합니다</h3><p>들어 있는 밴드로 단단히 묶고, 광섬유 끝이 뒤쪽을 보게 합니다.</p></div>
     </div>
     <div class="step">
-      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="40" y="70" width="90" height="60" rx="10"/><rect x="170" y="70" width="90" height="60" rx="10"/></g><path d="M130 100 L170 100" stroke="#3b6fd4" stroke-width="3"/><text x="150" y="180" text-anchor="middle" font-family="Noto Sans KR" font-size="15" fill="#3b6fd4">지상 장치 연결</text></svg>
+      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="40" y="70" width="90" height="60" rx="10"/><rect x="170" y="70" width="90" height="60" rx="10"/></g><path d="M130 100 L170 100" stroke="#3b6fd4" stroke-width="3"/></svg>
       <div><p class="no">셋</p><h3>지상 장치를 조종기에 꽂습니다</h3><p>조종기 뒤쪽 단자에 연결 케이블을 끼웁니다.</p></div>
     </div>
     <div class="step">
-      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="70" y="60" width="160" height="80" rx="16"/><circle cx="150" cy="100" r="18" stroke="#3b6fd4"/></g><text x="150" y="180" text-anchor="middle" font-family="Noto Sans KR" font-size="15" fill="#3b6fd4">화면 확인</text></svg>
+      <svg viewBox="0 0 300 200"><g fill="none" stroke="#1f2a44" stroke-width="3" stroke-linecap="round"><rect x="70" y="60" width="160" height="80" rx="16"/><circle cx="150" cy="100" r="18" stroke="#3b6fd4"/></g></svg>
       <div><p class="no">넷</p><h3>전원을 켜고 화면이 나오는지 봅니다</h3><p>영상이 보이면 연결된 것입니다. 이륙은 그다음에 합니다.</p></div>
     </div>
   </section>
