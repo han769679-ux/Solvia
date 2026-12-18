@@ -100,3 +100,13 @@ test('checkPastedEvidence rejects short text and the prompt itself', () => {
   assert.match(checkPastedEvidence(buildChatResearchPrompt(product)), /명령문이 붙여/);
   assert.equal(checkPastedEvidence('| 주장 | 신호등 | 출처 |\n|---|---|---|\n'.repeat(5)), '');
 });
+
+test('과일이면 근거·콘티 명령문에 당도(브릭스)·한 알 무게 같은 리뷰 필수 항목이 들어간다', async () => {
+  const { buildEvidencePrompt: ev, buildContiPrompt: co } = await import('../js/prompts.js');
+  const product = { name: '사과', claims: ['아삭함'] };
+  assert.match(ev(product, { fruit: true }), /브릭스/);
+  assert.match(ev(product, { fruit: true }), /나쁜 후기/);
+  assert.match(co(product, '근거', { fruit: true }), /한 알 무게/);
+  assert.doesNotMatch(ev(product), /브릭스/);
+  assert.doesNotMatch(co(product, '근거'), /브릭스/);
+});

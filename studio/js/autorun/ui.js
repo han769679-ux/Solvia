@@ -1,4 +1,4 @@
-// 자동 진행: 사진·옵션·키워드 표만 받아 ⓪ 키워드 → ① 마진 → ② 썸네일 → ③ 고속 상세 → 정밀 ① 제품 정보까지
+// 자동 진행: 사진·옵션·키워드 표만 받아 ⓪ 키워드 → ① 마진 → ② 썸네일 → ③ 상세페이지 ① 제품 정보까지
 // 대표님 화면에서 칸을 하나씩 채운다. 실제 칸에 값을 넣고 버튼을 누르는 방식이라 채워지는 모습이 그대로 보인다.
 // 키워드 표가 비면 키워드 단계는 건너뛴다. 정밀은 Claude 비용이 들고 주장 판단이 필요해 제품 정보까지만 채운다.
 
@@ -119,39 +119,19 @@ export function createAutorun({ go }) {
     await setFiles(need(root.querySelector('input[type=file]'), '사진'), input.photos.slice(0, 1));
     await sleep(800);
     await show(root.querySelector('canvas'));
-    await pauseAsk(input, '② 썸네일에 대표 사진을 넣었습니다. 뱃지와 내려받기는 나중에 직접 하세요.\n다음은 ③ 상세페이지(고속)입니다. 계속할까요?');
-  }
-
-  async function quickStage(input) {
-    document.querySelector('[data-detail-mode="quick"]')?.click();
-    say('③ 고속 상세페이지를 채우는 중');
-    const root = $('#tmpl-root');
-    await fill(need(byLabel(root, '상품명'), '상품명'), input.name);
-    if (input.origin) await fill(need(byLabel(root, '산지', '브랜드'), '산지'), input.origin);
-    await fill(need(byLabel(root, '옵션', '구성'), '옵션'), input.options.map((o) => o.option).join(', '));
-    while (root.querySelector('.tmpl-photos .btn--danger')) root.querySelector('.tmpl-photos .btn--danger').click();
-    say('③ 사진 넣는 중');
-    await setFiles(need(root.querySelector('input[type=file][accept="image/*"]'), '사진'), input.photos);
-    await waitFor(() => root.querySelectorAll('.tmpl-photos li').length === input.photos.length, '사진');
-    await show(root.querySelector('.tmpl-photos'));
-    say('③ 상세 이미지 만들기를 누릅니다');
-    await press(need(button(root, '상세 이미지 만들기'), '상세 이미지 만들기'));
-    await waitFor(() => !$('#status').textContent.includes('이미지를 만드는 중'), '상세 이미지');
-    if ($('#status').classList.contains('is-error')) throw new Error($('#status').textContent);
-    const made = $('#status').textContent;
-    await show(root.querySelector('.slices') ?? root);
-    await pauseAsk(input, `③ 고속 끝. ${made}\n다음은 정밀 ① 제품 정보 채우기입니다. 계속할까요?`);
+    await pauseAsk(input, '② 썸네일에 대표 사진을 넣었습니다. 뱃지와 내려받기는 나중에 직접 하세요.\n다음은 ③ 상세페이지 ① 제품 정보 채우기입니다. 계속할까요?');
   }
 
   async function preciseStage(input) {
-    document.querySelector('[data-detail-mode="precise"]')?.click();
+    go('detail');
     document.querySelector('.steps [data-stage="product"]')?.click();
-    say('정밀 ① 제품 정보를 채우는 중');
+    say('③ 상세페이지 ① 제품 정보를 채우는 중');
     const form = $('#product-form');
     await fill(form.elements.namedItem('name'), input.name);
     await fill(form.elements.namedItem('volume'), input.options.map((o) => o.option).join(', '));
     const prices = priceSummary(input.options);
     if (prices) await fill(form.elements.namedItem('price'), prices);
+    if (input.origin) await fill(form.elements.namedItem('attachments'), `${getLine() === 'fruit' ? '산지' : '브랜드·제조사'}: ${input.origin}`);
     await setFiles($('#photos'), input.photos.slice(0, 5));
     await sleep(800);
     await show(form.elements.namedItem('claim1'));
@@ -164,9 +144,8 @@ export function createAutorun({ go }) {
       if (input.keywords.trim()) await keywordStage(input);
       await marginStage(input);
       await thumbStage(input);
-      await quickStage(input);
       await preciseStage(input);
-      setStatus('자동 진행 끝. 정밀은 제품 정보까지 채웠습니다. 카테고리·주장 3개를 적고 "1단계 근거 찾기"를 누르세요. 고속 상세 이미지는 ③ 고속 화면에서 받을 수 있습니다.', 'ok');
+      setStatus('자동 진행 끝. 상세페이지는 제품 정보까지 채웠습니다. 카테고리·주장 3개를 적고 "1단계 근거 찾기"를 누르세요.', 'ok');
     } catch (error) {
       setStatus(error instanceof Stopped ? '자동 진행을 멈췄습니다. 여기까지 채운 내용은 그대로 남아 있습니다.' : `자동 진행이 멈췄습니다: ${error.message}`, error instanceof Stopped ? 'info' : 'error');
     } finally {
@@ -192,7 +171,7 @@ export function createAutorun({ go }) {
     const dialog = el('dialog', { className: 'sheet autorun-sheet' });
     const form = el('form', { method: 'dialog', className: 'stack' },
       el('h2', { textContent: '자동 진행' }),
-      el('p', { className: 'small muted', textContent: `${fruit ? '과일' : '드론 상품'} 기준으로 ⓪ 키워드 → ① 마진 → ② 썸네일 → ③ 고속 상세 → 정밀 제품 정보까지 화면에서 차례로 채웁니다. 진행 중에도 아래 띠의 [멈추기]로 멈출 수 있습니다.` }),
+      el('p', { className: 'small muted', textContent: `${fruit ? '과일' : '드론 상품'} 기준으로 ⓪ 키워드 → ① 마진 → ② 썸네일 → ③ 상세페이지 제품 정보까지 화면에서 차례로 채웁니다. 진행 중에도 아래 띠의 [멈추기]로 멈출 수 있습니다.` }),
       field('상품명', fields.name),
       field(fruit ? '산지' : '브랜드·제조사', fields.origin),
       field(fruit ? '옵션·원가·판매가' : '구성·매입가·판매가', fields.options, '엑셀에서 세 칸을 복사해 붙여 넣어도 됩니다. 숫자가 없으면 옵션 이름만 씁니다.'),

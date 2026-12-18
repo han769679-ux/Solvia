@@ -24,8 +24,27 @@ export const SYSTEM_PROMPT = [
   '사용자가 고치라고 하지 않은 곳은 건드리지 않는다.',
 ].join('\n');
 
+// 과일 손님이 리뷰·불만에서 반복해 따지는 것(2026-12 조사: 한국소비자원 과일 선물세트 조사, 판매처 리뷰, 쿠팡 망고 1위 상세).
+// 잘 팔리는 과일 상점은 형용사 대신 이 숫자들을 보여 준다.
+export const FRUIT_MUST = Object.freeze([
+  '당도: 품종과 브릭스(Brix) 숫자. 평균인지 최소 기준인지, 몇 개를 언제 어떻게 쟀는지 함께. 잰 값이 없으면 지어내지 말고 "당도 측정값 필요"로 표시',
+  '크기: "대과·특대과" 같은 말 대신 한 알 무게(g) 범위와 상자당 개수·총중량을 옵션별 표로. 같은 상자 안 크기 차이가 있을 수 있다고 미리 밝히기',
+  '신선도: 수확 시기(또는 수확일), 수확 뒤 발송까지 걸리는 날, 저장 사과인지 햇사과인지',
+  '식감·맛: "아삭·꿀·달다"는 어떤 기준인지. 품종 특성(산미 정도·단단함)을 솔직하게, 기대와 다를 수 있는 점도',
+  '받았을 때: 포장 방식(난좌·개별 포장), 멍·상처·무름이 있을 때 사진 보내면 어떻게 해 주는지(재발송·부분 환불)를 상세 위쪽에',
+  '선물: 받는 분 이름으로 보내기, 가격표 빼기, 쇼핑백·메시지 카드 여부',
+  '믿음: 실제 구매 후기 사진(크기 고른지·멍 없는지가 보이게), 산지·농가 실사진. 연출·AI 사진은 연출이라고 표시',
+  '발송: 첫 화면 가까이에 "오후 ○시 전 결제 시 당일 출고"처럼 마감 시간과 늦어질 수 있는 경우를 띠로',
+  '오해 막기: 하자가 아닌 자연 현상(사과 = 꿀·과점·꼭지 주변 녹·껍질의 자연 왁스 등)을 그림과 함께 미리 설명해 반품을 줄이기. 실제 하자와는 분명히 나누기',
+  '먹기 좋은 때: 바로 먹을 때와 며칠 둔 뒤의 맛 차이, 언제가 가장 맛있는지, 보관 기간',
+  '자주 묻는 질문: "사진과 달라요", "크기가 제각각이에요", "교환·반품은?"을 고객센터 안내 앞에 질문·답으로',
+  '쿠팡 리뷰 평가 칸(신선도·맛 만족도·외형)에 각각 답하는 섹션이 있는지 마지막에 점검',
+]);
+
+const fruitBlock = (title) => [title, ...FRUIT_MUST.map((m, i) => `${i + 1}. ${m}`)];
+
 /** 1단계 — 근거 명령문 */
-export function buildEvidencePrompt(product, { webSearch = true } = {}) {
+export function buildEvidencePrompt(product, { webSearch = true, fruit = false } = {}) {
   const p = product ?? {};
   const lines = [
     `[역할] 너는 ${orBlank(p.category)} 상세페이지를 기획하는 리서처야. 지금은 상세페이지를 만들지 말고 근거자료만 만든다.`,
@@ -46,6 +65,13 @@ export function buildEvidencePrompt(product, { webSearch = true } = {}) {
     '[결과물] 주장별 근거표(출처 링크 포함) / 쓰면 안 되는 말 목록 / 반박 질문과 답',
     '마지막에 "남길 주장 3개" 후보를 근거가 강한 순서로 적어.',
   ];
+  if (fruit) {
+    lines.push(
+      '',
+      ...fruitBlock('[과일 손님이 리뷰에서 따지는 것] 아래 항목마다 내 자료에 답이 있는지 표로 확인해. 없으면 "농가에 물어볼 것"으로 모아:'),
+      '7. 같은 과일 리뷰 많은 상품들의 좋은 후기·나쁜 후기에서 반복되는 말을 각각 5개씩 뽑고, 우리 상세에서 어떻게 답할지 적어.',
+    );
+  }
   if (!webSearch) {
     lines.push(
       '',
@@ -57,7 +83,7 @@ export function buildEvidencePrompt(product, { webSearch = true } = {}) {
 }
 
 /** 2단계 — 콘티 명령문 (1단계에서 사용자가 확정한 근거를 앞에 붙인다) */
-export function buildContiPrompt(product, chosenEvidence) {
+export function buildContiPrompt(product, chosenEvidence, { fruit = false } = {}) {
   const p = product ?? {};
   const strengths = (p.strengths ?? []).map((s) => String(s ?? '').trim()).filter(Boolean);
   const strengthLine = strengths.length ? strengths.join(' · ') : BLANK;
@@ -80,6 +106,8 @@ export function buildContiPrompt(product, chosenEvidence) {
     ' 역할 / 헤드·서브 카피(2줄 이내) / 들어갈 사진·GIF / 근거 / 촬영 컷 번호',
     ' 사진 컷 번호는 P01, P02…, 움직이는 GIF 컷 번호는 G01, G02…로 완전히 나눠.',
     '[모션그래픽] 숫자는 0부터 올라가게, 그래프는 천천히 그려지게, 비교는 나란히. 의미 없는 등장 효과는 빼.',
+    ...(fruit ? [...fruitBlock('[과일 필수 섹션] 아래는 섹션으로 꼭 넣어. 숫자가 근거에 없으면 칸을 비우지 말고 "농가 확인 필요"로 표시해:'),
+      ' 첫 두 화면 안에 품종·당도(브릭스)·한 알 무게·수확 시기가 한눈에 보이는 요약 칸을 둬.'] : []),
     `[금지] ${orBlank(p.banned)}`,
     `[디자인] ${colors}, 표 안 글자는 가운데 정렬`,
     '[결과물] ① 섹션별 콘티 표 ② 바로 열어볼 수 있는 상세페이지 시안 ③ 작가·디자이너용 컷리스트(사진/GIF 구분)',

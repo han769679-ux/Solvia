@@ -1,4 +1,4 @@
-// 자동 진행 E2E: 홈의 [자동 진행]으로 키워드 → 마진 → 썸네일 → 고속 상세 → 정밀 제품 정보까지 채워지는지 본다.
+// 자동 진행 E2E: 홈의 [자동 진행]으로 키워드 → 마진 → 썸네일 → 상세페이지 제품 정보까지 채워지는지 본다.
 // 실행: node tests/e2e/autorun.e2e.cjs  (studio 폴더에서)
 const { chromium } = require('playwright');
 const http = require('http');
@@ -54,13 +54,14 @@ function serve() {
   await page.waitForSelector('.autorun-bar:not([hidden])');
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(OUT, `${tag}-autorun-running.png`) });
-  await page.waitForFunction(() => /자동 진행 (끝|이 멈췄|을 멈췄)/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
+  await page.waitForFunction(() => /자동 진행( 끝|이 멈췄|을 멈췄)/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
   assert.match(await page.textContent('#status'), /자동 진행 끝/);
 
-  // 정밀 ① 제품 정보에 채워졌는지
+  // ③ 상세페이지 ① 제품 정보에 채워졌는지
   assert.equal(await page.inputValue('#product-form [name=name]'), '연습 사과 선물세트');
   assert.equal(await page.inputValue('#product-form [name=volume]'), '12과, 15과, 20과');
   assert.equal(await page.inputValue('#product-form [name=price]'), '12과 42,900원 / 15과 38,900원 / 20과 32,900원');
+  assert.equal(await page.inputValue('#product-form [name=attachments]'), '산지: 강원');
   await page.waitForSelector('#photo-thumbs img');
   await page.screenshot({ path: path.join(OUT, `${tag}-autorun-done.png`), fullPage: true });
 
@@ -73,11 +74,6 @@ function serve() {
   // 키워드: 후보가 나옴
   await page.click('.apps [data-app=keyword]');
   assert.ok(await page.locator('.keyword-title__text').count() >= 1);
-
-  // 고속: 사진 2장, 이미지 조각
-  await page.click('.apps [data-app=detail]');
-  assert.equal(await page.locator('#tmpl-root .tmpl-photos li').count(), 2);
-  assert.ok(await page.locator('#tmpl-root .slices a').count() >= 1);
 
   // 멈추기: 다시 시작해 바로 멈추면 멈춤 안내
   await page.click('.apps [data-app=home]');
@@ -93,5 +89,5 @@ function serve() {
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();
-  console.log(`E2E OK (autorun ${tag})`, ' — 키워드·마진·썸네일·고속 상세·정밀 제품 정보, 멈추기');
+  console.log(`E2E OK (autorun ${tag})`, ' — 키워드·마진·썸네일·상세페이지 제품 정보, 멈추기');
 })().catch((e) => { console.error(e); process.exit(1); });
