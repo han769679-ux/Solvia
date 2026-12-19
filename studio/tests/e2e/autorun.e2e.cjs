@@ -75,6 +75,10 @@ function serve() {
   await page.fill('#settle-box [aria-label="판매금액"]', '1,000,000');
   await page.fill('#settle-box [aria-label="광고비"]', '-100000');
   assert.match(await page.textContent('#settle-result'), /진짜 순수익 900,000원 · 순수익률 90\.0%/);
+  await page.fill('#settle-box textarea', '주문번호\t구분\t판매액\t판매수수료\n1\t판매\t50,000\t-5,300\n2\t반품\t-10,000\t1,060');
+  await page.click('#settle-box >> text=정산표 읽기');
+  assert.equal(await page.inputValue('#settle-box [aria-label="판매금액"]'), '50000');
+  assert.match(await page.textContent('#settle-paste-note'), /판매 1건·반품 1건/);
   await page.screenshot({ path: path.join(OUT, `${tag}-settle.png`), fullPage: true });
 
   // 키워드: 후보가 나옴

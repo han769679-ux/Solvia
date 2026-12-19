@@ -64,3 +64,24 @@ test('calcSettlement subtracts every cost from sales, minus signs ignored', asyn
   assert.equal(r.rate, 0.29);
   assert.equal(calcSettlement({}).rate, null);
 });
+
+test('parseSettlement sums sales minus discount, fees, and returns from a pasted settlement table', async () => {
+  const { parseSettlement } = await import('../js/margin/settle-paste.js');
+  const text = [
+    '정산 내역 2026-11',
+    '주문번호\t매출구분\t판매액\t셀러할인쿠폰\t판매수수료\t판매수수료 VAT',
+    '1\t판매\t30,000\t2,000\t-3,180\t-318',
+    '2\t판매\t20,000\t0\t-2,120\t-212',
+    '3\t반품\t-20,000\t0\t2,120\t212',
+    '합계\t\t30,000\t2,000\t-3,180\t-318',
+  ].join('\n');
+  const r = parseSettlement(text);
+  assert.equal(r.ok, true);
+  assert.equal(r.sales, 48000);
+  assert.equal(r.refund, 20000);
+  assert.equal(r.fee, 3498);
+  assert.equal(r.count, 2);
+  assert.equal(r.returns, 1);
+  assert.deepEqual(r.found, ['판매액', '셀러할인쿠폰', '판매수수료', '판매수수료 VAT', '매출구분']);
+  assert.equal(parseSettlement('아무 글').ok, false);
+});

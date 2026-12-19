@@ -2,6 +2,7 @@
 // 원가·판매가는 이 기기 브라우저에만 저장한다.
 
 import { calcRow, calcReview, calcSettlement, SETTLE_COSTS, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber } from './calc.js';
+import { parseSettlement } from './settle-paste.js';
 import { LINES, getLine } from '../line.js';
 import { $, setStatus, confirmDialog } from '../ui.js';
 
@@ -209,16 +210,30 @@ export function createMarginPanel() {
       state.settleLog = [...(state.settleLog ?? []).filter((x) => !(x.line === rec.line && x.from === rec.from && x.to === rec.to)), rec];
       save(); renderLog(); setStatus('이 기간 순수익을 기록했습니다.', 'ok');
     };
-    const box = el('details', { className: 'margin-box', id: 'settle-box' },
+    const paste = el('textarea', { rows: 4, ariaLabel: '쿠팡 정산 엑셀 붙여넣기', placeholder: '쿠팡 윙 정산 엑셀에서 제목 줄부터 끝까지 복사해 여기에 붙여 넣으세요' });
+    const pasteNote = el('p', { className: 'small', id: 'settle-paste-note' });
+    const readPaste = () => {
+      const r = parseSettlement(paste.value);
+      if (!r.ok) { pasteNote.textContent = r.message; pasteNote.className = 'small ord-alert ord-alert--warn'; return; }
+      state.settle = { ...state.settle, [getLine()]: { ...cur(), sales: String(r.sales), fee: String(r.fee), refund: String(r.refund) } };
+      save();
+      state.settleNote = `판매 ${r.count}건·반품 ${r.returns}건을 읽었습니다. 읽은 칸: ${r.found.join(', ')}. 원가·체험단·광고비는 직접 넣어 주세요.`;
+      render();
+    };
+    const box = el('details', { className: 'margin-box', id: 'settle-box', open: Boolean(cur().sales) },
       el('summary', { textContent: '기간별 진짜 순수익 — 정산서 숫자로 계산' }),
       el('p', { className: 'small muted', textContent: '쿠팡·토스 정산 내역과 발주 결제 내역의 기간 합계를 넣으세요. 광고비·부분 환불까지 빼서 실제로 남은 돈을 봅니다. 마이너스로 적어도 빼는 돈으로 계산합니다. 이 기기에만 저장됩니다.' }),
       el('div', { className: 'grid2' }, dateInput('from', '시작'), dateInput('to', '끝')),
+      el('label', { className: 'field' }, '쿠팡 정산 엑셀 붙여넣기 (판매금액·수수료·반품 환불이 채워집니다)', paste),
+      el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn btn--ghost', textContent: '정산표 읽기', onclick: readPaste })),
+      pasteNote,
       el('div', { className: 'grid2' },
         el('label', { className: 'field' }, '판매금액(판매가 합계 − 셀러 할인)', numInput('판매금액', cur().sales ?? '', set('sales'))),
         ...SETTLE_COSTS.map(([k, label]) => el('label', { className: 'field' }, label, numInput(label, cur()[k] ?? '', set(k))))),
       out,
       el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn', textContent: '이 기간 기록하기', onclick: keep })),
       log);
+    if (state.settleNote) { pasteNote.textContent = state.settleNote; pasteNote.className = 'small ord-alert ord-alert--ok'; delete state.settleNote; }
     renderLog();
     return { box, update };
   }
