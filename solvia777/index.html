@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쏠비아 777 프로젝트</title>
+<meta name="claude:search" content="드론 상품을 스마트스토어에 올리는 일을 단계별로 따라 하는 업무 앱. 상품 메모 한 장을 채우면 어사이드와 클로드에게 보낼 지시문이 자동으로 채워지고, AI 작업실에서 클로드가 상세페이지 문구·상품명 후보·리뷰 조사·저장 전 검사·광고 분석을 바로 해 준다. 아이보리 바탕에 네이비와 금빛 장식의 업무 화면.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" onerror="this.remove()">
+<style>
+/* 디자인 기준: 저장소 DESIGN.md (요셉의 사무실과 같은 변수·규칙) */
+:root{
+  --bg:#f6f3ec;--surface:#fffdf8;--surface-2:#efe9dc;--ink:#1b2433;--muted:#5f6573;--line:#e2d9c6;
+  --navy:#1b2a41;--navy-hover:#24375a;--gold:#c9a85c;--gold-bright:#d4b46a;--gold-deep:#8a6a2b;--gold-soft:#f3ead3;
+  --danger:#a5341f;--ok:#2f6b3a;--radius:12px;--radius-sm:8px;
+  --font:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-display:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;
+  --gold-metal:linear-gradient(135deg,#8a6a2b 0%,#c9a85c 22%,#f3dc9a 45%,#d4b46a 62%,#9c7a34 82%,#e9cf8a 100%);
+  --gold-line:linear-gradient(90deg,#9c7a34,#f3dc9a 35%,#c9a85c 60%,#f3dc9a 80%,#9c7a34);
+  --gold-text:linear-gradient(120deg,#6e4f16 0%,#b8913f 30%,#e6c574 50%,#a07c2f 70%,#6e4f16 100%);
+  --gold-glow:0 0 0 1px rgba(201,168,92,.45),0 10px 28px -14px rgba(138,106,43,.55);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--font);word-break:keep-all;overflow-x:clip;
+  background:radial-gradient(1200px 420px at 50% -120px,rgba(243,220,154,.55),transparent 70%),var(--bg);background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#fffdf8,#fbf3de);padding:12px 16px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:var(--gold-line);box-shadow:0 2px 6px rgba(138,106,43,.35)}
+.top__in{max-width:1180px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--font-display);font-size:24px;color:var(--navy);line-height:1.2}
+.top h1 em{font-style:normal;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top small{color:var(--muted);font-size:13px}
+
+main{max-width:760px;margin:0 auto;padding:24px 16px 40px}
+@media(min-width:1024px){.top h1{font-size:28px}main{max-width:1180px}}
+
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:24px}
+@media(min-width:900px){.apps{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.apps a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border-radius:999px;text-align:center;text-decoration:none;font-weight:600;font-size:15px;color:var(--navy);
+  border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,var(--gold-line) border-box;transition:background-color .14s,border-color .14s}
+.apps a:hover{background:linear-gradient(var(--gold-soft),var(--gold-soft)) padding-box,var(--gold-metal) border-box}
+.apps a[aria-current=page]{background:var(--navy);color:#fff;border-color:var(--gold);box-shadow:0 4px 0 -1px var(--gold-bright)}
+
+h2{font-family:var(--font-display);font-size:22px;color:var(--navy);margin:0 0 16px;line-height:1.3}
+h2::before{content:"";display:inline-block;width:10px;height:10px;margin-right:10px;vertical-align:.15em;transform:rotate(45deg);background:var(--gold-metal)}
+h2::after{content:"";display:block;width:96px;height:3px;margin-top:8px;background:var(--gold-line)}
+@media(min-width:1024px){h2{font-size:26px}}
+h3{font-size:17px;color:var(--navy);margin:24px 0 8px}
+p{margin:0 0 12px}
+.small{font-size:13px;color:var(--muted)}
+
+.panel{position:relative;padding:24px 16px 16px;margin-bottom:24px;border-radius:var(--radius);border:1px solid transparent;
+  background:linear-gradient(var(--surface),var(--surface)) padding-box,var(--gold-metal) border-box;box-shadow:var(--gold-glow)}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:var(--radius) var(--radius) 0 0;background:var(--gold-metal)}
+@media(min-width:760px){.panel{padding:24px}}
+.two{display:grid;gap:24px}
+@media(min-width:1024px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two>.panel{margin-bottom:0}}
+
+.callout{background:var(--gold-soft);border-left:4px solid var(--gold);border-radius:var(--radius-sm);padding:12px 16px;margin:12px 0}
+.alert{border-left:4px solid var(--danger);background:#fbeae6;color:var(--ink);border-radius:var(--radius-sm);padding:12px 16px;margin:12px 0}
+.alert strong{color:var(--danger)}
+.warn{border-left:4px solid #c48a00;background:#fdf3df;border-radius:var(--radius-sm);padding:12px 16px;margin:8px 0;color:#7a4f00}
+.good{border-left:4px solid var(--ok);background:#e7f1e8;border-radius:var(--radius-sm);padding:12px 16px;margin:8px 0;color:var(--ok)}
+
+.flow{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:8px}
+.flow li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff}
+.flow b.n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--gold-bright);font-size:14px}
+.flow em{font-style:normal;font-size:13px;color:var(--gold-deep);font-weight:700;margin-left:6px}
+
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.checks label{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer}
+.checks label:hover{background:var(--surface-2)}
+.checks input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--navy)}
+.checks input:checked+span{color:var(--muted);text-decoration:line-through}
+
+.copy{border:1px solid #d8c697;border-radius:var(--radius-sm);margin:12px 0;background:#fff;overflow:hidden}
+.copy__head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 12px;background:var(--gold-soft);border-bottom:1px solid #e3cd94}
+.copy__head span{font-weight:700;font-size:14px;color:var(--navy)}
+.copy pre{margin:0;padding:12px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font:15px/1.65 var(--font);max-height:420px;overflow:auto}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:var(--radius-sm);border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;font-size:15px;cursor:pointer;transition:background-color .14s}
+.btn:hover{background:var(--navy-hover)}
+.btn:active{transform:translateY(1px)}
+.btn--ghost{background:transparent;color:var(--navy)}
+.btn--ghost:hover{background:var(--gold-soft)}
+.btn--danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+
+.field{display:grid;gap:4px;margin-bottom:16px}
+.field label{font-weight:600;font-size:15px}
+.field .small{margin-top:-2px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:10px 12px;font-size:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm)}
+textarea{min-height:96px;resize:vertical}
+.grid2{display:grid;gap:0 16px}
+@media(min-width:600px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+td input{min-height:40px}
+
+.home-date{font-family:var(--font-display);font-size:18px;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0}
+.cards{display:grid;gap:16px}
+@media(min-width:760px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{display:block;text-decoration:none;color:inherit;padding:16px;border-radius:var(--radius);border:1px solid #e3cd94;background:#fff;transition:border-color .14s,box-shadow .14s}
+.card:hover{border-color:var(--gold);box-shadow:0 0 0 2px rgba(243,220,154,.6)}
+.card.is-hot{background:var(--navy);color:#fff;border-color:var(--gold)}
+.card.is-hot .small{color:#d9dce3}
+.card b{display:block;font-size:17px;margin-bottom:4px}
+.card .count{font-size:28px;font-weight:700;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.card.is-hot .count{background:linear-gradient(120deg,#e6c574,#fff1c4 50%,#d4b46a);-webkit-background-clip:text;background-clip:text}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--gold-line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.job{padding:16px;border:1px solid #e3cd94;border-radius:var(--radius-sm);background:#fff;margin-bottom:16px}
+.job h3{margin:0 0 4px}
+.job .row{margin-top:12px}
+.job pre{margin:12px 0 0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.65 var(--font);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);max-height:520px;overflow:auto}
+.job pre:empty{display:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.src a{color:var(--navy);overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;box-shadow:var(--gold-glow);opacity:0;pointer-events:none;transition:opacity .16s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top__in">
+  <h1>쏠비아 <em>777</em> 프로젝트</h1>
+  <small>드론 상품 · 스마트스토어 · 온쌤 걸음마 순서를 드론판으로</small>
+</div></header>
+
+<main>
+<nav class="apps" aria-label="단계">
+  <a href="#home">홈</a>
+  <a href="#staff">① AI 직원</a>
+  <a href="#memo">② 상품 메모</a>
+  <a href="#detail">③ 상세페이지</a>
+  <a href="#store">④ 스토어 등록</a>
+  <a href="#ads">⑤ 광고</a>
+  <a href="#ai">⑥ AI 작업실</a>
+</nav>
+
+<!-- 홈 -->
+<section data-view="home">
+  <p class="home-date" id="today"></p>
+  <h2>오늘의 업무</h2>
+  <div class="cards" id="homeCards"></div>
+  <div class="panel" style="margin-top:24px">
+    <h3 style="margin-top:0">이 앱 쓰는 법</h3>
+    <ol class="flow">
+      <li><b class="n">1</b><div><b>② 상품 메모</b>를 한 번 채웁니다. <span class="small">숫자만 정확하면 나머지는 대충 써도 됩니다.</span></div></li>
+      <li><b class="n">2</b><div>각 단계의 <b>[복사]</b> 문장을 어사이드나 클로드에 붙여 넣습니다. 메모 내용이 문장 안에 자동으로 들어가 있습니다.</div></li>
+      <li><b class="n">3</b><div><b>⑥ AI 작업실</b>에서는 클로드가 이 화면 안에서 바로 일합니다. 문구 쓰기·상품명 후보·리뷰 조사·저장 전 검사·광고 분석을 버튼 하나로.</div></li>
+      <li><b class="n">4</b><div>AI가 일한 결과를 보고 <b>체크리스트</b>에 표시합니다. 저장·판매 시작 버튼은 대표님이 직접 누릅니다.</div></li>
+    </ol>
+    <div class="good">스마트스토어 가입·통신판매업 신고: 완료 (온쌤 2장에 해당)</div>
+    <p class="small">입력한 내용과 체크는 이 기기 브라우저에만 저장됩니다.</p>
+  </div>
+</section>
+
+<!-- ① AI 직원 -->
+<section data-view="staff" hidden>
+  <h2>① AI 직원 연결하기</h2>
+  <div class="two">
+    <div class="panel">
+      <h3 style="margin-top:0">한눈에 보기</h3>
+      <div class="scroll"><table>
+        <tr><th>누가</th><th>맡는 일</th></tr>
+        <tr><td><b>어사이드</b></td><td>현장 담당. 네이버 화면을 보고 누르고, 조사하고, 칸을 채웁니다.</td></tr>
+        <tr><td><b>클로드</b></td><td>판단 담당. 어사이드가 가져온 자료로 카테고리·상품명·태그 결론을 내고, 저장 전 화면을 검사합니다.</td></tr>
+        <tr><td><b>대표님</b></td><td>메모 한 장, 로그인·본인 인증, 마지막 확인과 저장·판매 시작 버튼.</td></tr>
+        <tr><td>지피티</td><td><span class="small">지금은 안 씀. 드론은 AI 사진을 쓰지 않아서, 실물 사진 밝기·배경 정리가 꼭 필요할 때만 유료로 추가.</span></td></tr>
+      </table></div>
+      <h3>할 일</h3>
+      <ul class="checks" data-checks="staff"></ul>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">어사이드에게 첫 일 시키기</h3>
+      <p class="small">새 채팅을 열고 붙여 넣으세요. 이 단계는 조사만 하고 아무것도 저장하지 않습니다.</p>
+      <div class="copy" data-tpl="firstJob"></div>
+      <div class="copy" data-tpl="remember"></div>
+      <h3>클로드 프로젝트 지침</h3>
+      <p class="small">클로드 앱 → 프로젝트 → 새 프로젝트 "쏠비아 777 드론 등록" → 지침 칸에 붙여 넣으세요. ② 상품 메모를 채운 뒤 복사하면 스토어 이름이 들어갑니다.</p>
+      <div class="copy" data-tpl="claudeGuide" data-label="클로드 프로젝트 지침"></div>
+      <div class="alert"><strong>주의</strong> 주민등록번호·비밀번호·인증서는 AI에게 맡기지 않습니다. 결제·저장·판매 시작은 마지막에 대표님이 화면을 보고 직접 누릅니다. AI는 하루 사용량이 있어 다 쓰면 멈춥니다(고장 아님).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 상품 메모 -->
+<section data-view="memo" hidden>
+  <h2>② 상품 메모 한 장</h2>
+  <div class="two">
+    <div class="panel">
+      <p class="small">한 번만 채우면 모든 단계의 지시문에 들어갑니다. 모르는 칸은 비워 두세요. 지시문에는 "확인 필요"로 들어가고, AI가 지어내지 않고 물어보게 됩니다.</p>
+      <form id="memoForm" autocomplete="off"></form>
+      <div class="row"><button type="button" class="btn btn--danger" id="memoClear">메모 비우기</button></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">자동 검사</h3>
+      <div id="memoCheck"></div>
+      <div class="copy" data-tpl="memoText" data-label="메모 한 장 (복사용)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 상세페이지 -->
+<section data-view="detail" hidden>
+  <h2>③ 드론 상세페이지 만들기</h2>
+  <div class="panel">
+    <h3 style="margin-top:0">한눈에 보기 — 6단계</h3>
+    <ol class="flow">
+      <li><b class="n">1</b><div>문제 찾기<em>어사이드</em><br><span class="small">비슷한 상품 리뷰에서 손님이 불편했던 점을 찾습니다. 상상으로 쓰지 않습니다.</span></div></li>
+      <li><b class="n">2</b><div>기획<em>클로드</em><br><span class="small">리뷰 표와 메모로 12블록 순서를 짭니다.</span></div></li>
+      <li><b class="n">3</b><div>문구<em>클로드</em><br><span class="small">블록마다 짧은 제목 하나, 설명 두 줄. 메모에 있는 사실만.</span></div></li>
+      <li><b class="n">4</b><div>사진<em>대표님·아쎄따</em><br><span class="small">실물 사진만. 보정은 밝기·배경까지, 색과 모양은 그대로.</span></div></li>
+      <li><b class="n">5</b><div>디자인<em>요셉</em><br><span class="small">블록마다 뼈대부터 잡고 860px 이미지로 내보냅니다.</span></div></li>
+      <li><b class="n">6</b><div>고치기<em>대표님</em><br><span class="small">"확인 필요" 칸만 사실대로 채우면 끝.</span></div></li>
+    </ol>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3 style="margin-top:0">1. 문제 찾기</h3>
+      <div class="copy" data-tpl="reviews"></div>
+      <h3>손님 불만 → 상세페이지 답</h3>
+      <p class="small">어사이드가 준 표를 옮겨 적고, 답할 방법과 넣을 블록 번호를 적으세요. 많이 나온 불만부터 위에. 위쪽 2~3개가 ② 문제 제기 블록에 들어갑니다. 지킬 수 없는 약속은 적지 않습니다.</p>
+      <div class="scroll"><table id="rvTable"><thead><tr><th>손님 불만·바람</th><th>어떻게 답할지</th><th>블록</th><th></th></tr></thead><tbody></tbody></table></div>
+      <button type="button" class="btn btn--ghost" id="rvAdd">줄 추가</button>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">2·3. 기획과 문구</h3>
+      <div class="copy" data-tpl="plan"></div>
+      <div class="copy" data-tpl="copywrite"></div>
+      <h3>4. 사진 정리 (필요할 때만)</h3>
+      <div class="copy" data-tpl="photo"></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3 style="margin-top:0">드론 상세페이지 12블록</h3>
+      <div class="scroll"><table>
+        <tr><th>#</th><th>블록</th><th>넣을 것</th></tr>
+        <tbody id="blocks"></tbody>
+      </table></div>
+      <p class="small">상품정보제공고시(소형전자 10항목)는 그림이 아니라 등록 화면의 고시 칸에 넣습니다.</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">올리기 전 체크리스트</h3>
+      <ul class="checks" data-checks="detail"></ul>
+      <div class="callout">첫 화면 한 줄·좋은 점·자주 묻는 질문은 <b>글자로도</b> 넣습니다. 네이버는 그림 속 글자를 잘 못 읽어서, 글자로 있어야 검색에 걸립니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 스마트스토어 등록 -->
+<section data-view="store" hidden>
+  <h2>④ 스마트스토어에 법칙대로 올리기</h2>
+  <div class="panel">
+    <h3 style="margin-top:0">한눈에 보기 — AI끼리 일하는 순서</h3>
+    <ol class="flow">
+      <li><b class="n">1</b><div>대표님: 메모 채우고 "올려 줘"<em>② 상품 메모</em></div></li>
+      <li><b class="n">2</b><div>클로드: 조사 요청서 작성 → 어사이드: 네이버 쇼핑·키워드도구 조사</div></li>
+      <li><b class="n">3</b><div>클로드: 상품명 후보 3~5개, 카테고리, 태그 결론 → <b>대표님은 고르기만</b></div></li>
+      <li><b class="n">4</b><div>어사이드: 등록 화면 입력, <b>판매중지 상태로 멈춤</b></div></li>
+      <li><b class="n">5</b><div>클로드: 저장 전 화면 교차 확인 → 대표님: 5가지 확인 후 저장 → 판매 시작</div></li>
+    </ol>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3 style="margin-top:0">어사이드에게</h3>
+      <div class="copy" data-tpl="register"></div>
+      <div class="copy" data-tpl="crosscheck"></div>
+      <div class="alert"><strong>판매 시작은 마지막에, 직접</strong> 연습이면 판매중지로 저장까지만 합니다. KC 인증번호가 메모에 없으면 저장하지 않습니다.</div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">칸별 법칙 (드론판)</h3>
+      <div class="scroll"><table><tbody id="rules"></tbody></table></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">저장 버튼 누르기 전, 내 눈으로</h3>
+    <ul class="checks" data-checks="store"></ul>
+  </div>
+</section>
+
+<!-- ⑤ 광고 -->
+<section data-view="ads" hidden>
+  <h2>⑤ 네이버 쇼핑검색 광고</h2>
+  <div class="callout">판매 시작(2027년 3월 예정) 뒤, 리뷰가 조금 생긴 상품부터 합니다. 광고는 손님을 데려오는 일이지, 대신 팔아 주지 않습니다. 사진과 상세페이지가 먼저입니다.</div>
+  <div class="two">
+    <div class="panel">
+      <h3 style="margin-top:0">시작 기준</h3>
+      <div class="scroll"><table>
+        <tr><th>항목</th><th>시작값</th></tr>
+        <tr><td>광고할 상품</td><td>3~5개 (가끔이라도 팔리는 것)</td></tr>
+        <tr><td>캠페인 하루 예산</td><td>1~2만 원 (하루 1만 원이면 한 달 약 30만 원)</td></tr>
+        <tr><td>광고그룹</td><td>쇼핑몰 상품형</td></tr>
+        <tr><td>기본 입찰가</td><td>150~250원에서 시작, 마진 보고 조절</td></tr>
+        <tr><td>노출 위치</td><td>검색 지면만 켜기</td></tr>
+        <tr><td>ADVoost 쇼핑 동시 등록</td><td>체크 해제</td></tr>
+        <tr><td>목표</td><td>광고비가 전체 매출의 10~15% 안 <span class="small">(온쌤 개인 기준)</span></td></tr>
+      </table></div>
+      <div class="grid2">
+        <div class="field"><label for="ad_items">광고할 상품</label><input type="text" id="ad_items" data-ads></div>
+        <div class="field"><label for="ad_budget">하루 예산(원)</label><input type="number" id="ad_budget" data-ads inputmode="numeric" placeholder="10000"></div>
+        <div class="field"><label for="ad_bid">기본 입찰가(원)</label><input type="number" id="ad_bid" data-ads inputmode="numeric" placeholder="200"></div>
+      </div>
+      <h3>켜고 나서 2주</h3>
+      <ul class="checks" data-checks="ads"></ul>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">어사이드에게</h3>
+      <div class="copy" data-tpl="adSetup"></div>
+      <div class="copy" data-tpl="adWeekly"></div>
+      <h3>잘 안 될 때 어디부터</h3>
+      <div class="scroll"><table>
+        <tr><th>상황</th><th>먼저 볼 곳</th></tr>
+        <tr><td>노출이 거의 없다</td><td>검토 상태, 광고 켜짐, 비즈머니 잔액, 상품명·카테고리, 입찰가</td></tr>
+        <tr><td>노출은 많은데 클릭이 없다</td><td>대표사진, 상품명, 가격</td></tr>
+        <tr><td>클릭은 많은데 구매가 없다</td><td>상세페이지, 리뷰, 가격</td></tr>
+        <tr><td>팔리는데 광고비가 크다</td><td>입찰가 낮추기, 마진 다시 계산</td></tr>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ AI 작업실 -->
+<section data-view="ai" hidden>
+  <h2>⑥ AI 작업실</h2>
+  <div class="callout" id="aiState">클로드 연결을 확인하는 중입니다…</div>
+  <p class="small">② 상품 메모를 먼저 채우세요. 클로드는 메모에 있는 사실만 쓰고, 없는 숫자·인증번호·후기는 "확인 필요"로 남깁니다. 결과는 금지 표현 검사를 자동으로 거칩니다. 처음 누를 때 클로드 사용 허락 창이 뜹니다.</p>
+  <div class="two"><div id="jobsL"></div><div id="jobsR"></div></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const KEY = 'solvia777.v1';
+const BANNED = ['군용','재밍','무력화','타격','인증 불필요','모든 기종','완벽 호환','방수','최장','끊김 없','간섭 없','무제한','전장','최저가','최고'];
+const PROMO = ['할인','무료배송','특가','이벤트','사은품','쿠폰','최저가','1+1'];
+
+const MEMO = [
+  {id:'store', label:'스토어 이름(브랜드)', hint:'상표등록 했으면 옆 칸에 "예"', def:'쏠비아'},
+  {id:'tm', label:'상표등록', type:'select', opts:['','예','아니요']},
+  {id:'kind', label:'상품 종류', type:'select', opts:['','광섬유 키트','안테나','조종기','부품']},
+  {id:'name', label:'상품(가제)', hint:'예: 광섬유 FPV 키트 10km'},
+  {id:'model', label:'모델명'},
+  {id:'kw', label:'검색 핵심어 2~3개', hint:'쉼표로. 예: 광섬유 드론, FPV 광섬유'},
+  {id:'opt', label:'옵션', hint:'예: 5km, 10km, 15km'},
+  {id:'stock', label:'재고(옵션별)', hint:'예: 각 10개'},
+  {id:'price', label:'판매가(원)', hint:'옵션별이면 5km 000원 / 10km 000원'},
+  {id:'ship', label:'배송비(원)', hint:'무료면 0'},
+  {id:'kc', label:'KC 인증번호', hint:'전파를 내는 기기(조종기·영상 송신기)는 필수. 대상이 아니면 "대상 아님(이유)"'},
+  {id:'spec', label:'사양', type:'area', hint:'아쎄따 사양표를 그대로 붙여 넣어도 됩니다'},
+  {id:'parts', label:'구성품', hint:'예: 스풀 1, 송신 모듈 1, 수신 모듈 1, 케이블 1'},
+  {id:'fit', label:'맞는 기체·조종기 / 안 맞는 경우', type:'area'},
+  {id:'point', label:'특징·장점 (사실만)', type:'area'},
+  {id:'target', label:'타깃 손님', hint:'예: 교육·연구기관, 산업 점검, FPV 취미'},
+  {id:'as', label:'교환·반품·A/S 조건', hint:'아쎄따와 정한 내용만'},
+  {id:'folder', label:'사진 폴더 주소', hint:'폴더 열고 주소창 클릭 → Ctrl+C'},
+];
+const BLOCKS = [
+  ['첫 화면','상품명(모델명·커넥터), 핵심 숫자 3개(길이·무게·호환 등), 실물 사진'],
+  ['이런 문제 있으셨죠?','리뷰에서 많이 나온 불편 2~3개'],
+  ['그래서 이 상품','문제를 어떻게 푸는지 + 연결 원리 그림 1장'],
+  ['쓰는 곳','교육·연구·산업 점검·취미 등 민간 상황 2~3개'],
+  ['옵션 비교','길이별 무게·크기·가격 한 표'],
+  ['사양','아쎄따 자료 그대로, 단위 통일'],
+  ['구성품','펼쳐 찍은 사진 + 개수까지 목록'],
+  ['호환·연결','맞는 기체·조종기, 전원·신호 방식, 안 맞는 경우도'],
+  ['사용 순서·주의','연결 3~5단계, 전원 끄고 연결 같은 안전 주의'],
+  ['믿을 이유','공급처 실측값, KC 인증번호, A/S 책임. 후기는 실제 받은 것만'],
+  ['자주 묻는 질문','손님이 실제로 묻는 질문 3~5개 (글자로도)'],
+  ['교환·반품·A/S','아쎄따와 정한 조건만'],
+];
+const RULES = [
+  ['카테고리','네이버 쇼핑에서 비슷한 상품 상위 상품이 가장 많이 쓰는 곳. 대분류는 나중에 바꾸기 어렵다.'],
+  ['상품명','브랜드 → 제품 종류 → 모델명 → 핵심 사양(길이·커넥터·주파수) 순서, 50자 안. 같은 단어 반복·홍보말·남의 브랜드명 금지.'],
+  ['키워드','내 카테고리 비율 50% 넘는 말만. 경쟁 = 상품 수 ÷ 월 검색수, 낮을수록 좋다.'],
+  ['가격·옵션','숫자는 메모 그대로. 값 차이가 큰 구성은 옵션보다 상품을 따로.'],
+  ['대표사진','정사각형 1000×1000, 글자·뱃지 없이 흰 배경 실물.'],
+  ['배송','아쎄따 직송 출고지·택배비. 한 번 정해 두면 다음 상품은 불러오기.'],
+  ['고시','소형전자 10항목 빠짐없이. KC 인증번호는 메모에 있는 것만.'],
+  ['속성','상위 상품이 채운 속성을 참고해 내 상품에 맞는 값만 빠짐없이.'],
+  ['태그','10개까지. 태그사전에 있는 말만 검색에 쓰인다. 카테고리명·브랜드명·홍보말이 든 태그 금지. 입력 후 "검색에 적용되는 태그 확인".'],
+  ['금지 표현','군용, 재밍, 무력화, 타격, 인증 불필요, 모든 기종, 완벽 호환, 방수(시험 자료 없이), 최장, 끊김 없는, 간섭 없는, 무제한.'],
+];
+const CHECKS = {
+  staff:['어사이드 설정 → 모델에서 클로드 연결','어사이드에 크롬 즐겨찾기·로그인 가져오기','스마트스토어 판매자센터 로그인 (대표님 직접)','클로드 앱에 "쏠비아 777 드론 등록" 프로젝트 만들고 지침 붙여 넣기','어사이드에게 첫 일 시켜 보고 결과 확인','"방금 한 일 지침으로" 받아서 프로젝트 지침에 붙이기'],
+  detail:['12블록이 다 있다','"이런 문제 있으셨죠?"가 두 번째에 있다','리뷰에서 모은 불만에 답했다','첫 화면 한 줄·좋은 점·자주 묻는 질문을 글자로도 넣었다','"확인 필요"가 0개다','금지 표현이 0개다 (군용·재밍·완벽 호환 등)','사진은 실물이고 색·모양이 그대로다','KC 인증번호·A/S 책임이 맞게 들어갔다','휴대폰으로 봐도 글자가 잘 읽힌다'],
+  store:['가격 숫자','옵션과 재고','배송비','사진이 실물과 같은지','KC 인증번호와 고시 10항목','판매 상태 (연습이면 판매중지)'],
+  ads:['매일 설정을 바꾸지 않았다 (처음 며칠은 광고비가 너무 나가지 않는지만)','광고비가 전체 매출의 목표 범위 안인지 봤다','클릭 30~50번에 구매 0인 상품 원인을 점검했다 (바로 끄지 않기)','팔리지만 광고비가 큰 상품은 입찰가를 낮췄다'],
+};
+
+let S = {memo:{}, checks:{}, reviews:[{p:'',a:'',b:''},{p:'',a:'',b:''},{p:'',a:'',b:''}], ads:{}, ai:{}, aiIn:{}};
+try { const raw = localStorage.getItem(KEY); if (raw) S = {...S, ...JSON.parse(raw)}; } catch (e) { /* 저장소 없음: 이번 화면에서만 기억 */ }
+let saveTimer;
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('이 브라우저에서는 저장이 안 됩니다'); } }, 200); };
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m = id => (S.memo[id] ?? MEMO.find(f => f.id === id)?.def ?? '').trim();
+const v = id => m(id) || '확인 필요';
+const kw1 = () => (m('kw').split(',')[0] || m('name') || '[검색 핵심어]').trim();
+const toastEl = $('#toast');
+function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 1600); }
+
+const memoText = () => [
+  `브랜드(스토어 이름): ${v('store')} (상표등록: ${v('tm')})`,
+  `상품 종류: ${v('kind')} / 상품: ${v('name')} / 모델명: ${v('model')}`,
+  `검색 핵심어: ${v('kw')}`,
+  `옵션: ${v('opt')} / 재고: ${v('stock')}`,
+  `판매가: ${v('price')} / 배송비: ${v('ship')} / 배송: 공급처 직송, 판매자 배송`,
+  `KC 인증번호: ${v('kc')}`,
+  `구성품: ${v('parts')}`,
+  `사양:\n${v('spec')}`,
+  `맞는 기체·조종기 / 안 맞는 경우: ${v('fit')}`,
+  `특징·장점: ${v('point')}`,
+  `타깃 손님: ${v('target')}`,
+  `교환·반품·A/S: ${v('as')}`,
+  `사진 폴더: ${v('folder')}`,
+].join('\n');
+
+const reviewText = () => {
+  const rows = S.reviews.filter(r => r.p || r.a);
+  return rows.length ? rows.map((r, i) => `${i + 1}. 불만: ${r.p || '-'} → 답: ${r.a || '확인 필요'} (블록 ${r.b || '?'})`).join('\n') : '(리뷰 표 아직 없음 — 리뷰 분석부터)';
+};
+
+const TPL = {
+  firstJob: ['어사이드에게 · 첫 일', () => `네이버 쇼핑에서 "${kw1()}"를 검색해서 광고는 빼고 위에서 10개 상품의 이름, 가격, 카테고리 경로를 표로 정리해 줘.\n조사만 하고 아무것도 누르거나 저장하지 마.`],
+  remember: ['어사이드에게 · 기억시키기', () => `방금 한 일을 다음에도 똑같이 할 수 있게 지침으로 정리해 줘. 단계마다 어느 화면에서 무엇을 봤는지 적어 줘.`],
+  claudeGuide: ['클로드 프로젝트 지침', () => `# 쏠비아 777 드론 상품등록 지침
+
+## 너의 역할
+너는 스마트스토어 "${v('store')}"(드론 부품·광섬유 키트·안테나·조종기)의 상품등록 담당이다.
+너는 네이버 화면을 직접 보지 못한다. 조사와 입력은 어사이드(대표님 브라우저 속 AI)가 하고, 너는 어사이드가 가져온 표·캡처만 근거로 결론을 낸다.
+자료에 없는 숫자·인증번호·후기는 만들지 않는다. 모르면 "확인 필요"로 남기고 대표님께 묻는다.
+말투는 쉽고 짧게. 영어 약어 대신 쉬운 말.
+
+## 일하는 순서
+1. 대표님이 상품 메모를 주면 상품명부터 짓지 말고 [어사이드 조사 요청서]를 먼저 써라.
+2. 조사 결과가 오면 [결론 양식]으로 답하라. 상품명은 하나만 고르지 말고 후보를 줘라.
+3. 대표님이 고르면 [입력 순서]를 어사이드용으로 정리하라.
+4. 어사이드가 저장 직전 화면을 보내면 [교차 확인]으로 검사하라.
+
+## 어사이드 조사 요청서 (그대로 출력)
+어사이드야, 아래를 조사해서 표와 화면 캡처로 줘. 광고 상품은 빼.
+A. 네이버 쇼핑에서 핵심어 2~3개를 검색 → 상위 40개 상품의 상품명·카테고리 경로, 전체 상품 수, 가장 많이 쓰인 카테고리 1~2개
+B. 네이버 검색광고 키워드도구에 핵심어 입력 → 연관 키워드 30개의 월간 검색수(PC+모바일 합)
+C. B의 상위 8~10개 키워드를 네이버 쇼핑에서 하나씩 검색 → 상품 수, 1페이지 40개 중 A 카테고리 비율
+D. 네이버 쇼핑 검색창 자동완성·연관검색어
+E. 상위 10개 상품의 상품속성 값
+
+## 결론을 낼 때 지킬 법칙
+- 카테고리: A에서 상위 상품이 가장 많이 쓰는 곳. 대분류는 나중에 바꾸기 어려우니 처음에 정확히.
+- 키워드: 내 카테고리 비율 50% 이상인 말만. 경쟁 = 상품 수 ÷ 월 검색수(낮을수록 유리). 첫 상품은 대표 키워드 1개 + 세부 키워드 중심.
+- 상품명: 브랜드 → 제품 종류 → 모델명 → 핵심 사양(길이·커넥터·주파수 등) 순서, 50자 안. 같은 단어 두 번, 할인·무료배송·최고 같은 홍보말, 남의 브랜드명 금지. 특수문자는 ( ) - / , 정도만. 스토어 이름을 앞에 넣을지는 대표님께 묻는다.
+- 태그: 10개까지. 상품명·카테고리에 이미 있는 말은 빼고 용도·상황 위주. 입력 후 "검색에 적용되는 태그 확인"에서 빠지는 태그는 예비 태그로 바꾼다.
+- 대표사진: 정사각형 1000×1000, 글자·뱃지 없이 흰 배경 실물.
+- 상품정보제공고시: 소형전자 10항목(품명·모델명, KC 인증정보, 정격전압·소비전력, 출시년월, 제조자·수입자, 제조국, 크기·무게, 주요 사양, 품질보증기준, A/S 책임자와 전화번호). KC 인증번호는 대표님 메모에 있는 것만 쓰고, 없으면 저장하지 말고 묻는다.
+- 금지 표현: 군용, 전장, 재밍, 무력화, 타격, 인증 불필요, 모든 기종, 완벽 호환, 방수(시험 자료 없이), 최장, 끊김 없는, 간섭 없는, 무제한, 근거 없는 최고·최저가.
+- 숫자(판매가·재고·옵션·배송비)는 대표님 메모 그대로. 바꾸지 않는다.
+
+## 결론 양식
+1. 키워드 근거표: 키워드 / 월간 검색수 / 상품 수 / 경쟁 / 카테고리 비율
+2. 상품명 후보 3~5개: 글자 수, 각각 한 줄 이유
+3. 추천 카테고리 경로 + 상품속성 값
+4. 태그 10개 + 예비 5개 (쉼표로 한 줄)
+5. 대표님이 확인할 것: 자료로 판단 못 한 부분
+
+## 입력 순서 (어사이드에게 넘길 때)
+상품등록 → 카테고리 → 상품명 → 판매가·재고 → 옵션 → 대표·추가 이미지 → 상세설명 → 주요정보(브랜드·모델명·제조사·원산지) → 상품속성 → 상품정보제공고시 → 배송(공급처 직송 출고지·택배비) → 반품·교환 → 태그·검색설정 → 판매중지 상태로 멈추고 화면을 대표님께 보여 준다.
+모르는 칸은 비워 두고 대표님께 묻는다. 저장 버튼은 대표님이 확인한 뒤.
+
+## 교차 확인 (저장 직전 화면 검사)
+- 카테고리가 결론과 같은가
+- 상품명: 50자 안, 반복·홍보말·금지 표현 없음, 스토어 이름은 대표님이 고른 대로
+- 판매가·재고·옵션·배송비가 메모 숫자와 같은가
+- 대표사진 정사각형, 글자 없음
+- 상품속성 빠짐없고 상세페이지와 맞는가
+- 고시 10항목에 빈칸·지어낸 값 없음, KC 인증번호가 메모와 같음
+- 태그 10개 이내, 금지 단어 없음
+- 판매 상태가 대표님이 원한 대로(처음이면 판매중지)
+결과는 "통과" 또는 "고칠 점: 칸 이름 + 고칠 값" 두 가지로만.`],
+  memoText: ['메모 한 장', memoText],
+  reviews: ['어사이드에게 · 리뷰 분석', () => `네이버 쇼핑에서 "${kw1()}"와 비슷한 상품 3개를 골라 리뷰를 읽어 줘. 해외 직구 상품도 괜찮아.\n불편했던 점 5개, 바라던 점 5개를 많이 나온 순서로 표로 정리해 줘.\n리뷰 문장은 그대로 옮기지 말고 내용만, 가게 이름은 빼 줘. 아무것도 누르거나 저장하지 마.`],
+  plan: ['클로드에게 · 기획', () => `아래 메모와 리뷰 표로 드론 상세페이지를 12블록 순서로 짜 줘.\n순서: 1 첫 화면 → 2 이런 문제 있으셨죠? → 3 그래서 이 상품 → 4 쓰는 곳 → 5 옵션 비교 → 6 사양 → 7 구성품 → 8 호환·연결 → 9 사용 순서·주의 → 10 믿을 이유 → 11 자주 묻는 질문 → 12 교환·반품·A/S\n블록마다 넣을 내용 한 줄, 찍을 사진 하나를 적어 줘. 첫 화면은 3초 안에 살 이유가 보이게.\n군사 연상 문구(군용·전장·재밍·타격)와 근거 없는 단정(완벽 호환·끊김 없는·최장)은 쓰지 마. 메모에 없는 숫자·인증·후기는 "확인 필요"로 표시해 줘.\n\n[메모]\n${memoText()}\n\n[리뷰 표]\n${reviewText()}`],
+  copywrite: ['클로드에게 · 문구', () => `블록마다 큰 제목 하나는 짧게, 작은 글은 두 줄로 써 줘.\n상품 설명보다 손님이 얻는 것을 중심으로, 리뷰 불만에 답하듯이. 내가 준 사실만 쓰고 부풀리지 마.\n"프리미엄·혁신적인·완벽한" 같은 꾸밈말 대신 숫자와 사실로. 첫 화면 한 줄, 좋은 점, 자주 묻는 질문은 따로 글자로도 정리해 줘(네이버 검색용).`],
+  photo: ['어사이드에게 · 사진 정리', () => `${v('folder')} 폴더의 사진들을 상세페이지용으로 정리해 줘. 배경 정리하고 밝기만 맞추고, 상품 색이랑 모양은 절대 바꾸지 마. 새로 그리거나 없는 부품을 더하지 마.`],
+  register: ['어사이드에게 · 상품 올리기', () => `스마트스토어에 이 상품 올려 줘. 아래 메모와 사진 폴더를 참고해.\n카테고리, 상품명, 태그는 클로드 "쏠비아 777 드론 등록" 프로젝트에 물어봐서 결론을 받아 와. 올리는 순서와 방법도 그 지침대로 해.\n숫자는 메모 그대로, 모르는 건 지어내지 말고 나한테 물어봐. KC 인증번호가 "확인 필요"면 저장하지 마.\n판매중지 상태로 두고, 저장 버튼 누르기 전에 화면을 보여 줘.\n\n[메모]\n${memoText()}`],
+  crosscheck: ['어사이드에게 · 교차 확인', () => `저장 전에 입력한 화면을 캡처해서 클로드 "쏠비아 777 드론 등록" 프로젝트에 보내고, 교차 확인 결과대로 고쳐 줘. 고친 뒤 다시 화면을 보여 줘. 저장은 내가 누를게.`],
+  adSetup: ['어사이드에게 · 광고 세팅', () => {
+    const items = S.ads.ad_items?.trim() || '확인 필요';
+    const budget = S.ads.ad_budget ? `${Number(S.ads.ad_budget).toLocaleString('ko-KR')}원` : '확인 필요';
+    const bid = S.ads.ad_bid ? `${Number(S.ads.ad_bid).toLocaleString('ko-KR')}원` : '확인 필요';
+    return `네이버 광고(ads.naver.com)에서 쇼핑검색 광고를 새로 만들어 줘.\n- 광고할 상품: ${items}\n- 캠페인 하루 예산: ${budget}\n- 기본 입찰가: ${bid}\n\n순서: 광고 만들기 → "목적 선택하고 시작하기" → 온라인 판매 → 쇼핑검색. ("빠르게 광고 시작하기"의 ADVoost 쇼핑은 고르지 마.)\n캠페인 이름은 "쇼핑검색_시작_오늘날짜"처럼. 광고그룹은 쇼핑몰 상품형, 노출 위치는 검색 지면만 켜고 추천·콘텐츠 지면은 꺼. 위 상품을 광고그룹 하나에 넣어. "ADVoost 쇼핑 동시 등록" 체크가 보이면 해제해.\n\n꼭 지킬 것:\n- 캠페인·광고그룹·소재 단계마다 저장 전에 멈추고, 설정을 표로 정리해 화면을 보여 줘. 내가 "저장해"라고 하기 전엔 누르지 마.\n- 위 칸이 "확인 필요"면 시작하지 말고 물어봐. 예산·입찰가를 마음대로 바꾸지 마.\n- 다른 캠페인과 설정은 건드리지 마.\n- 로그인·본인 인증·비즈머니 충전·약관 동의·결제 화면이 나오면 멈추고 알려 줘.\n- 모르는 화면이 나오면 추측해서 누르지 말고 물어봐.\n\n끝나면 보고: 캠페인 이름 / 하루 예산 / 광고그룹 종류 / 기본 입찰가 / 노출 위치 / 넣은 상품 / ADVoost 동시 등록 해제 여부 / 광고 켜짐·검토 상태 / 비즈머니 잔액`;
+  }],
+  adWeekly: ['어사이드에게 · 매주 점검', () => `지난 7일(어제까지) 네이버 쇼핑검색 광고를 상품별로 표로 정리해 줘: 상품명 / 입찰가 / 노출 / 클릭 / 클릭률 / 평균 클릭 비용 / 광고비 / 구매완료 수 / 구매완료 매출.\n"총 전환" 말고 "구매완료" 기준으로 봐. 같은 기간 스마트스토어 전체 매출도 확인해서 광고비가 전체 매출의 몇 %인지 계산해 줘.\n노출은 많은데 클릭이 적은 상품, 클릭이 30~50번 넘었는데 구매가 없는 상품, 팔리긴 하는데 광고비가 많이 드는 상품, 잘 팔려서 따로 키울 만한 상품으로 나눠 줘.\n상품마다 할 일을 하나씩 제안해 줘(그대로 두기 / 입찰가 낮추기 / 끄기 검토 / 대표사진 손보기 / 상세페이지 손보기 / 따로 키우기)와 이유 한 줄.\n확인 못 한 숫자는 추측하지 말고 "확인 못 함". 보고만 하고, 내가 승인하기 전엔 입찰가·예산·켜기·끄기를 바꾸지 마.`],
+};
+
+function renderCopies(){
+  $$('[data-tpl]').forEach(box => {
+    const t = TPL[box.dataset.tpl]; if (!t) return;
+    if (!box.firstChild) {
+      box.innerHTML = `<div class="copy__head"><span></span><button type="button" class="btn btn--ghost">복사</button></div><pre tabindex="0"></pre>`;
+      $('span', box).textContent = box.dataset.label || t[0];
+      $('button', box).addEventListener('click', () => copyText($('pre', box)));
+    }
+    $('pre', box).textContent = t[1]();
+  });
+}
+async function copyText(pre){
+  try { await navigator.clipboard.writeText(pre.textContent); toast('복사했습니다'); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    toast('글자를 선택해 두었습니다. Ctrl+C로 복사하세요');
+  }
+}
+
+function renderMemoForm(){
+  $('#memoForm').innerHTML = MEMO.map(f => {
+    const id = 'm_' + f.id;
+    const hint = f.hint ? `<span class="small">${esc(f.hint)}</span>` : '';
+    const ctrl = f.type === 'select' ? `<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}">${o ? esc(o) : '고르기'}</option>`).join('')}</select>`
+      : f.type === 'area' ? `<textarea id="${id}"></textarea>` : `<input type="text" id="${id}">`;
+    return `<div class="field"><label for="${id}">${esc(f.label)}</label>${hint}${ctrl}</div>`;
+  }).join('');
+  MEMO.forEach(f => { const el = $('#m_' + f.id); el.value = S.memo[f.id] ?? f.def ?? ''; });
+  $('#memoForm').addEventListener('input', e => {
+    const id = e.target.id.replace(/^m_/, ''); S.memo[id] = e.target.value; save(); refresh();
+  });
+}
+
+function checkName(name){
+  const out = [];
+  if (!name) return out;
+  const len = [...name].length;
+  out.push(len > 50 ? ['warn', `상품(가제)이 ${len}자입니다. 상품명은 50자 안으로 줄여야 합니다.`] : ['good', `상품(가제) ${len}자 — 50자 안입니다.`]);
+  const words = name.split(/\s+/).filter(Boolean); const dup = [...new Set(words.filter((w, i) => words.indexOf(w) !== i))];
+  if (dup.length) out.push(['warn', `같은 말이 두 번 나옵니다: ${dup.join(', ')}`]);
+  const promo = PROMO.filter(p => name.includes(p)); if (promo.length) out.push(['warn', `상품명에 넣으면 안 되는 홍보 문구: ${promo.join(', ')}`]);
+  if (/[^\p{L}\p{N}\s()\-\/,.+&\[\]~]/u.test(name)) out.push(['warn', '상품명에 쓰지 않는 특수문자가 있습니다. ( ) - / , 정도만 쓰세요.']);
+  return out;
+}
+function renderMemoCheck(){
+  const items = [...checkName(m('name'))];
+  const all = MEMO.map(f => m(f.id)).join(' ') + ' ' + S.reviews.map(r => r.a).join(' ');
+  const hit = BANNED.filter(w => all.includes(w));
+  if (hit.length) items.push(['warn', `쓰면 안 되는 표현이 있습니다: ${hit.join(', ')} — 지우거나 근거 자료를 확인하세요.`]);
+  if (!m('kc')) items.push(['warn', 'KC 인증번호가 비었습니다. 전파를 내는 기기는 필수이고, 비어 있으면 등록 지시문이 저장을 멈춥니다.']);
+  const empty = ['kind','name','model','price','ship','stock'].filter(id => !m(id)).map(id => MEMO.find(f => f.id === id).label);
+  if (empty.length) items.push(['warn', `꼭 필요한 칸이 비었습니다: ${empty.join(', ')}`]);
+  if (!items.some(i => i[0] === 'warn')) items.push(['good', '검사 통과 — 숫자가 맞는지만 한 번 더 보세요.']);
+  $('#memoCheck').innerHTML = items.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
+}
+
+function renderChecks(){
+  $$('[data-checks]').forEach(ul => {
+    const key = ul.dataset.checks;
+    ul.innerHTML = CHECKS[key].map((t, i) => `<li><label><input type="checkbox" id="c_${key}_${i}"><span>${esc(t)}</span></label></li>`).join('');
+    CHECKS[key].forEach((_, i) => { $(`#c_${key}_${i}`).checked = !!S.checks[`${key}_${i}`]; });
+  });
+  document.addEventListener('change', e => {
+    const mt = e.target.id?.match(/^c_(\w+?)_(\d+)$/); if (!mt) return;
+    S.checks[`${mt[1]}_${mt[2]}`] = e.target.checked; save(); renderHome();
+  });
+}
+
+function renderReviews(){
+  const tb = $('#rvTable tbody');
+  tb.innerHTML = S.reviews.map((r, i) => `<tr>
+    <td><input type="text" id="rv_p_${i}" aria-label="손님 불만 ${i + 1}"></td>
+    <td><input type="text" id="rv_a_${i}" aria-label="답할 방법 ${i + 1}"></td>
+    <td style="width:80px"><input type="text" id="rv_b_${i}" aria-label="블록 번호 ${i + 1}" inputmode="numeric"></td>
+    <td style="width:56px"><button type="button" class="btn btn--ghost" data-del="${i}" aria-label="${i + 1}번 줄 지우기">×</button></td></tr>`).join('');
+  S.reviews.forEach((r, i) => { $(`#rv_p_${i}`).value = r.p; $(`#rv_a_${i}`).value = r.a; $(`#rv_b_${i}`).value = r.b; });
+}
+
+function renderHome(){
+  const d = new Date();
+  $('#today').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const steps = [['staff','① AI 직원','어사이드·클로드 연결'],['detail','③ 상세페이지','12블록 드론 상세'],['store','④ 스토어 등록','판매중지로 저장까지'],['ads','⑤ 광고','판매 시작 뒤']];
+  const memoDone = ['kind','name','model','price','ship','stock','kc'].filter(id => m(id)).length;
+  const cards = [['memo','② 상품 메모','숫자만 정확하게', memoDone, 7], ...steps.map(([id, t, s]) => [id, t, s, CHECKS[id].filter((_, i) => S.checks[`${id}_${i}`]).length, CHECKS[id].length])];
+  const next = cards.find(c => c[3] < c[4]);
+  $('#homeCards').innerHTML = cards.map(([id, t, s, done, all]) => `<a class="card${next && next[0] === id ? ' is-hot' : ''}" href="#${id}">
+    <b>${esc(t)}</b><span class="count">${done}/${all}</span><div class="small">${next && next[0] === id ? '다음 할 일 · ' : ''}${esc(s)}</div>
+    <div class="bar"><i style="width:${Math.round(done / all * 100)}%"></i></div></a>`).join('');
+}
+
+function route(){
+  const id = location.hash.slice(1) || 'home';
+  const view = $(`[data-view="${id}"]`) ? id : 'home';
+  $$('[data-view]').forEach(s => { s.hidden = s.dataset.view !== view; });
+  $$('.apps a').forEach(a => { if (a.getAttribute('href') === '#' + view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (view === 'home') renderHome();
+  scrollTo(0, 0);
+}
+
+function refresh(){ renderCopies(); renderMemoCheck(); }
+
+$('#blocks').innerHTML = BLOCKS.map(([b, t], i) => `<tr><td>${i + 1}</td><td><b>${esc(b)}</b></td><td>${esc(t)}</td></tr>`).join('');
+$('#rules').innerHTML = RULES.map(([k, t]) => `<tr><th>${esc(k)}</th><td>${esc(t)}</td></tr>`).join('');
+renderMemoForm(); renderChecks(); renderReviews();
+$$('[data-ads]').forEach(el => { el.value = S.ads[el.id] ?? ''; el.addEventListener('input', () => { S.ads[el.id] = el.value; save(); renderCopies(); }); });
+$('#rvTable').addEventListener('input', e => {
+  const mt = e.target.id.match(/^rv_([pab])_(\d+)$/); if (!mt) return;
+  S.reviews[+mt[2]] = {...S.reviews[+mt[2]], [mt[1]]: e.target.value}; save(); refresh();
+});
+$('#rvTable').addEventListener('click', e => {
+  const i = e.target.dataset?.del; if (i === undefined) return;
+  S.reviews = S.reviews.filter((_, k) => k !== +i); if (!S.reviews.length) S.reviews = [{p:'',a:'',b:''}];
+  save(); renderReviews(); refresh();
+});
+$('#rvAdd').addEventListener('click', () => { S.reviews = [...S.reviews, {p:'',a:'',b:''}]; save(); renderReviews(); $(`#rv_p_${S.reviews.length - 1}`).focus(); });
+$('#memoClear').addEventListener('click', () => {
+  if (!window.__clearArmed) { window.__clearArmed = true; toast('한 번 더 누르면 메모를 비웁니다'); setTimeout(() => { window.__clearArmed = false; }, 3000); return; }
+  window.__clearArmed = false; S.memo = {}; save(); renderMemoForm(); refresh(); toast('메모를 비웠습니다');
+});
+// ⑥ AI 작업실: 페이지 안에서 클로드(sample)에게 일을 맡긴다
+const AI_RULES = `규칙:
+- 쏠비아는 스마트스토어에서 드론 부품·광섬유 키트·안테나·조종기를 파는 작은 가게다. 공급처(아쎄따) 직송.
+- 메모에 없는 숫자·인증번호·후기·시험 결과는 절대 만들지 말고 "확인 필요"라고 쓴다.
+- 금지 표현: 군용, 전장, 재밍, 무력화, 타격, 인증 불필요, 모든 기종, 완벽 호환, 방수(시험 자료 없이), 최장, 끊김 없는, 간섭 없는, 무제한, 근거 없는 최고·최저가. 민간 용도(교육·연구·산업 점검·취미)로만 쓴다.
+- "프리미엄·혁신적인·완벽한" 같은 꾸밈말 대신 숫자와 사실. 쉬운 한국어, 영어 약어 금지. 마크다운 기호(#, **, 표 기호) 없이 줄글과 번호로만.`;
+const AI_JOBS = [
+  {id:'research', side:'L', title:'1. 손님 불만 조사 (웹 검색)', desc:'비슷한 상품의 리뷰·질문에서 손님이 불편했던 점과 바란 점을 찾아 ③ 상세페이지의 리뷰 표에 채웁니다. 어사이드 리뷰 분석 대신 쓸 수 있고, 둘 다 하면 더 정확합니다.', web:true},
+  {id:'copy', side:'L', title:'2. 상세페이지 12블록 문구', desc:'메모와 리뷰 표로 블록마다 큰 제목·설명 두 줄·찍을 사진을 씁니다. 검색용 글자(첫 화면 한 줄·좋은 점·자주 묻는 질문)도 따로 정리합니다.'},
+  {id:'names', side:'L', title:'3. 상품명 후보 · 카테고리 · 태그', desc:'어사이드 조사 결과(키워드도구 검색수, 상위 상품 카테고리)를 붙여 넣으면 법칙대로 결론을 냅니다. 비워 두면 메모만으로 추천하고 "검색량 근거 없음"으로 표시합니다.', input:'어사이드 조사 결과 (표를 그대로 붙여 넣기, 비워도 됨)'},
+  {id:'check', side:'R', title:'4. 저장 전 교차 확인', desc:'등록 화면 내용을 붙여 넣으면 메모와 하나하나 대조해 "통과" 또는 "고칠 점"만 알려 줍니다.', input:'등록 화면 내용 (어사이드에게 "입력한 칸을 표로 정리해 줘" 해서 받은 것)', need:true},
+  {id:'ads', side:'R', title:'5. 광고 주간 보고 분석', desc:'⑤ 광고의 매주 점검 결과를 붙여 넣으면 상품마다 할 일 하나와 이유를 제안합니다. 바꾸는 건 대표님이 결정합니다.', input:'지난 7일 광고 보고 표', need:true},
+  {id:'b2b', side:'R', title:'6. 기관·도매 납품용 소개서', desc:'교육·연구기관이나 도매 거래처에 보낼 한 장짜리 소개 글입니다. 낱개 손님용 상세페이지와 달리 사양·납품 조건·문의 방법 중심으로 씁니다.', input:'납품 조건 (최소 수량, 묶음 단가, 납기, 세금계산서 등 — 비워도 됨)'},
+];
+const aiPrompt = {
+  research: () => `드론 관련 상품 "${m('name') || kw1()}" (종류: ${m('kind') || '드론 부품'}, 검색어: ${m('kw') || kw1()})와 비슷한 상품을 파는 국내외 쇼핑몰 리뷰·질문 게시글을 웹에서 찾아, 손님이 불편했던 점과 바란 점을 많이 나온 순서로 6~8개 정리해 줘.
+리뷰 문장을 그대로 옮기지 말고 내용만 짧게. 가게·브랜드 이름은 빼.
+각 불만마다 상세페이지에서 어떻게 답할지(지킬 수 있는 사실로만, 모르면 "확인 필요")와 넣을 블록 번호를 정해.
+블록 번호: 1 첫 화면, 2 이런 문제 있으셨죠, 3 그래서 이 상품, 4 쓰는 곳, 5 옵션 비교, 6 사양, 7 구성품, 8 호환·연결, 9 사용 순서·주의, 10 믿을 이유, 11 자주 묻는 질문, 12 교환·반품·A/S.
+${AI_RULES}
+JSON 하나로만 답해: {"rows":[{"p":"불만·바람","a":"답할 방법","b":"블록 번호"}],"sources":[{"title":"제목","url":"https://..."}]}`,
+  copy: () => `아래 메모와 리뷰 표로 드론 상세페이지(가로 860px 이미지, 휴대폰으로 봄) 12블록 문구를 써 줘.
+순서: 1 첫 화면 → 2 이런 문제 있으셨죠? → 3 그래서 이 상품 → 4 쓰는 곳 → 5 옵션 비교 → 6 사양 → 7 구성품 → 8 호환·연결 → 9 사용 순서·주의 → 10 믿을 이유 → 11 자주 묻는 질문 → 12 교환·반품·A/S
+블록마다: [블록 번호와 이름] / 큰 제목(15자 안팎) / 설명 두 줄 / 찍을 사진 한 줄(실물 사진만, 새로 그리지 않음).
+첫 화면은 3초 안에 살 이유가 보이게 핵심 숫자 3개. 2번은 리뷰 표의 위쪽 불만 2~3개로. 손님이 얻는 것 중심으로, 리뷰 불만에 답하듯이.
+맨 끝에 "검색용 글자" 제목으로 첫 화면 한 줄, 좋은 점 3개, 자주 묻는 질문 3~5개(질문과 답)를 따로 적어.
+마지막 줄에 "확인 필요" 목록을 모아 줘.
+${AI_RULES}
+
+[메모]
+${memoText()}
+
+[리뷰 표]
+${reviewText()}`,
+  names: input => `스마트스토어 드론 상품 등록용 결론을 내 줘.
+법칙: 카테고리는 상위 상품이 가장 많이 쓰는 곳. 키워드는 내 카테고리 비율 50% 이상인 말만, 경쟁 = 상품 수 ÷ 월 검색수(낮을수록 유리). 상품명은 브랜드 → 제품 종류 → 모델명 → 핵심 사양(길이·커넥터·주파수) 순서, 공백 포함 50자 안, 같은 단어 두 번 금지, 할인·무료배송·최고 같은 홍보말과 남의 브랜드명 금지, 특수문자는 ( ) - / , 만. 태그는 10개, 상품명·카테고리에 이미 있는 말·브랜드명·홍보말 빼고 용도·상황 위주, 예비 5개.
+조사 결과가 없으면 메모만으로 추천하고 basis에 "검색량 근거 없음 — 어사이드 조사 후 다시"라고 적어.
+${AI_RULES}
+JSON 하나로만 답해: {"basis":"근거 요약 한두 줄","category":"추천 카테고리 경로","names":[{"name":"상품명","why":"이유 한 줄"}],"tags":["태그"],"spare":["예비 태그"],"ask":["대표님이 확인할 것"]}
+
+[메모]
+${memoText()}
+
+[어사이드 조사 결과]
+${input || '(없음)'}`,
+  check: input => `스마트스토어 저장 직전 화면을 메모와 대조해 검사해 줘.
+볼 것: 상품명 50자 안·반복·홍보말·금지 표현 / 판매가·재고·옵션·배송비가 메모 숫자와 같은지 / 대표사진 정사각형·글자 없음(정보가 있으면) / 상품속성 빈칸 / 상품정보제공고시 소형전자 10항목(품명·모델명, KC 인증정보, 정격전압·소비전력, 출시년월, 제조자·수입자, 제조국, 크기·무게, 주요 사양, 품질보증기준, A/S 책임자와 전화번호)에 빈칸·지어낸 값 / KC 인증번호가 메모와 같은지 / 태그 10개 이내·금지 단어 / 판매 상태(처음이면 판매중지).
+결과는 첫 줄에 "통과" 또는 "고칠 점 N개", 그 아래 고칠 점마다 "칸 이름 → 지금 값 → 고칠 값" 한 줄씩. 화면 정보로 판단 못 한 칸은 "확인 못 함"으로 따로.
+${AI_RULES}
+
+[메모]
+${memoText()}
+
+[등록 화면 내용]
+${input}`,
+  ads: input => `네이버 쇼핑검색 광고 지난 7일 보고를 분석해 줘. "구매완료" 기준.
+상품을 네 무리로 나눠: 노출은 많은데 클릭이 적음 / 클릭 30~50번 넘었는데 구매 0 / 팔리지만 광고비가 큼 / 잘 팔려서 따로 키울 만함.
+상품마다 할 일 하나(그대로 두기·입찰가 낮추기·끄기 검토·대표사진 손보기·상세페이지 손보기·따로 키우기)와 이유 한 줄. 광고비가 전체 매출의 10~15%를 넘는지도 계산해.
+처음 2주 안이면 "아직 판단 이르다"고 말해. 없는 숫자는 "확인 못 함". 결정은 대표님이 한다.
+${AI_RULES}
+
+[광고 보고]
+${input}`,
+  b2b: input => `교육·연구기관이나 도매 거래처 담당자에게 보낼 드론 상품 한 장 소개서를 써 줘.
+구성: 제목 한 줄 / 이런 곳에 맞습니다(민간 용도 2~3개) / 핵심 사양 표 대신 "항목: 값" 줄 / 구성품 / 납품 조건 / 인증·A/S / 문의 방법은 "문의: (대표님이 채우기)"로 비워 둬.
+낱개 손님용 감성 문구 말고, 담당자가 구매 서류에 옮겨 적기 쉬운 사실 위주로. 가격은 메모와 납품 조건에 있는 것만.
+${AI_RULES}
+
+[메모]
+${memoText()}
+
+[납품 조건]
+${input || '확인 필요'}`,
+};
+
+let sampleFn = null;
+const aiBusy = {};
+function aiErr(e){
+  if (e?.code === 'not_granted') return '클로드 사용이 허락되지 않았습니다. 다시 누르고 허락 창에서 허락해 주세요.';
+  if (e?.code === 'rate_limited') return '클로드 하루 사용량이 찼거나 너무 자주 불렀습니다. 잠시 뒤 다시 눌러 주세요.';
+  if (e?.name === 'AbortError') return '멈췄습니다.';
+  return '클로드가 답하지 못했습니다: ' + (e?.message || '알 수 없는 문제');
+}
+function bannedIn(text){ return BANNED.filter(w => text.includes(w)); }
+function showChecks(job, text, extra = []){
+  const box = $(`#ai_chk_${job}`);
+  const hit = bannedIn(text);
+  const need = (text.match(/확인 필요/g) || []).length;
+  const items = [...extra];
+  items.push(hit.length ? ['warn', `금지 표현이 들어 있습니다: ${hit.join(', ')} — 쓰기 전에 지우세요.`] : ['good', '금지 표현 검사 통과']);
+  if (need) items.push(['warn', `"확인 필요" ${need}곳 — 아쎄따 자료로 채워야 합니다.`]);
+  box.innerHTML = items.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
+}
+function showSources(job, list){
+  const box = $(`#ai_src_${job}`);
+  const ok = (list || []).filter(s => /^https:\/\//.test(s?.url || ''));
+  box.innerHTML = ok.length ? '<b class="small">찾아본 곳</b><ul class="small">' + ok.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a></li>`).join('') + '</ul>' : '';
+}
+function namesText(r){
+  return [`근거: ${r.basis || '-'}`, `카테고리: ${r.category || '확인 필요'}`, '', '상품명 후보:',
+    ...(r.names || []).map((n, i) => `${i + 1}. ${n.name} (${[...String(n.name || '')].length}자) — ${n.why || ''}`), '',
+    `태그: ${(r.tags || []).join(', ')}`, `예비 태그: ${(r.spare || []).join(', ')}`, '',
+    ...((r.ask || []).length ? ['대표님 확인:', ...r.ask.map(a => '- ' + a)] : [])].join('\n');
+}
+async function runJob(job){
+  const def = AI_JOBS.find(j => j.id === job);
+  const input = (S.aiIn[job] || '').trim();
+  if (def.need && !input) { toast('붙여 넣을 내용을 먼저 넣어 주세요'); return; }
+  if (!sampleFn) { toast('클로드가 연결되지 않았습니다'); return; }
+  const out = $(`#ai_out_${job}`), btn = $(`#ai_run_${job}`), stop = $(`#ai_stop_${job}`);
+  const ctl = new AbortController(); aiBusy[job] = ctl;
+  btn.disabled = true; stop.hidden = false; out.textContent = '클로드가 일하는 중…';
+  $(`#ai_chk_${job}`).innerHTML = ''; showSources(job, []);
+  const prompt = aiPrompt[job](input);
+  try {
+    if (job === 'research' || job === 'names') {
+      const opts = {signal: ctl.signal, modelTier: 'complex', cache: false};
+      if (job === 'research') opts.webSearch = webOk;
+      const r = await sampleFn.json(prompt, opts);
+      if (job === 'research') {
+        const rows = (r?.rows || []).filter(x => x?.p).map(x => ({p: String(x.p), a: String(x.a || ''), b: String(x.b || '')}));
+        if (!rows.length) throw new Error('찾은 내용이 없습니다');
+        S.reviews = [...S.reviews.filter(x => x.p || x.a), ...rows];
+        save(); renderReviews(); refresh();
+        S.ai[job] = rows.map((x, i) => `${i + 1}. ${x.p} → ${x.a} (블록 ${x.b})`).join('\n');
+        out.textContent = S.ai[job] + '\n\n③ 상세페이지의 리뷰 표에 채웠습니다. 지킬 수 없는 답은 고치거나 지우세요.';
+        showSources(job, r.sources);
+        showChecks(job, S.ai[job], webOk ? [] : [['warn', '이 화면에서는 웹 검색을 못 해서 클로드가 알고 있는 내용으로 답했습니다. 어사이드 리뷰 분석으로 꼭 확인하세요.']]);
+      } else {
+        S.ai[job] = namesText(r || {});
+        out.textContent = S.ai[job];
+        const extra = (r?.names || []).flatMap(n => checkName(String(n.name || '')).filter(c => c[0] === 'warn').map(c => ['warn', `"${n.name}": ${c[1]}`]));
+        showChecks(job, S.ai[job], extra);
+      }
+    } else {
+      const r = await sampleFn(prompt, {signal: ctl.signal, modelTier: 'complex', cache: false, onText: ({text}) => { out.textContent = text; }});
+      S.ai[job] = r.text + (r.truncated ? '\n\n(답이 길어서 중간에 끊겼습니다. 한 번 더 누르세요.)' : '');
+      out.textContent = S.ai[job];
+      showChecks(job, S.ai[job]);
+    }
+    save();
+  } catch (e) {
+    out.textContent = (e?.text ? e.text + '\n\n' : '') + aiErr(e);
+  } finally {
+    btn.disabled = false; stop.hidden = true; delete aiBusy[job];
+  }
+}
+function renderJobs(){
+  AI_JOBS.forEach(j => {
+    const el = document.createElement('div'); el.className = 'job';
+    el.innerHTML = `<h3></h3><p class="small"></p>${j.input ? `<div class="field"><label for="ai_in_${j.id}"></label><textarea id="ai_in_${j.id}"></textarea></div>` : ''}
+      <div class="row"><button type="button" class="btn" id="ai_run_${j.id}">클로드에게 맡기기</button><button type="button" class="btn btn--ghost" id="ai_stop_${j.id}" hidden>멈추기</button><button type="button" class="btn btn--ghost" id="ai_copy_${j.id}">결과 복사</button></div>
+      <pre id="ai_out_${j.id}" tabindex="0"></pre><div id="ai_chk_${j.id}"></div><div class="src" id="ai_src_${j.id}"></div>`;
+    $('h3', el).textContent = j.title; $('p', el).textContent = j.desc;
+    if (j.input) { $('label', el).textContent = j.input; const ta = $('textarea', el); ta.value = S.aiIn[j.id] || ''; ta.addEventListener('input', () => { S.aiIn[j.id] = ta.value; save(); }); }
+    $(j.side === 'L' ? '#jobsL' : '#jobsR').append(el);
+    $(`#ai_out_${j.id}`, el).textContent = S.ai[j.id] || '';
+    $(`#ai_run_${j.id}`, el).addEventListener('click', () => runJob(j.id));
+    $(`#ai_stop_${j.id}`, el).addEventListener('click', () => aiBusy[j.id]?.abort());
+    $(`#ai_copy_${j.id}`, el).addEventListener('click', () => copyText($(`#ai_out_${j.id}`)));
+  });
+}
+let webOk = false;
+renderJobs();
+(async () => {
+  const st = $('#aiState');
+  if (typeof window.claude?.use !== 'function') { st.textContent = '이 화면은 클로드 앱(아티팩트) 안에서 열어야 AI 작업실이 켜집니다. 다른 단계의 [복사] 문장은 그대로 쓸 수 있습니다.'; $$('[id^="ai_run_"]').forEach(b => { b.disabled = true; }); return; }
+  try { sampleFn = await window.claude.use('sample'); } catch (e) { sampleFn = null; }
+  if (!sampleFn) { st.textContent = '클로드 연결이 꺼져 있습니다. 다른 단계의 [복사] 문장으로 클로드 앱에서 같은 일을 할 수 있습니다.'; $$('[id^="ai_run_"]').forEach(b => { b.disabled = true; }); return; }
+  try { webOk = !!(await sampleFn.limits())?.webSearch; } catch (e) { webOk = false; }
+  st.textContent = '클로드 연결됨' + (webOk ? ' · 웹 검색 가능' : ' · 이 화면에서는 웹 검색이 꺼져 있어 1번 조사는 클로드가 아는 내용으로 답합니다');
+})();
+
+addEventListener('hashchange', route);
+refresh(); route();
+}
+</script>
+</body>
+</html>
