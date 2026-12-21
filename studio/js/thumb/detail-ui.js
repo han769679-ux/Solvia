@@ -4,7 +4,7 @@
 
 import {
   BASE_COLORS, TEMPLATES, pointsFor, needsFor, MAX_PHOTOS, MAX_SPECS, MAX_NOTICE, MAX_CUSTOM_POINTS, MAX_POINT_LENGTH,
-  buildDetailHtml, templateErrors, templateWarnings, isPhoto,
+  buildDetailHtml, templateErrors, templateWarnings, templateBlanks, isPhoto,
 } from './template.js';
 import { captureDocument } from '../capture.js';
 import { buildCaptureDoc } from '../frame.js';
@@ -77,6 +77,7 @@ export function createTemplatePanel() {
     preview.srcdoc = buildDetailHtml(input());
     const needMap = needsFor(getLine());
     const needs = input().points.filter((p) => needMap[p]).map((p) => `"${p}"는 ${needMap[p]} 쓰세요.`);
+    needs.push(...templateBlanks(input()));
     const risky = templateWarnings(input()).map((w) => `"${w.word}" — ${w.reason}`);
     if (getLine() === 'drone') {
       [['returnTo', '반품 보내실 곳'], ['asInfo', 'A/S 안내']].forEach(([key, label]) => {

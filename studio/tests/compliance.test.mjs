@@ -72,3 +72,9 @@ test('drone line uses 소형전자 notice fields and catches drone claims', asyn
   const words = findRiskyPhrases('군용급 모든 기종 호환, 끊김 없는 영상').map((f) => f.word);
   assert.deepEqual(words, ['군용', '모든 기종', '끊김 없']);
 });
+
+test('findBlanks finds unfilled placeholders once each', async () => {
+  const { findBlanks } = await import('../js/compliance.js');
+  assert.deepEqual(findBlanks('후기 [ ] 와 [후기 입력], (미입력), 확인 필요, [ ]'), ['[ ]', '[후기 입력]', '(미입력)', '확인 필요']);
+  assert.deepEqual(findBlanks('깨끗한 문장'), []);
+});

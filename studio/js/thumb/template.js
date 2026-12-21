@@ -1,7 +1,7 @@
 // 상세페이지 템플릿(순수 함수): 입력값 → 상세페이지 HTML(폭 430px, 캡처하면 860px 이미지).
 // 대표님이 넣은 글자는 모두 이스케이프하고, 사진은 이 기기에서 만든 data:image URL만 받는다.
 
-import { findRiskyPhrases } from '../compliance.js';
+import { findRiskyPhrases, findBlanks } from '../compliance.js';
 
 export const BASE_COLORS = Object.freeze(['#e2b33b', '#e07b2e', '#c8453a', '#3f7a4a', '#5b3f8c', '#3a6fbf', '#7a5232', '#222222']);
 export const TEMPLATES = Object.freeze([
@@ -50,6 +50,11 @@ export const MAX_POINT_LENGTH = 6;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const isPhoto = (url) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(url ?? ''));
+/** 바탕색 위에 올릴 글자색(밝은 바탕은 검정, 어두운 바탕은 흰색) */
+const textOn = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#1f1f1f' : '#fff';
+};
 const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c ?? '')) ? c : BASE_COLORS[1]);
 
 /** 쉼표로 나눈 옵션: "3kg, 5kg,,10과" → ['3kg','5kg','10과'] */
@@ -61,6 +66,14 @@ export function parseOptions(text) {
 export function templateWarnings(input) {
   const text = [input.name, input.origin, input.notice, input.kc, input.specs, ...(input.customPoints ?? [])].join(' ');
   return findRiskyPhrases(text);
+}
+
+/** 올리기 전에 채울 빈칸: 글자 속 자리표시와 읽지 못한 사진 자리(막지는 않고 알려만 준다) */
+export function templateBlanks(input) {
+  const text = [input.name, input.origin, input.notice, input.kc, input.specs, input.cs, input.returnTo, input.asInfo, ...(input.customPoints ?? [])].join(' ');
+  const blanks = findBlanks(text).map((b) => `"${b}" 자리가 남아 있습니다. 실제 내용으로 바꿔 주세요.`);
+  const badPhotos = (input.photos ?? []).filter((p) => !isPhoto(p)).length;
+  return badPhotos ? [...blanks, `사진 ${badPhotos}장은 읽을 수 없어 빠집니다. 다시 넣어 주세요.`] : blanks;
 }
 
 /** 만들기 전에 꼭 고칠 것: 오류 문구 목록 */
@@ -98,10 +111,15 @@ h1{font-size:${big ? 44 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
 .photos{padding:${frame ? '24px' : '0'};${frame ? `background:${color}1f` : ''}}
 .photos img{display:block;width:100%;${frame ? 'border:8px solid #fff;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.18);margin-bottom:20px' : 'margin-bottom:4px'}}
 .sec{padding:36px 24px 8px}
+.sec:nth-of-type(even){background:#f5f5f5;padding-bottom:24px}
+.sec.acc{background:${color};color:${textOn(color)};padding-bottom:36px}
+.sec.acc h2{background:none;color:inherit;padding:0}
+.sec.acc .opts li{background:#fff;color:#1f1f1f;border-color:#fff}
 .sec h2{font-size:${big ? 26 : 21}px;font-weight:900;text-align:center;margin-bottom:16px;${band ? `background:${color};color:#fff;padding:10px;border-radius:6px` : `color:${color}`}}
 .opts{list-style:none;display:grid;gap:8px}
 .opts li{border:1px solid #ddd;border-radius:10px;padding:12px 16px;font-size:17px;font-weight:700;text-align:center}
 .notice{margin:24px;padding:16px;background:#f6f3ec;border-left:5px solid ${color};font-size:16px;font-weight:600}
+.notice.acc{margin:0;padding:32px 24px;background:${color};color:${textOn(color)};border-left:0;text-align:center}
 .info{font-size:14px;color:#444}
 .info p{margin-bottom:8px}
 .specs{width:100%;border-collapse:collapse;font-size:15px}
@@ -162,6 +180,8 @@ export function buildDetailHtml(input) {
   const options = parseOptions(input.options);
   const direct = points.includes('산지직송');
   const drone = input.line === 'drone';
+  // 진한 포인트색 칸은 앞쪽(옵션)·뒤쪽(안내 메시지)에 하나씩. 띠 템플릿은 머리가 이미 진한 칸이라 옵션은 뺀다.
+  const accentOptions = template !== 'band' && rest.length > 0;
   const img = (src, alt) => `<img src="${src}" alt="${esc(alt)}">`;
 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>${styles(color, template)}</style></head><body>
@@ -172,9 +192,9 @@ export function buildDetailHtml(input) {
 </header>
 ${input.reviewEvent ? `<div class="event"><strong>포토 리뷰 이벤트</strong>받아 보신 그대로, 좋은 점도 아쉬운 점도 사진과 함께 남겨 주시면 감사 쿠폰을 드립니다.</div>` : ''}
 <section class="photos">${main ? img(main, `${input.name} 대표 사진`) : ''}</section>
-${options.length ? `<section class="sec"><h2>${drone ? '구성 안내' : '옵션 안내'}</h2><ul class="opts">${options.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>` : ''}
+${options.length ? `<section class="sec${accentOptions ? ' acc' : ''}"><h2>${drone ? '구성 안내' : '옵션 안내'}</h2><ul class="opts">${options.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>` : ''}
 ${rest.length ? `<section class="sec"><h2>상품 사진</h2></section><section class="photos">${rest.map((p, i) => img(p, `${input.name} 사진 ${i + 2}`)).join('')}</section>` : ''}
-${input.notice ? `<p class="notice">${esc(input.notice)}</p>` : ''}
+${input.notice ? `<p class="notice acc">${esc(input.notice)}</p>` : ''}
 ${drone ? droneInfo(input) : fruitInfo(input, direct)}
 </body></html>`;
 }
