@@ -103,7 +103,7 @@ html,body{width:430px;background:#fff;color:#1f1f1f;font-family:Pretendard,'Noto
 .c{color:${color}}
 .head{padding:${big ? '56px 24px 32px' : '40px 24px 28px'};text-align:center;${band ? `background:${color};color:#fff` : ''}}
 .origin{font-size:15px;font-weight:700;letter-spacing:.08em;${band ? 'color:#fff;opacity:.9' : `color:${color}`}}
-h1{font-size:${big ? 44 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
+h1{font-size:${big ? 41 : 30}px;line-height:1.25;font-weight:900;margin-top:8px}
 .points{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
 .points span{font-size:14px;font-weight:700;padding:6px 14px;border-radius:999px;${band ? `background:#fff;color:${color}` : `background:${color};color:#fff`}}
 .event{margin:20px 24px 0;padding:16px;border:2px dashed ${color};border-radius:12px;text-align:center;font-size:15px}
