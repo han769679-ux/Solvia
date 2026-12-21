@@ -76,3 +76,19 @@ test('return / A/S lines appear only when filled, escaped', async () => {
   assert.doesNotMatch(html, /반품 배송비/);
   assert.doesNotMatch(build({ name: 'x', photos: [photo] }), /반품 보내실 곳/);
 });
+
+test('templateBlanks flags placeholders and unreadable photos but not clean input', async () => {
+  const { templateBlanks } = await import('../js/thumb/template.js');
+  assert.deepEqual(templateBlanks({ name: '사과', photos: [PHOTO], notice: '박스 포함' }), []);
+  const out = templateBlanks({ name: '사과 [후기 입력]', photos: [PHOTO, 'bad'], cs: '(미입력)' });
+  assert.equal(out.length, 3);
+  assert.ok(out.some((t) => t.includes('[후기 입력]')) && out.some((t) => t.includes('사진 1장')));
+});
+
+test('accent sections: notice always, options only with extra photos and not on band', () => {
+  const base = { name: '배', options: '3kg', notice: '안내', photos: [PHOTO, PHOTO] };
+  assert.ok(buildDetailHtml({ ...base, template: 'frame' }).includes('class="sec acc"'));
+  assert.ok(!buildDetailHtml({ ...base, template: 'band' }).includes('class="sec acc"'));
+  assert.ok(!buildDetailHtml({ ...base, template: 'frame', photos: [PHOTO] }).includes('class="sec acc"'));
+  assert.ok(buildDetailHtml({ ...base, template: 'band' }).includes('class="notice acc"'));
+});
