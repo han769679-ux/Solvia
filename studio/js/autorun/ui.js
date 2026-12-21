@@ -2,7 +2,7 @@
 // 대표님 화면에서 칸을 하나씩 채운다. 실제 칸에 값을 넣고 버튼을 누르는 방식이라 채워지는 모습이 그대로 보인다.
 // 키워드 표가 비면 키워드 단계는 건너뛴다. 정밀은 Claude 비용이 들고 주장 판단이 필요해 제품 정보까지만 채운다.
 
-import { parseOptionLines, autorunErrors, priceSummary, MAX_AUTORUN_PHOTOS } from './plan.js';
+import { parseOptionLines, autorunErrors, priceSummary, detectOrigin, MAX_AUTORUN_PHOTOS } from './plan.js';
 import { $, setStatus, confirmDialog } from '../ui.js';
 import { getLine } from '../line.js';
 
@@ -132,6 +132,7 @@ export function createAutorun({ go }) {
     const prices = priceSummary(input.options);
     if (prices) await fill(form.elements.namedItem('price'), prices);
     if (input.origin) await fill(form.elements.namedItem('attachments'), `${getLine() === 'fruit' ? '산지' : '브랜드·제조사'}: ${input.origin}`);
+    else if (getLine() === 'fruit') say('③ 산지를 상품명에서 찾지 못해 비워 둡니다(원산지는 짐작해서 넣지 않습니다)');
     await setFiles($('#photos'), input.photos.slice(0, 5));
     await sleep(800);
     await show(form.elements.namedItem('claim1'));
@@ -186,7 +187,7 @@ export function createAutorun({ go }) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const input = {
-        name: fields.name.value.trim(), origin: fields.origin.value.trim(), options: parseOptionLines(fields.options.value),
+        name: fields.name.value.trim(), origin: fields.origin.value.trim() || (fruit ? detectOrigin(fields.name.value) : ''), options: parseOptionLines(fields.options.value),
         keywords: fields.keywords.value, channel: fields.channel.value, fee: fields.fee.value.trim(),
         photos: [...photos.files], pause: fields.pause.checked,
       };
