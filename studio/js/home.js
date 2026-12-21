@@ -5,6 +5,8 @@ import { planDispatch } from './orders/core.js';
 import { $ } from './ui.js';
 
 const RECENT_COUNT = 4;
+// 색만으로 뜻을 전하지 않도록 경고·오류는 글로도 표시한다.
+const LEVEL_LABEL = { warn: '[경고] ', error: '[오류] ' };
 
 /**
  * 오늘 할 일 숫자와 최근 기록. 화면과 분리해 테스트한다.
@@ -54,14 +56,16 @@ export function createHomePanel({ go }) {
       ['송장 입력 대기', s.toTrack, '송장번호가 아직 없는 주문'],
     ];
     $('#home-tasks').replaceChildren(...tasks.map(([label, n, hint], i) => el('li', {},
-      el('button', { type: 'button', className: `home-task${i === 1 && n ? ' is-hot' : ''}`, title: hint },
-        el('span', { className: 'home-task__label', textContent: label }),
+      el('button', { type: 'button', className: `home-task${i === 1 && n ? ' is-hot' : ''}` },
+        el('span', { className: 'home-task__text' },
+          el('span', { className: 'home-task__label', textContent: label }),
+          el('span', { className: 'home-task__hint', textContent: hint })),
         el('strong', { className: 'home-task__count', textContent: `${n}건` }),
       ))));
     $('#home-tasks').querySelectorAll('button').forEach((b) => { b.dataset.go = 'orders'; });
     $('#home-recent').replaceChildren(...(s.recent.length
       ? s.recent.map((r) => el('li', { className: `home-recent--${r.level ?? 'info'}` },
-        el('span', { textContent: r.text }),
+        el('span', { textContent: `${LEVEL_LABEL[r.level] ?? ''}${r.text}` }),
         el('time', { className: 'home-muted', textContent: formatTime(r.at) })))
       : [el('li', { className: 'home-muted', textContent: '아직 기록이 없습니다. 발주 도우미에서 주문을 불러오면 여기에 쌓입니다.' })]));
   }
