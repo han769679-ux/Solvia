@@ -83,12 +83,6 @@ export function findRiskyPhrases(text, extraBanned = []) {
   });
 }
 
-/** 아직 채우지 않은 자리표시: "[후기 입력]", "[ ]", "(미입력)", "확인 필요" → 찾은 말 목록(중복 없이) */
-export function findBlanks(text) {
-  const found = String(text ?? '').match(/\[[^\]]{0,20}\]|\(미입력\)|확인 필요/g) ?? [];
-  return [...new Set(found)];
-}
-
 /** 이미지 저장 전에 모두 체크해야 하는 검수 항목 */
 export const REVIEW_CHECKS = Object.freeze([
   { id: 'red', label: '근거표에서 🔴 빨강으로 나온 표현이 시안에 없다' },
