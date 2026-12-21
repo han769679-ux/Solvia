@@ -1,4 +1,4 @@
-// 자동 진행 E2E: 홈의 [자동 진행]으로 키워드 → 마진 → 썸네일 → 고속 상세 → 정밀 제품 정보까지 채워지는지 본다.
+// 자동 진행 E2E: 홈의 [자동 진행]으로 키워드 → 마진 → 썸네일 → 상세페이지 제품 정보까지 채워지는지 본다.
 // 실행: node tests/e2e/autorun.e2e.cjs  (studio 폴더에서)
 const { chromium } = require('playwright');
 const http = require('http');
@@ -27,7 +27,9 @@ function serve() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serve();
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktop = process.env.VIEWPORT === 'desktop';
+  const tag = desktop ? 'desktop' : 'mobile';
+  const page = await browser.newPage(desktop ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/`);
@@ -46,34 +48,42 @@ function serve() {
   await sheet.getByLabel('수수료율(%)').fill('10.6');
   await sheet.locator('input[type=file]').setInputFiles([path.join(ROOT, 'icon-512.png'), path.join(ROOT, 'icon-192.png')]);
   await sheet.getByLabel(/단계마다 멈추고/).uncheck();
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-form.png`) });
   await sheet.locator('button[type=submit]').click();
 
   await page.waitForSelector('.autorun-bar:not([hidden])');
-  await page.screenshot({ path: path.join(OUT, 'autorun-running.png') });
-  await page.waitForFunction(() => /자동 진행 (끝|이 멈췄|을 멈췄)/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-running.png`) });
+  await page.waitForFunction(() => /자동 진행( 끝|이 멈췄|을 멈췄)/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
   assert.match(await page.textContent('#status'), /자동 진행 끝/);
 
-  // 정밀 ① 제품 정보에 채워졌는지
+  // ③ 상세페이지 ① 제품 정보에 채워졌는지
   assert.equal(await page.inputValue('#product-form [name=name]'), '연습 사과 선물세트');
   assert.equal(await page.inputValue('#product-form [name=volume]'), '12과, 15과, 20과');
   assert.equal(await page.inputValue('#product-form [name=price]'), '12과 42,900원 / 15과 38,900원 / 20과 32,900원');
+  assert.equal(await page.inputValue('#product-form [name=attachments]'), '산지: 강원');
   await page.waitForSelector('#photo-thumbs img');
-  await page.screenshot({ path: path.join(OUT, 'autorun-done.png'), fullPage: true });
+  await page.screenshot({ path: path.join(OUT, `${tag}-autorun-done.png`), fullPage: true });
 
   // 마진: 옵션 3줄, 순수익 계산됨
   await page.click('.apps [data-app=margin]');
   assert.equal(await page.locator('#margin-root tbody tr').count(), 3);
   assert.equal(await page.inputValue('#margin-root tbody tr >> nth=1 >> input >> nth=1'), '24000');
   assert.match(await page.textContent('#margin-summary'), /실제 순수익/);
+  // 기간별 진짜 순수익: 판매금액에서 빼는 돈을 모두 뺀다
+  await page.click('#settle-box summary');
+  await page.fill('#settle-box [aria-label="판매금액"]', '1,000,000');
+  await page.fill('#settle-box [aria-label="광고비"]', '-100000');
+  assert.match(await page.textContent('#settle-result'), /진짜 순수익 900,000원 · 순수익률 90\.0%/);
+  await page.fill('#settle-box textarea', '주문번호\t구분\t판매액\t판매수수료\n1\t판매\t50,000\t-5,300\n2\t반품\t-10,000\t1,060');
+  await page.click('#settle-box >> text=정산표 읽기');
+  assert.equal(await page.inputValue('#settle-box [aria-label="판매금액"]'), '50000');
+  assert.match(await page.textContent('#settle-paste-note'), /판매 1건·반품 1건/);
+  await page.screenshot({ path: path.join(OUT, `${tag}-settle.png`), fullPage: true });
 
   // 키워드: 후보가 나옴
   await page.click('.apps [data-app=keyword]');
   assert.ok(await page.locator('.keyword-title__text').count() >= 1);
-
-  // 고속: 사진 2장, 이미지 조각
-  await page.click('.apps [data-app=detail]');
-  assert.equal(await page.locator('#tmpl-root .tmpl-photos li').count(), 2);
-  assert.ok(await page.locator('#tmpl-root .slices a').count() >= 1);
 
   // 멈추기: 다시 시작해 바로 멈추면 멈춤 안내
   await page.click('.apps [data-app=home]');
@@ -89,5 +99,5 @@ function serve() {
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();
-  console.log('E2E OK (autorun) — 키워드·마진·썸네일·고속 상세·정밀 제품 정보, 멈추기');
+  console.log(`E2E OK (autorun ${tag})`, ' — 키워드·마진·썸네일·상세페이지 제품 정보, 멈추기');
 })().catch((e) => { console.error(e); process.exit(1); });
