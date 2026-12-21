@@ -124,7 +124,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .md pre { white-space: pre-wrap; background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius-sm); }
 
 details { margin: var(--space-3) 0; }
-summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
+summary { cursor: pointer; font-weight: 600; padding: var(--space-3) 0; }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--navy); }
 .revise__form { padding: var(--space-3); background: var(--bg); border-radius: var(--radius-sm); }
 .fix { display: grid; gap: var(--space-2); grid-template-columns: 1fr; }
 @media (min-width: 560px) { .fix { grid-template-columns: 1fr 1.2fr 1.2fr; } }
@@ -158,7 +159,7 @@ summary { cursor: pointer; font-weight: 600; padding: var(--space-2) 0; }
 .risky li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: #fbeae6; border-left: 4px solid var(--danger); }
 .risky li.risky__ok { background: #e7f1e8; border-left-color: var(--ok); }
 .checks { display: flex; flex-direction: column; gap: var(--space-1); }
-.check { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; font-size: 15px; }
+.check { display: flex; min-height: 44px; gap: var(--space-3); align-items: flex-start; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; font-size: 15px; }
 .check:hover { background: var(--bg); }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--accent); }
 .check:has(input:checked) { border-color: var(--ok); background: #f1f7f2; }
@@ -477,7 +478,7 @@ h2, h3, legend { text-wrap: balance; }
 .margin-sheets .chip { min-height: 44px; padding: 0 var(--space-4); }
 .margin-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .margin-table td.strong, .margin-table tfoot td { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-.margin-table input { min-width: 96px; text-align: right; }
+.margin-table input { min-width: 96px; min-height: 44px; text-align: right; }
 .margin-table td:first-child input { min-width: 140px; text-align: left; }
 .margin-table .margin-loss { color: var(--danger); }
 .margin-box { padding: var(--space-2) var(--space-4); border-radius: var(--radius); background: var(--gold-soft); border: 1px solid #e3cd94; }
