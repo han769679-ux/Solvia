@@ -348,7 +348,10 @@ body[data-app="home"] .steps, body[data-app="home"] [data-panel] { display: none
   font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease;
 }
 .home-task:hover, .home-app:hover { border-color: var(--gold); background: var(--gold-soft); }
+.home-task__text { display: grid; gap: 2px; min-width: 0; }
 .home-task__label { font-size: 15px; }
+.home-task__hint { font-size: 13px; color: var(--muted); }
+.home-task.is-hot .home-task__hint { color: #e6dcc0; }
 .home-task__count { font-size: 22px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
 .home-task.is-hot { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: inset 0 -3px 0 var(--gold); }
 .home-task.is-hot .home-task__count { color: var(--gold-bright); }
