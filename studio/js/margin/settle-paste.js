@@ -1,11 +1,14 @@
-// 쿠팡 정산 엑셀(매출 내역)을 복사해 붙여 넣으면 기간 합계(판매금액·수수료·반품 환불)를 낸다.
+// 쿠팡·토스쇼핑 정산 엑셀(매출 내역)을 복사해 붙여 넣으면 기간 합계(판매금액·수수료·반품 환불)를 낸다.
 // shortcut: 제목 칸 이름은 낱말로 찾는다(판매액·할인·수수료·구분). 실제 쿠팡 정산 엑셀 샘플을 받으면 이름을 맞춰 고친다.
 
 import { parseTable } from '../orders/core.js';
 import { toNumber } from './calc.js';
 
-const SALES = /판매(액|금액|가)|매출(액|금액)|결제(액|금액)/;
+// 판매금액 칸은 앞쪽 이름부터 찾는다(토스는 상품금액·결제금액이 같이 있을 수 있음).
+const SALES = [/판매(액|금액|가)|매출(액|금액)/, /(상품|주문)\s?금액/, /결제(액|금액)/];
 const DISCOUNT = /할인|쿠폰/;
+// 판매처가 부담한 할인은 내 판매금액에서 빼지 않는다.
+const PLATFORM_PAID = /수수료|토스|쿠팡|플랫폼|본사/;
 const FEE = /수수료/;
 const TYPE = /구분|유형|상태/;
 const RETURN = /반품|취소|환불/;
@@ -14,14 +17,15 @@ const TOTAL_ROW = /^\s*(합계|총계|소계)/;
 function findHeader(rows) {
   for (let i = 0; i < Math.min(rows.length, 10); i += 1) {
     const cells = rows[i].map((c) => c.trim());
-    const sales = cells.findIndex((c) => SALES.test(c) && !FEE.test(c) && !DISCOUNT.test(c) && !/배송/.test(c));
+    const ok = (c) => !FEE.test(c) && !DISCOUNT.test(c) && !/배송|정산/.test(c);
+    const sales = SALES.map((re) => cells.findIndex((c) => re.test(c) && ok(c))).find((j) => j >= 0) ?? -1;
     if (sales === -1) continue;
     const pick = (re, not = /$^/) => cells.map((c, j) => (re.test(c) && !not.test(c) ? j : -1)).filter((j) => j >= 0);
     return {
       index: i, cells, sales,
-      discount: pick(DISCOUNT, FEE),
+      discount: pick(DISCOUNT, PLATFORM_PAID),
       fee: pick(FEE),
-      type: cells.findIndex((c) => TYPE.test(c)),
+      type: cells.findIndex((c) => TYPE.test(c) && !/배송/.test(c)),
     };
   }
   return null;

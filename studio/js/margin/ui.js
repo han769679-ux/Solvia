@@ -210,7 +210,7 @@ export function createMarginPanel() {
       state.settleLog = [...(state.settleLog ?? []).filter((x) => !(x.line === rec.line && x.from === rec.from && x.to === rec.to)), rec];
       save(); renderLog(); setStatus('이 기간 순수익을 기록했습니다.', 'ok');
     };
-    const paste = el('textarea', { rows: 4, ariaLabel: '쿠팡 정산 엑셀 붙여넣기', placeholder: '쿠팡 윙 정산 엑셀에서 제목 줄부터 끝까지 복사해 여기에 붙여 넣으세요' });
+    const paste = el('textarea', { rows: 4, ariaLabel: '정산 엑셀 붙여넣기', placeholder: '쿠팡 윙·토스쇼핑 판매자센터 정산 엑셀에서 제목 줄부터 끝까지 복사해 여기에 붙여 넣으세요' });
     const pasteNote = el('p', { className: 'small', id: 'settle-paste-note' });
     const readPaste = () => {
       const r = parseSettlement(paste.value);
@@ -224,7 +224,7 @@ export function createMarginPanel() {
       el('summary', { textContent: '기간별 진짜 순수익 — 정산서 숫자로 계산' }),
       el('p', { className: 'small muted', textContent: '쿠팡·토스 정산 내역과 발주 결제 내역의 기간 합계를 넣으세요. 광고비·부분 환불까지 빼서 실제로 남은 돈을 봅니다. 마이너스로 적어도 빼는 돈으로 계산합니다. 이 기기에만 저장됩니다.' }),
       el('div', { className: 'grid2' }, dateInput('from', '시작'), dateInput('to', '끝')),
-      el('label', { className: 'field' }, '쿠팡 정산 엑셀 붙여넣기 (판매금액·수수료·반품 환불이 채워집니다)', paste),
+      el('label', { className: 'field' }, '쿠팡·토스쇼핑 정산 엑셀 붙여넣기 (판매금액·수수료·반품 환불이 채워집니다)', paste),
       el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn btn--ghost', textContent: '정산표 읽기', onclick: readPaste })),
       pasteNote,
       el('div', { className: 'grid2' },

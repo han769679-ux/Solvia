@@ -85,3 +85,17 @@ test('parseSettlement sums sales minus discount, fees, and returns from a pasted
   assert.deepEqual(r.found, ['판매액', '셀러할인쿠폰', '판매수수료', '판매수수료 VAT', '매출구분']);
   assert.equal(parseSettlement('아무 글').ok, false);
 });
+
+test('parseSettlement reads a Toss-style table: product amount first, platform discount kept', async () => {
+  const { parseSettlement } = await import('../js/margin/settle-paste.js');
+  const text = [
+    '주문번호\t주문상태\t상품금액\t결제금액\t판매자 할인\t토스 부담 할인\t판매수수료\t정산예정금액',
+    'A1\t구매확정\t30,000\t27,000\t1,000\t2,000\t2,700\t24,300',
+    'A2\t반품완료\t10,000\t10,000\t0\t0\t-1,000\t-9,000',
+  ].join('\n');
+  const r = parseSettlement(text);
+  assert.deepEqual(r.found, ['상품금액', '판매자 할인', '판매수수료', '주문상태']);
+  assert.equal(r.sales, 29000);
+  assert.equal(r.refund, 10000);
+  assert.equal(r.fee, 1700);
+});
