@@ -14,6 +14,7 @@ try { state = { ...state, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } 
 const photos = [];
 let busy = null;
 let current = null;
+let desktop = null;
 
 const type = () => TYPES.find(t => t.id === state.type) || TYPES[0];
 const fields = (t = type()) => ({ ...Object.fromEntries(t.fields.filter(f => f.init).map(f => [f.k, f.init])), ...(state.fields[t.id] || {}) });
@@ -170,22 +171,54 @@ async function autoWrite() {
   }
 }
 
-/* 저장: 브라우저 저장 창이 .hwpx를 받지 않아 압축 파일에 담는다 */
+/* 저장: 설치한 앱은 한글 파일을 바로 쓰고 연다. 웹 화면은 저장 창이 .hwpx를 받지 않아 압축 파일에 담는다 */
+const FOLDER = '~/Downloads';
+
+async function saveToDisk(title) {
+  const { fs, shell, permissions } = desktop;
+  if ((await permissions.state('full-access')) === 'denied') await permissions.manage();
+  if (!(await fs.exists(FOLDER))) await fs.mkdir(FOLDER, { recursive: true });
+  let name = `${title}.hwpx`;
+  for (let n = 2; await fs.exists(`${FOLDER}/${name}`); n += 1) name = `${title} (${n}).hwpx`;
+  await fs.writeFile(`${FOLDER}/${name}`, new Uint8Array(current));
+  try {
+    await shell.openPath(`${FOLDER}/${name}`);
+    say('saved', `다운로드 폴더에 저장하고 열었습니다.\n${name}`, 'good');
+  } catch (e) {
+    console.error(e);
+    say('saved', `다운로드 폴더에 저장했습니다. 자동으로 열리지 않으니 폴더에서 열어 주세요.\n${name}`, 'good');
+  }
+}
+
+async function saveZip(title, note) {
+  const downloads = await window.claude?.use?.('downloads');
+  if (!downloads) throw new Error('이 화면에서는 파일을 저장할 수 없습니다. Claude에 로그인한 화면에서 열어 주세요.');
+  const zip = new Kordoc.JSZip();
+  zip.file(`${title}.hwpx`, current);
+  await downloads.save({ filename: `${title}.zip`, data: await zip.generateAsync({ type: 'blob' }) });
+  say('saved', `${title}.zip으로 저장했습니다. 열면 한글 파일이 들어 있습니다.\n${note}`, 'good');
+}
+
 async function save() {
+  $('save').disabled = true;
   try {
     clearTimeout(timer);
     await draw();
     if (!current) throw new Error('문서를 만들지 못했습니다. 글을 확인해 주세요.');
-    const downloads = await window.claude?.use?.('downloads');
-    if (!downloads) throw new Error('이 화면에서는 파일을 저장할 수 없습니다. Claude에 로그인한 화면에서 열어 주세요.');
-    const title = (body().match(/^# (.+)/m)?.[1] || type().name).replace(/[\\/:*?"<>|○]/g, '').trim() || type().name;
-    const zip = new Kordoc.JSZip();
-    zip.file(`${title}.hwpx`, current);
-    await downloads.save({ filename: `${title}.zip`, data: await zip.generateAsync({ type: 'blob' }) });
-    say('saved', `저장했습니다. ${title}.zip을 열면 한글 파일(${title}.hwpx)이 들어 있습니다.`, 'good');
+    const title = (body().match(/^# (.+)/m)?.[1] || '').replace(/[\\/:*?"<>|○]/g, '').trim().slice(0, 80).replace(/[. ]+$/, '') || type().name;
+    if (!desktop?.fs) { await saveZip(title, 'zip 없이 바로 저장하려면 바탕화면 앱으로 설치해 쓰세요.'); return; }
+    try {
+      await saveToDisk(title);
+    } catch (e) {
+      console.error(e);
+      if (!/^(EPERM|ENOSYS)/.test(e?.message || '')) throw new Error('다운로드 폴더에 저장하지 못했습니다. 디스크 공간을 확인한 뒤 다시 눌러 주세요.');
+      await saveZip(title, '컴퓨터 파일 권한을 허용하면 한글 파일로 바로 저장됩니다.');
+    }
   } catch (e) {
     console.error(e);
     say('saved', /[가-힣]/.test(e?.message || '') ? e.message : '저장하지 않았습니다. 저장 창에서 허용을 눌러 주세요.', 'bad');
+  } finally {
+    $('save').disabled = false;
   }
 }
 
@@ -264,7 +297,8 @@ function drawIcon() {
   return c.toDataURL('image/png');
 }
 async function setUpApp() {
-  const desktop = await window.claude?.use?.('desktop');
+  desktop = await window.claude?.use?.('desktop');
+  if (desktop?.fs) $('save').textContent = '한글로 저장하고 열기';
   if (desktop?.app) { await desktop.app.dock.setIcon(drawIcon()); return; }
   if (!desktop?.install) return;
   const btn = $('app');

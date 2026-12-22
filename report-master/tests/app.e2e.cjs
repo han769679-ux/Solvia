@@ -128,6 +128,35 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
   await page.click('#tabs button:first-child');
   assert.match(await page.inputValue('#md'), /정기점검 추진/);
 
+  // 설치한 앱: 한글 파일을 바로 쓰고, 같은 이름은 덮어쓰지 않는다
+  const app = await browser.newPage();
+  app.on('pageerror', e => errors.push(e.message));
+  await app.addInitScript(() => {
+    window.disk = { '~/Downloads': 1 };
+    window.opened = [];
+    window.refuse = false;
+    const guard = () => { if (window.refuse) throw new Error('EPERM: no'); };
+    const desktop = {
+      app: { dock: { setIcon: async () => ({ written: true }) } },
+      permissions: { state: async () => (window.refuse ? 'denied' : 'granted'), manage: async () => { window.managed = true; } },
+      fs: { exists: async p => { guard(); return p in window.disk; }, mkdir: async () => {}, writeFile: async (p, d) => { window.disk[p] = [...d.slice(0, 2)]; } },
+      shell: { openPath: async p => { window.opened.push(p); } },
+    };
+    const downloads = { save: async ({ filename }) => { window.zip = filename; } };
+    window.claude = { use: async n => ({ desktop, downloads })[n] ?? null };
+  });
+  await app.goto(url);
+  await app.waitForSelector('#desk img');
+  assert.equal(await app.textContent('#save'), '한글로 저장하고 열기');
+  for (let n = 1; n <= 2; n += 1) { await app.click('#save'); await app.waitForFunction(k => window.opened.length === k, n); }
+  assert.deepEqual(await app.evaluate(() => window.opened), ['~/Downloads/용역 결과보고서.hwpx', '~/Downloads/용역 결과보고서 (2).hwpx']);
+  assert.deepEqual(await app.evaluate(() => window.disk['~/Downloads/용역 결과보고서.hwpx']), [0x50, 0x4b]);
+  assert.equal(await app.evaluate(() => window.zip), undefined);
+  await app.evaluate(() => { window.refuse = true; });
+  await app.click('#save');
+  await app.waitForFunction(() => window.zip);
+  assert.equal(await app.evaluate(() => window.managed), true);
+
   await page.setViewportSize({ width: 360, height: 780 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   await page.waitForTimeout(500);
