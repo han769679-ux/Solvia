@@ -1,4 +1,5 @@
 // 원고 다루기: 표기 다듬기, 고치기 칸 글 ↔ 원고, 자료에 없는 숫자 찾기, 점검 모으기
+import { koreanAmountLine } from '../studio/js/docs/money.js';
 import rules from './vendor/hangeul-gosu-rules.json';
 
 const CELL_PAD = 600; // 칸 안쪽 여백(1/7200인치)
@@ -107,11 +108,30 @@ export function fitPhotos(xml) {
 export const forKordoc = md => md.replace(/^> (?=○○)/gm, '> ○');
 
 export const WORKLOG = '야생동물 기피제 드론살포 작업일지';
+const SUMMARY = '야생동물 기피제 드론살포 결과';
+const FORMS = ['준 공 계', '준 공 검 사 원'];
+const PAGE_TITLES = [...FORMS, SUMMARY, WORKLOG];
+
+/** 용역명을 넣었을 때만 준공계·준공검사원 두 쪽. 값은 기본 정보 칸에서만 가져온다(AI가 쓰지 않음) */
+function completionForms(f) {
+  const v = k => (f[k] || '').trim() || '○○';
+  if (!(f.project || '').trim()) return [];
+  const won = Number(String(f.amount || '').replace(/[^\d]/g, ''));
+  const items = [`1\\. 용 역 명 : ${v('project')}`, `2\\. 계 약 금 액 : ${won ? koreanAmountLine(won) : '일금 ○○원정'}`,
+    `3\\. 계약년월일 : ${v('signed')}`, `4\\. 착 공 일 : ${v('started')}`, `5\\. 준공예정일 : ${v('due')}`, `6\\. 준 공 일 : ${v('done')}`];
+  const sign = `| 감독공무원 경유 |  | 위 계약자 |  |\n| --- | --- | --- | --- |\n| 소속 |  | 주소 | ${v('address')} |\n| 직급 |  | 상호 | ${v('company')} |\n| 성명 | (인) | 대표자 | ${v('boss')} (인) |`;
+  const to = `${v('office')} 귀하`;
+  const bodies = [
+    ['상기 준공을 완료하였기에 신고서를 제출합니다.'],
+    [`7\\. 첨 부 서 류 : ${SUMMARY}보고서`, '위 용역의 도급시행에 있어서 용역전반에 걸쳐 설계서, 과업내용서, 품질관리기준 및 기타 약정대로 어김없이 완수하였음을 확인하오며 만약 용역의 수행·감독 및 검사에 관하여 하자가 발견될 시는 하자 담보기간 전후를 막론하고 실액 변상 또는 재수행할 것을 서약하고 이에 준공검사원을 제출합니다.'],
+  ];
+  return FORMS.map((title, i) => [title, ...items, ...bodies[i], v('done'), sign, to]);
+}
 const FARM_COLS = ['날짜', '농장명', '농장주', '주소', '비행시간', '드론조종자', '사용기체', '살포량'];
 const rowCells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 
 /** 작업 목록 표 → 농장마다 한 쪽(정보 표와 사진 4장). 날짜가 여러 날이면 앞에 결과 요약을 붙인다 */
-export function worklogPages(md, photos) {
+export function worklogPages(md, photos, info = {}) {
   const lines = md.split('\n');
   const title = lines.find(l => l.startsWith('# '))?.slice(2).trim() || WORKLOG;
   const lead = lines.find(l => l.startsWith('>'))?.replace(/^>\s*/, '') || '';
@@ -119,24 +139,32 @@ export function worklogPages(md, photos) {
   const [head = [], ...rows] = table;
   const farms = rows.map(r => Object.fromEntries(FARM_COLS.map(k => [k, r[head.indexOf(k)] || '○○'])));
   const days = [...new Set(farms.map(f => f.날짜))];
-  const cover = [`# ${title}`, lead];
-  if (days.length > 1) {
-    cover.push('## 개요', `- 작업 일수: ${days.length}일`, `- 작업 농가: ${farms.length}곳`, '## 일자별 작업 내역',
+  const forms = completionForms(info);
+  const summary = [];
+  if (days.length > 1 || forms.length) {
+    summary.push('## 개요', `- 작업 일수: ${days.length}일`, `- 작업 농가: ${farms.length}곳`, '## 일자별 작업 내역',
       ['| 일자 | 농가 수 | 대상 |', '| --- | --- | --- |', ...days.map(d => { const on = farms.filter(f => f.날짜 === d); return `| ${d} | ${on.length} | ${on.map(f => f.농장명).join(', ')} |`; })].join('\n'));
   }
+  const front = forms.length
+    ? [`# ${forms[0][0]}`, ...forms[0].slice(1), ...forms[1], SUMMARY, lead, ...summary]
+    : [`# ${title}`, lead, ...summary];
   const pic = n => (photos[n] ? `![사진](${photos[n].url})` : '(사진)');
   const pages = farms.map((f, i) => [WORKLOG,
     `| 날짜 | ${f.날짜} | 비행시간 | ${f.비행시간} |\n| --- | --- | --- | --- |\n| 농장명 | ${f.농장명} | 사용기체 | ${f.사용기체} |\n| 농장주 | ${f.농장주} | 드론조종자 | ${f.드론조종자} |\n| 주소 | ${f.주소} | 살포량 | ${f.살포량} |`,
     `| ${pic(i * 4)} | ${pic(i * 4 + 1)} |\n| --- | --- |\n| 농가 사진 | 비행 로그 (살포지역) |\n| ${pic(i * 4 + 2)} | ${pic(i * 4 + 3)} |\n| 방역 참고 사진 | 방역 참고 사진 |`].join('\n\n'));
-  return [cover.filter(Boolean).join('\n\n'), ...pages].join('\n\n');
+  return [...front.filter(Boolean), ...pages].join('\n\n');
 }
 
-/** Kordoc 원고에는 쪽 나누기가 없다. 농장 쪽 제목 줄에 표지 제목의 모양을 입히고 새 쪽을 켠다 */
+/** Kordoc 원고에는 쪽 나누기가 없다. 각 쪽 제목 줄에 문서 제목의 모양을 입히고 새 쪽을 켠다 */
 export const breakPages = xml => {
   let cover;
   return xml.split(/(?=<hp:p )/).map(p => {
-    if (!p.includes(`<hp:t>${WORKLOG}</hp:t>`)) return p;
-    if (!cover) { cover = [p.match(/paraPrIDRef="\d+"/)?.[0], p.match(/charPrIDRef="\d+"/)?.[0]]; return p; }
+    const text = p.match(/<hp:t>([^<]*)<\/hp:t>/)?.[1];
+    if (!cover) {
+      if (text) cover = [p.match(/paraPrIDRef="\d+"/)?.[0], p.match(/charPrIDRef="\d+"/)?.[0]];
+      return p;
+    }
+    if (!PAGE_TITLES.includes(text) || p.includes('<hp:tbl')) return p;
     return p.replace('<hp:p ', '<hp:p pageBreak="1" ').replace(/paraPrIDRef="\d+"/, cover[0]).replace(/charPrIDRef="\d+"/, cover[1]);
   }).join('');
 };

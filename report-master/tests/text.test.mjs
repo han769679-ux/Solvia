@@ -55,3 +55,12 @@ test('작업일지: 농장마다 한 쪽, 날짜가 여러 날이면 요약을 �
   assert.match(out, /\| 3\. 6\. \| 1 \| 을 \|/);
   assert.match(out, /!\[사진\]\(data:x\) \| \(사진\)/);
 });
+test('준공 서류: 용역명이 있을 때만 두 쪽이 앞에 붙고, 빈 값은 ○○', () => {
+  const md = '# 가\n\n| 날짜 | 농장명 |\n| --- | --- |\n| 3. 5. | 갑 |';
+  assert.doesNotMatch(m.worklogPages(md, []), /준 공 계/);
+  const out = m.worklogPages(md, [], { project: '시험 용역', amount: '17,840,000' });
+  assert.match(out, /^# 준 공 계/);
+  assert.match(out, /준 공 검 사 원/);
+  assert.match(out, /일금 일천칠백팔십사만 원정 \(₩17,840,000\)/);
+  assert.match(out, /6\\\. 준 공 일 : ○○/);
+});

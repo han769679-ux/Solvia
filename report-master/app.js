@@ -42,7 +42,7 @@ async function makePaper(t) {
 async function makeHwpx() {
   const t = type();
   const pics = t.photos ? photos : [];
-  const md = t.worklog ? worklogPages(body(t), pics) : forKordoc(body(t)) + photoSheet(pics, /^## /m.test(body(t)));
+  const md = t.worklog ? worklogPages(body(t), pics, fields(t)) : forKordoc(body(t)) + photoSheet(pics, /^## /m.test(body(t)));
   const hwpx = await Kordoc.markdownToHwpx(md, { gongmun: t.options(fields(t)) });
   if (!pics.length && !t.worklog) return hwpx;
   const zip = await Kordoc.JSZip.loadAsync(hwpx);

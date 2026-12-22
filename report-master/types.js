@@ -366,8 +366,10 @@ ${NOUN}`,
 - ${B}`,
   },
   {
-    id: 'asf', sub: 'wildlife', name: 'ASF 작업일지', choice: 'ASF(아프리카돼지열병)', hint: '멧돼지 기피제 드론살포 작업일지. 농장마다 한 쪽, 사진 4장씩', photos: true, worklog: true,
-    fields: [{ k: 'date', label: '작업일', ph: '2026. 3. 5.(목)' }, { k: 'pilot', label: '드론조종자', ph: '홍길동' }, { k: 'craft', label: '사용기체', ph: 'EFT 416' }, { k: 'company', label: '업체명', ph: '비워 두면 표지에 안 넣음' }],
+    id: 'asf', sub: 'wildlife', name: 'ASF 작업일지', choice: 'ASF(아프리카돼지열병)', hint: '멧돼지 기피제 드론살포 작업일지(농장마다 한 쪽, 사진 4장)와 준공 서류', photos: true, worklog: true,
+    fields: [{ k: 'date', label: '작업일', ph: '2026. 3. 5.(목)' }, { k: 'pilot', label: '드론조종자', ph: '홍길동' }, { k: 'craft', label: '사용기체', ph: 'EFT 416' }, { k: 'company', label: '업체명(상호)', ph: '비워 두면 표지에 안 넣음' },
+      { k: 'project', label: '용역명(넣으면 준공계·준공검사원이 붙음)', ph: '비워 두면 작업일지만 만듦' }, { k: 'amount', label: '계약금액(원)', ph: '17,840,000' }, { k: 'signed', label: '계약년월일', ph: '2026. 3. 2.' }, { k: 'started', label: '착공일', ph: '2026. 3. 2.' }, { k: 'due', label: '준공예정일', ph: '2026. 4. 30.' }, { k: 'done', label: '준공일', ph: '2026. 4. 20.' },
+      { k: 'office', label: '받는 곳', ph: '○○군(분임)재무관' }, { k: 'address', label: '업체 주소', ph: '' }, { k: 'boss', label: '대표자', ph: '' }],
     options: report('보고서'),
     guide: `멧돼지 기피제 드론살포 작업 목록을 만든다. 출력은 아래 세 가지뿐이고 ## 과 ### 장은 쓰지 않는다.
 - "# 야생동물 기피제 드론살포 작업일지"
