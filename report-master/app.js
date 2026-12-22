@@ -1,7 +1,8 @@
 import { TYPES } from './types.js';
-import { blanks, checkAll, fitPhotos, forKordoc, fromEdit, photoSheet, tidy, toEdit } from './text.js';
+import { blanks, checkAll, fitPhotos, forKordoc, fromEdit, photoSheet, strayNumbers, tidy, toEdit } from './text.js';
 import { layout, toPptx, toPreview } from './slides.js';
-import { fixPrompt, writePrompt } from './prompt.js';
+import { fillTemplate, readChanges, readTemplate } from './clone.js';
+import { clonePrompt, fixPrompt, writePrompt } from './prompt.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -50,15 +51,56 @@ async function makeHwpx() {
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }
 
+/* 견본 그대로: 파일은 이 창에만 두고 저장하지 않는다 */
+let tpl = null;
+let changes = new Map();
+async function makeClone() {
+  if (!tpl) return { view: [el('p', { className: 'muted', textContent: '[지난번 파일 고르기]로 견본을 넣고, 이번 내용을 붙여넣은 뒤 [자동 작성]을 누르세요.' })], file: null };
+  if (!changes.size) return { view: [el('p', { className: 'muted', textContent: `견본 "${tpl.name}"을 읽었습니다. 글 칸 ${tpl.texts.size}곳, 사진 자리 ${tpl.pictures.length}곳입니다.` })], file: null };
+  const rows = [...changes].map(([i, value]) => {
+    const input = el('input', { value, ariaLabel: `바꾼 글: ${tpl.texts.get(i) || '빈칸'}` });
+    input.oninput = () => { changes.set(i, input.value); clearTimeout(timer); timer = setTimeout(async () => { current = { ext: tpl.kind, bytes: await fillTemplate(tpl, changes, photos) }; showChecks(); }, 350); };
+    return el('li', {}, el('span', { className: 'small muted', textContent: `지난번: ${tpl.texts.get(i) || '(빈칸)'}` }), input);
+  });
+  return { view: [el('p', { textContent: `${changes.size}곳을 바꿨습니다. 틀린 곳은 여기서 고치세요.` }), el('ul', { className: 'changes' }, ...rows)], file: { ext: tpl.kind, bytes: await fillTemplate(tpl, changes, photos) } };
+}
+function cloneChecks() {
+  if (!changes.size) return [];
+  const values = [...changes.values()].join('\n');
+  const stray = strayNumbers(values, `${state.src}\n${state.req}`);
+  const old = tpl.pictures.length - Math.min(photos.length, tpl.pictures.length);
+  return [
+    old ? el('p', { className: 'status bad', textContent: `그림 ${tpl.pictures.length}곳 중 ${old}곳은 지난번 사진·그래프가 그대로 남아 있습니다. 사진을 순서대로 더 넣거나 파일에서 바꿔 주세요.` }) : '',
+    el('p', { textContent: `빈칸(○○) ${blanks(values)}곳.` }),
+    stray.length ? el('p', { textContent: `자료에 그대로 없는 숫자: ${stray.join(', ')}. 합계라면 맞게 더했는지 확인하세요.` }) : '',
+  ];
+}
+$('tpl').onchange = async e => {
+  const [file] = e.target.files;
+  e.target.value = '';
+  if (!file) return;
+  try {
+    tpl = await readTemplate(file);
+    changes = new Map();
+    $('tpl-name').textContent = file.name;
+    say('status', '');
+  } catch (err) {
+    console.error(err);
+    say('status', '견본을 열지 못했습니다. 한글(.hwpx)이나 워드(.docx) 파일인지 확인해 주세요. 옛 .hwp는 한글에서 .hwpx로 저장해 넣어 주세요.', 'bad');
+  }
+  draw();
+};
+
 let drawing = 0;
 let timer = 0;
 const drawSoon = () => { clearTimeout(timer); timer = setTimeout(draw, 350); };
 async function draw() {
   const turn = ++drawing;
   try {
-    const { view, file } = await (type().slides ? makeSlides : makePaper)(type());
+    const { view, file } = await (type().clone ? makeClone : type().slides ? makeSlides : makePaper)(type());
     if (turn !== drawing) return;
     current = file;
+    labelSave();
     $('desk').replaceChildren(...view);
     showChecks();
   } catch (e) {
@@ -73,6 +115,7 @@ const issuesOf = (md, t = type()) => checkAll(md, t, t.options(fields(t)).preset
 
 function showChecks() {
   const box = $('checks');
+  if (type().clone) return box.replaceChildren(...cloneChecks());
   const n = blanks(body());
   const empty = n ? el('p', { textContent: `노랗게 표시한 빈칸(○○)이 ${n}곳 있습니다. 아는 내용으로 채워 주세요.` }) : '';
   if (state.docs[type().id] === undefined) return box.replaceChildren(el('p', { className: 'muted', textContent: '글을 넣고 [자동 작성]을 누르면 점검 결과가 나옵니다.' }));
@@ -95,6 +138,9 @@ function showType() {
   $('h-write').textContent = t.name;
   $('hint').textContent = t.hint;
   $('photobox').hidden = !t.photos;
+  $('clonebox').hidden = !t.clone;
+  $('edit').hidden = !!t.clone;
+  $('more').querySelector('#fields').hidden = !!t.clone;
   $('fields').replaceChildren(...t.fields.map(f => {
     const input = el('input', { id: `f-${f.k}`, value: fields()[f.k] || '', placeholder: f.ph });
     input.oninput = () => { setState({ fields: { ...state.fields, [t.id]: { ...fields(t), [f.k]: input.value } } }); syncEditor(); drawSoon(); };
@@ -103,16 +149,16 @@ function showType() {
   say('saved', '');
   labelSave();
   $('edit-help').textContent = t.slides ? SLIDE_HELP : PAPER_HELP;
-  $('photo-title').textContent = t.slides ? '현장 사진' : '사진대지';
+  $('photo-title').textContent = t.clone ? '새 사진(견본의 그림 자리에 차례대로)' : t.slides ? '현장 사진' : '사진대지';
   syncEditor();
   draw();
 }
 function labelSave() {
-  const app = type().slides ? '파워포인트' : '한글';
+  const app = type().slides ? '파워포인트' : type().clone && tpl?.kind === 'docx' ? '워드' : '한글';
   $('save').textContent = desktop?.fs ? `${app}로 저장하고 열기` : `${app} 파일 저장`;
 }
 function syncEditor() {
-  $('editor').hidden = !state.editing;
+  $('editor').hidden = !state.editing || !!type().clone;
   $('edit').setAttribute('aria-pressed', state.editing);
   $('edit').textContent = state.editing ? '고치기 닫기' : '글 고치기';
   if (document.activeElement !== $('md')) $('md').value = toEdit(body());
@@ -163,7 +209,8 @@ async function autoWrite() {
   const t = type();
   const { src, req } = state;
   if (!src.trim()) { say('status', '먼저 글을 붙여넣어 주세요.', 'bad'); $('src').focus(); return; }
-  if (state.docs[t.id] !== undefined && !(await ask(`이미 쓴 ${t.name}가 있습니다. 새로 쓰면 고친 내용이 사라집니다.`))) return;
+  if (t.clone && !tpl) { say('status', '먼저 [지난번 파일 고르기]로 견본을 넣어 주세요.', 'bad'); return; }
+  if ((t.clone ? changes.size : state.docs[t.id] !== undefined) && !(await ask(`이미 쓴 ${t.name}가 있습니다. 새로 쓰면 고친 내용이 사라집니다.`))) return;
   busy = new AbortController();
   $('write').disabled = true;
   $('stop').hidden = false;
@@ -180,6 +227,15 @@ async function autoWrite() {
   try {
     sample = await window.claude?.use?.('sample');
     if (!sample) throw Object.assign(new Error('no sample'), { code: 'none' });
+    if (t.clone) {
+      const r = await sample(clonePrompt(tpl.outline, src, req), { signal: busy.signal, onText: ({ text }) => say('status', `바꿀 칸을 고르고 있습니다. ${text.length.toLocaleString()}자`) });
+      if (r.truncated) throw Object.assign(new Error('truncated'), { code: 'truncated' });
+      const next = readChanges(r.text, tpl.texts);
+      if (!next.size) throw Object.assign(new Error('format'), { code: 'format' });
+      changes = next;
+      say('status', `${changes.size}곳을 바꿨습니다. 숫자와 ○○를 확인한 뒤 저장하세요.`, 'good');
+      return;
+    }
     md = await call(writePrompt(t, fields(t), src, req), `${t.name}를 쓰고 있습니다.`);
     setState({ docs: { ...state.docs, [t.id]: md } });
     if (type() === t) { syncEditor(); draw(); }
@@ -225,9 +281,9 @@ async function saveFromWeb(title, note) {
   const downloads = await window.claude?.use?.('downloads');
   if (!downloads) throw new Error('이 화면에서는 파일을 저장할 수 없습니다. Claude에 로그인한 화면에서 열어 주세요.');
   const { ext, bytes } = current;
-  if (ext === 'pptx') {
-    await downloads.save({ filename: `${title}.pptx`, data: new Blob([bytes]) });
-    say('saved', `저장했습니다. ${title}.pptx`, 'good');
+  if (ext !== 'hwpx') {
+    await downloads.save({ filename: `${title}.${ext}`, data: new Blob([bytes]) });
+    say('saved', `저장했습니다. ${title}.${ext}`, 'good');
     return;
   }
   const zip = new Kordoc.JSZip();
@@ -242,7 +298,7 @@ async function save() {
     clearTimeout(timer);
     await draw();
     if (!current) throw new Error('문서를 만들지 못했습니다. 글을 확인해 주세요.');
-    const title = (body().match(/^# (.+)/m)?.[1] || '').replace(/[\\/:*?"<>|○]/g, '').trim().slice(0, 80).replace(/[. ]+$/, '') || type().name;
+    const title = type().clone ? `${tpl.name}_새로 작성` : (body().match(/^# (.+)/m)?.[1] || '').replace(/[\\/:*?"<>|○]/g, '').trim().slice(0, 80).replace(/[. ]+$/, '') || type().name;
     if (!desktop?.fs) { await saveFromWeb(title, 'zip 없이 바로 저장하려면 바탕화면 앱으로 설치해 쓰세요.'); return; }
     try {
       await saveToDisk(title);

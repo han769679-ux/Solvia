@@ -327,6 +327,7 @@ ${NOUN}`,
 - 안전활동: ${B}
 - 체험활동: ${B}`,
   },
+  { id: 'clone', sub: 'wildlife', name: '견본대로 만들기', choice: '견본 그대로(일일·주간)', hint: '지난번에 낸 파일의 표와 서식 그대로, 내용만 이번 것으로', clone: true, photos: true, fields: [], options: report('보고서'), guide: '', blank: () => '' },
   {
     id: 'wildlife', name: '조수차단 보고서', tab: '조수차단·ASF', choice: '조수차단', hint: '새·멧돼지 등 유해 야생동물 피해 차단 결과', photos: true,
     fields: [TITLE, { k: 'period', label: '작업 기간', ph: '2026. 9. 1. ~ 11. 30.' }, { k: 'place', label: '대상 지역', ph: '○○면 ○○리 농경지 일원' }, DEPT, AUTHOR, DATE],
@@ -624,6 +625,6 @@ ${NOUN}`,
   },
 ];
 
-// 화면 탭 차례: 윗줄은 계획·회의·공문, 아랫줄은 현장 기록과 결과 보고
-const ORDER = ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'dronelog', 'wildlife', 'asf', 'trip', 'result', 'gov', 'assetta'];
+// 화면 탭 차례: 윗줄은 계획·회의·공문, 아랫줄은 보고서와 드론·조수차단·아쎄따
+const ORDER = ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'trip', 'result', 'gov', 'dronelog', 'clone', 'wildlife', 'asf', 'assetta'];
 export const TYPES = ORDER.map(id => ALL.find(t => t.id === id));

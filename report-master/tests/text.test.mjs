@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from '../tools/node_modules/esbuild/lib/main.js';
 
-const { outputFiles } = await build({ stdin: { contents: "export * from './text.js';export * from './types.js';export * from './slides.js'", resolveDir: new URL('..', import.meta.url).pathname }, bundle: true, format: 'esm', write: false });
+const { outputFiles } = await build({ stdin: { contents: "export * from './text.js';export * from './types.js';export * from './slides.js';export { readChanges } from './clone.js'", resolveDir: new URL('..', import.meta.url).pathname }, bundle: true, format: 'esm', write: false });
 const m = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('답에서 원고만 남기고 날짜·쌍점·줄표를 고친다', () => {
@@ -41,4 +41,8 @@ test('슬라이드: 글이 많아도 종이 밖으로 나가지 않고 빠지는
   const tables = pages.flatMap(p => p.shapes.filter(s => s.t === 'table'));
   assert.equal(tables.reduce((n, s) => n + s.items.length, 0), 30);
   for (const s of pages.flatMap(p => p.shapes)) assert.ok(s.y + s.h <= 7.51 && s.x + s.w <= 13.34, JSON.stringify(s).slice(0, 120));
+});
+test('견본 답: 있는 칸의 바뀐 글만 받는다', () => {
+  const texts = new Map([[1, '가'], [2, '나']]);
+  assert.deepEqual([...m.readChanges('설명\n1=다\n[2]=나\n9=라\n', texts)], [[1, '다']]);
 });

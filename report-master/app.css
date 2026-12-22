@@ -43,6 +43,7 @@ summary::before{content:"+";font-size:20px;width:16px}details[open]>summary::bef
 .slide>*{position:absolute}.slide .say{display:flex;white-space:pre-line}.slide mark{background:#ffe9a8;color:#1f2333}
 .slide table{border-collapse:collapse;table-layout:fixed}.slide th,.slide td{border:1px solid #dfe2ec;padding:0 .9cqw;text-align:left}.slide th{text-align:center}
 .desk .slide img{max-width:none;margin:0}
+.changes{list-style:none;margin:0;padding:0}.changes li{margin-bottom:12px}.changes span{display:block}.changes input{width:100%}
 .checks{list-style:none;margin:0;padding:0}.checks li{border-left:4px solid var(--line);padding:4px 12px;margin:8px 0}
 .checks .must{border-color:var(--danger)}.checks b{font-weight:600}
 dialog{border:1px solid var(--gold);border-top:4px solid var(--gold);border-radius:12px;padding:24px;max-width:420px;background:var(--surface);color:var(--ink)}dialog::backdrop{background:rgba(27,36,51,.45)}dialog div{display:flex;gap:8px;justify-content:flex-end}
