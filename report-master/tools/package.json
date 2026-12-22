@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "kordoc": "node build-kordoc.mjs", "build": "node build.mjs", "test": "node --test ../tests/*.test.mjs" },
+  "dependencies": { "buffer": "6.0.3", "cfb": "1.2.2", "esbuild": "0.25.12", "jszip": "3.10.1", "kordoc": "4.25.86" }
+}
