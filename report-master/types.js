@@ -12,7 +12,7 @@ const report = (preset, extra = {}) => () => ({ preset, bullet2: '○', ...extra
 const info = f => [f.date, [f.dept, f.author].filter(Boolean).join(' ')].filter(s => s && s.trim()).join(', ');
 const withInfo = (preset, extra = {}) => f => ({ preset, bullet2: '○', ...(info(f) ? { reportInfo: `(${info(f)})` } : {}), ...extra });
 
-export const TYPES = [
+const ALL = [
   {
     id: 'result', name: '결과보고서', hint: '용역·사업을 마치고 내는 보고서', photos: true,
     fields: [TITLE, { k: 'client', label: '발주기관', ph: '○○시 산림녹지과' }, { k: 'company', label: '수행업체', ph: '쏠비아(SOLVIA)', init: '쏠비아(SOLVIA)' },
@@ -328,6 +328,43 @@ ${NOUN}`,
 - 체험활동: ${B}`,
   },
   {
+    id: 'wildlife', name: '조수차단 보고서', hint: '새·멧돼지 등 유해 야생동물 피해 차단 결과', photos: true,
+    fields: [TITLE, { k: 'period', label: '작업 기간', ph: '2026. 9. 1. ~ 11. 30.' }, { k: 'place', label: '대상 지역', ph: '○○면 ○○리 농경지 일원' }, DEPT, AUTHOR, DATE],
+    options: withInfo('보고서'),
+    guide: `새·멧돼지·고라니 등 유해 야생동물의 피해를 막은 작업의 결과보고서. 장(##)은 쓰지 않고 ###로만 구성.
+- 순서: ### 작업 개요(기간·대상 지역·대상 동물·작업 목적을 "항목: 값"으로) → ### 피해 현황 → ### 차단 작업 내용 → ### 작업 결과 → ### 문제점 및 향후 계획
+- 피해 현황과 작업 결과는 | 표: 대상 동물 | 피해 내용 | 조치 | 결과
+- 차단 방법(드론 비행, 음향, 울타리, 기피제 등)은 자료에 있는 것만 적음. 쓰지 않은 방법을 만들지 않음
+- 포획·허가·법령은 자료에 적힌 것만. 허가를 받았다고 지어내지 않음
+- 피해 감소율 같은 효과 수치는 자료에 있을 때만 쓰고 없으면 ○○
+- 사진대지는 앱이 자동으로 붙이므로 쓰지 않음
+${NOUN}`,
+    blank: f => `# ${val(f, 'title', '유해 야생동물 피해 차단 결과보고')}
+
+> 유해 야생동물 피해 차단 작업 결과를 다음과 같이 보고하고자 함
+
+### 작업 개요
+
+- 기간: ${val(f, 'period', D)}
+- 대상 지역: ${val(f, 'place')}
+- 대상 동물: ${B}
+- 목적: ${B}
+
+### 피해 현황 및 작업 결과
+
+| 대상 동물 | 피해 내용 | 조치 | 결과 |
+| --- | --- | --- | --- |
+| ${B} | ${B} | ${B} | ${B} |
+
+### 차단 작업 내용
+
+- ${B}
+
+### 문제점 및 향후 계획
+
+- ${B}`,
+  },
+  {
     id: 'trip', name: '출장보고서', hint: '출장·현장 확인 결과', photos: true,
     fields: [TITLE, DEPT, { k: 'author', label: '출장자(직위 성명)', ph: '주무관 홍길동' }, { k: 'period', label: '출장 일시', ph: '2026. 12. 10.(목) 09:00~18:00' }, { k: 'place', label: '출장지', ph: '○○읍 ○○리 일원' }, DATE],
     options: withInfo('보고서'),
@@ -544,3 +581,7 @@ ${NOUN}`,
 - ${B}`,
   },
 ];
+
+// 화면 탭 차례: 윗줄은 계획·회의·공문, 아랫줄은 현장 기록과 결과 보고
+const ORDER = ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'dronelog', 'wildlife', 'trip', 'result', 'gov', 'assetta'];
+export const TYPES = ORDER.map(id => ALL.find(t => t.id === id));
