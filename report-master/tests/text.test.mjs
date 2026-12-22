@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from '../tools/node_modules/esbuild/lib/main.js';
 
-const { outputFiles } = await build({ stdin: { contents: "export * from './text.js';export * from './types.js'", resolveDir: new URL('..', import.meta.url).pathname }, bundle: true, format: 'esm', write: false });
+const { outputFiles } = await build({ stdin: { contents: "export * from './text.js';export * from './types.js';export * from './slides.js'", resolveDir: new URL('..', import.meta.url).pathname }, bundle: true, format: 'esm', write: false });
 const m = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('답에서 원고만 남기고 날짜·쌍점·줄표를 고친다', () => {
@@ -28,4 +28,17 @@ test('사진을 칸 너비에 맞춘다', () => {
   const out = m.fitPhotos(`<hp:tbl>${pic}<hp:cellSz width="30000" height="1"/><hp:cellSz width="18000" height="1"/></hp:tbl>`);
   assert.match(out, /orgSz width="23400" height="17550"/);
   assert.equal(out.match(/cellSz width="24000"/g).length, 2);
+});
+test('슬라이드: 표 첫 칸과 줄 표시로 모양을 고른다', () => {
+  const d = m.parseSlides('# 가\n\n> 기간\n\n## 나\n\n> 결론\n\n| 숫자 | 항목 | 설명 |\n| --- | --- | --- |\n| 60일 | 운영 | 휴장 제외 |\n\n- 강풍: 중단 → 재개\n\n### 카드\n\n- 하나\n\n※ 강조');
+  assert.deepEqual(d.slides[0].blocks.map(b => b.kind), ['kpi', 'bands', 'cards', 'note']);
+  assert.equal(d.slides[0].lead, '결론');
+  assert.deepEqual(d.slides[0].blocks[1].items[0], { title: '강풍', text: '중단 → 재개' });
+});
+test('슬라이드: 글이 많아도 종이 밖으로 나가지 않고 빠지는 줄이 없다', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => `| 항목${i} | ${'긴 설명 '.repeat(20)} |`).join('\n');
+  const pages = m.layout(`# 가\n\n## 나\n\n| 구분 | 내용 |\n| --- | --- |\n${rows}`, {});
+  const tables = pages.flatMap(p => p.shapes.filter(s => s.t === 'table'));
+  assert.equal(tables.reduce((n, s) => n + s.items.length, 0), 30);
+  for (const s of pages.flatMap(p => p.shapes)) assert.ok(s.y + s.h <= 7.51 && s.x + s.w <= 13.34, JSON.stringify(s).slice(0, 120));
 });

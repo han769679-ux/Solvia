@@ -1,10 +1,13 @@
 import { TYPES } from './types.js';
 import { blanks, checkAll, fitPhotos, forKordoc, fromEdit, photoSheet, tidy, toEdit } from './text.js';
+import { layout, toPptx, toPreview } from './slides.js';
 import { fixPrompt, writePrompt } from './prompt.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const KEY = 'report-master';
+const PAPER_HELP = '줄 앞 표시가 모양을 정합니다. ■ 장, □ 항목, ○ 내용, - 세부, ※ 참고. 고치면 문서가 바로 바뀝니다.';
+const SLIDE_HELP = '■가 슬라이드 한 장입니다. [요지] 그 장의 결론, □ 카드 제목, ○ 내용, ※ 강조 한 줄. 표 첫 칸이 "숫자"면 큰 숫자, "단계"면 절차 그림이 됩니다.';
 const PHOTO_W = 1000;
 const PHOTO_H = 750;
 const SECTION = 'Contents/section0.xml';
@@ -24,6 +27,15 @@ const setState = patch => { state = { ...state, ...patch }; keep(); };
 const say = (id, text, kind = '') => { const n = $(id); n.hidden = !text; n.textContent = text; n.className = `status ${kind}`; };
 
 /* 문서 만들기 */
+async function makeSlides(t) {
+  const pages = layout(body(t), fields(t), photos);
+  return { view: toPreview(pages), file: { ext: 'pptx', bytes: await toPptx(PptxGenJS, pages, t.name) } };
+}
+async function makePaper(t) {
+  const hwpx = await makeHwpx();
+  const { svg, pageCount } = await Kordoc.renderHwpxToSvg(hwpx.slice(0), { reflow: true, highlights: ['○○'] });
+  return { view: [el('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: `${t.name} 미리보기 ${pageCount}쪽` })], file: { ext: 'hwpx', bytes: hwpx } };
+}
 async function makeHwpx() {
   const t = type();
   const pics = t.photos ? photos : [];
@@ -42,11 +54,10 @@ const drawSoon = () => { clearTimeout(timer); timer = setTimeout(draw, 350); };
 async function draw() {
   const turn = ++drawing;
   try {
-    const hwpx = await makeHwpx();
-    const { svg, pageCount } = await Kordoc.renderHwpxToSvg(hwpx.slice(0), { reflow: true, highlights: ['○○'] });
+    const { view, file } = await (type().slides ? makeSlides : makePaper)(type());
     if (turn !== drawing) return;
-    current = hwpx;
-    $('desk').replaceChildren(el('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: `${type().name} 미리보기 ${pageCount}쪽` }));
+    current = file;
+    $('desk').replaceChildren(...view);
     showChecks();
   } catch (e) {
     if (turn !== drawing) return;
@@ -81,8 +92,15 @@ function showType() {
     return el('div', {}, el('label', { htmlFor: input.id, textContent: f.label }), input);
   }));
   say('saved', '');
+  labelSave();
+  $('edit-help').textContent = t.slides ? SLIDE_HELP : PAPER_HELP;
+  $('photo-title').textContent = t.slides ? '현장 사진' : '사진대지';
   syncEditor();
   draw();
+}
+function labelSave() {
+  const app = type().slides ? '파워포인트' : '한글';
+  $('save').textContent = desktop?.fs ? `${app}로 저장하고 열기` : `${app} 파일 저장`;
 }
 function syncEditor() {
   $('editor').hidden = !state.editing;
@@ -115,7 +133,10 @@ async function readPhoto(file) {
   g.fillStyle = '#fff';
   g.fillRect(0, 0, PHOTO_W, PHOTO_H);
   g.drawImage(bmp, (PHOTO_W - bmp.width * k) / 2, (PHOTO_H - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
-  return { url: c.toDataURL('image/jpeg', 0.85), caption: '' };
+  const cover = el('canvas', { width: 1280, height: 720 });
+  const fill = Math.max(1280 / bmp.width, 720 / bmp.height);
+  cover.getContext('2d').drawImage(bmp, (1280 - bmp.width * fill) / 2, (720 - bmp.height * fill) / 2, bmp.width * fill, bmp.height * fill);
+  return { url: c.toDataURL('image/jpeg', 0.85), wide: cover.toDataURL('image/jpeg', 0.8), caption: '' };
 }
 
 /* 자동 작성: 쓰기 → 점검 → 걸린 곳만 한 번 다듬기 */
@@ -175,12 +196,13 @@ async function autoWrite() {
 const FOLDER = '~/Downloads';
 
 async function saveToDisk(title) {
+  const { ext, bytes } = current;
   const { fs, shell, permissions } = desktop;
   if ((await permissions.state('full-access')) === 'denied') await permissions.manage();
   if (!(await fs.exists(FOLDER))) await fs.mkdir(FOLDER, { recursive: true });
-  let name = `${title}.hwpx`;
-  for (let n = 2; await fs.exists(`${FOLDER}/${name}`); n += 1) name = `${title} (${n}).hwpx`;
-  await fs.writeFile(`${FOLDER}/${name}`, new Uint8Array(current));
+  let name = `${title}.${ext}`;
+  for (let n = 2; await fs.exists(`${FOLDER}/${name}`); n += 1) name = `${title} (${n}).${ext}`;
+  await fs.writeFile(`${FOLDER}/${name}`, new Uint8Array(bytes));
   try {
     await shell.openPath(`${FOLDER}/${name}`);
     say('saved', `다운로드 폴더에 저장하고 열었습니다.\n${name}`, 'good');
@@ -190,11 +212,17 @@ async function saveToDisk(title) {
   }
 }
 
-async function saveZip(title, note) {
+async function saveFromWeb(title, note) {
   const downloads = await window.claude?.use?.('downloads');
   if (!downloads) throw new Error('이 화면에서는 파일을 저장할 수 없습니다. Claude에 로그인한 화면에서 열어 주세요.');
+  const { ext, bytes } = current;
+  if (ext === 'pptx') {
+    await downloads.save({ filename: `${title}.pptx`, data: new Blob([bytes]) });
+    say('saved', `저장했습니다. ${title}.pptx`, 'good');
+    return;
+  }
   const zip = new Kordoc.JSZip();
-  zip.file(`${title}.hwpx`, current);
+  zip.file(`${title}.hwpx`, bytes);
   await downloads.save({ filename: `${title}.zip`, data: await zip.generateAsync({ type: 'blob' }) });
   say('saved', `${title}.zip으로 저장했습니다. 열면 한글 파일이 들어 있습니다.\n${note}`, 'good');
 }
@@ -206,13 +234,13 @@ async function save() {
     await draw();
     if (!current) throw new Error('문서를 만들지 못했습니다. 글을 확인해 주세요.');
     const title = (body().match(/^# (.+)/m)?.[1] || '').replace(/[\\/:*?"<>|○]/g, '').trim().slice(0, 80).replace(/[. ]+$/, '') || type().name;
-    if (!desktop?.fs) { await saveZip(title, 'zip 없이 바로 저장하려면 바탕화면 앱으로 설치해 쓰세요.'); return; }
+    if (!desktop?.fs) { await saveFromWeb(title, 'zip 없이 바로 저장하려면 바탕화면 앱으로 설치해 쓰세요.'); return; }
     try {
       await saveToDisk(title);
     } catch (e) {
       console.error(e);
       if (!/^(EPERM|ENOSYS)/.test(e?.message || '')) throw new Error('다운로드 폴더에 저장하지 못했습니다. 디스크 공간을 확인한 뒤 다시 눌러 주세요.');
-      await saveZip(title, '컴퓨터 파일 권한을 허용하면 한글 파일로 바로 저장됩니다.');
+      await saveFromWeb(title, '컴퓨터 파일 권한을 허용하면 한글 파일로 바로 저장됩니다.');
     }
   } catch (e) {
     console.error(e);
@@ -275,8 +303,8 @@ function start() {
   showType();
   showPhotos();
 }
-if (window.Kordoc) start();
-else $('desk').textContent = '한글 문서 도구를 불러오지 못했습니다. 화면을 새로 열어 주세요.';
+if (window.Kordoc && window.PptxGenJS) start();
+else $('desk').textContent = '문서 도구를 불러오지 못했습니다. 화면을 새로 열어 주세요.';
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ state, photos }));
@@ -298,7 +326,7 @@ function drawIcon() {
 }
 async function setUpApp() {
   desktop = await window.claude?.use?.('desktop');
-  if (desktop?.fs) $('save').textContent = '한글로 저장하고 열기';
+  labelSave();
   if (desktop?.app) { await desktop.app.dock.setIcon(drawIcon()); return; }
   if (!desktop?.install) return;
   const btn = $('app');

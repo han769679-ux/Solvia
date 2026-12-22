@@ -117,14 +117,23 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
   await page.waitForSelector('#status.good');
   assert.match(await page.inputValue('#src'), /정기점검 추진/, '저장한 한글 파일을 다시 읽는다');
 
-  for (const [i, id] of ['result', 'plan', 'brief', 'review', 'letter', 'trip', 'minutes', 'press', 'gov'].entries()) {
+  for (const [i, id] of ['result', 'plan', 'brief', 'review', 'letter', 'bizletter', 'dronelog', 'trip', 'minutes', 'press', 'gov'].entries()) {
     await page.click(`#tabs button:nth-child(${i + 1})`);
     await page.waitForTimeout(500);
     if (id !== 'result') await save(id);
   }
+  await page.click('#tabs button:nth-child(12)');
+  await page.waitForSelector('#desk .slide');
+  await page.evaluate(() => { window.saved = null; });
+  await page.click('#save');
+  await page.waitForFunction(() => window.saved);
+  assert.match(await page.evaluate(() => window.saved.filename), /\.pptx$/);
+  fs.writeFileSync(`${out}/assetta.pptx`, Buffer.from(await page.evaluate(() => window.saved.bytes)));
+  assert.doesNotMatch(await page.textContent('#desk'), /undefined/);
+  await page.screenshot({ path: `${out}/4-slides.png`, fullPage: true });
   await page.reload();
-  await ready();
-  assert.equal(await page.getAttribute('#tabs button:nth-child(9)', 'aria-selected'), 'true', '다시 열어도 이어진다');
+  await page.waitForSelector('#desk .slide');
+  assert.equal(await page.getAttribute('#tabs button:nth-child(12)', 'aria-selected'), 'true', '다시 열어도 이어진다');
   await page.click('#tabs button:first-child');
   assert.match(await page.inputValue('#md'), /정기점검 추진/);
 
