@@ -17,6 +17,8 @@ description: 쏠비아(Solvia)의 B2B 서류인 견적서와 거래명세표를 
 - `studio/js/docs/money.js`: 금액 계산(순수 함수). `calcItems`, `koreanAmountLine`, `calcBalance`, `isBizNo`
 - `studio/js/docs/ui.js`: 서류 화면과 출력 양식
 
+- 아쎄따에 보내는 보고서·공문·일지: `docs/report/assetta-style.md` (견적서·거래명세표는 아래 양식 그대로)
+
 ## 견적서 양식
 
 - 제목 "견 적 서", 거래처명 + "귀중", 견적일자

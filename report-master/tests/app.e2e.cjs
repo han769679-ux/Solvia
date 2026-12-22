@@ -68,6 +68,10 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
   await page.addInitScript(draft => {
     window.calls = [];
     const sample = async (prompt, { onText }) => {
+      if (prompt.includes('번호=새 글')) {
+        const [, n] = prompt.split('[견본]\n')[1].match(/\[(\d+)\][^|\n]*보고/);
+        return { text: `${n}=바꾼 보고서 <제목> & 확인\n99999=없는 칸`, truncated: false };
+      }
       window.calls.push(prompt);
       const text = window.calls.length === 1 ? '작성했습니다.\n\n' + draft.replace('정기점검 실시', '상생의 여정!') : draft.replace('104.2%', '○○');
       onText({ text, delta: text });
@@ -117,15 +121,44 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
   await page.waitForSelector('#status.good');
   assert.match(await page.inputValue('#src'), /정기점검 추진/, '저장한 한글 파일을 다시 읽는다');
 
-  for (const [i, id] of ['result', 'plan', 'brief', 'review', 'letter', 'trip', 'minutes', 'press', 'gov'].entries()) {
+  await page.click('#tabs button:nth-child(11)');
+  await page.click('#kinds button:nth-child(3)');
+  assert.equal(await page.textContent('#h-write'), 'ASF 작업일지');
+  assert.equal(await page.getAttribute('#tabs button:nth-child(11)', 'aria-selected'), 'true');
+  await page.waitForTimeout(700);
+  await save('asf');
+
+  await page.click('#kinds button:nth-child(1)');
+  await page.setInputFiles('#tpl', `${out}/result.hwpx`);
+  await page.waitForSelector('#desk >> text=글 칸');
+  await page.click('#write');
+  await page.waitForSelector('.changes input');
+  assert.equal((await page.$$('.changes input')).length, 1);
+  await page.evaluate(() => { window.saved = null; });
+  await page.click('#save');
+  await page.waitForFunction(() => window.saved);
+  const made = await page.evaluate(async () => { const z = await Kordoc.JSZip.loadAsync(new Uint8Array(window.saved.bytes)); const [f] = Object.keys(z.files); const r = await Kordoc.parseHwpx(await z.file(f).async('arraybuffer')); return r.markdown; });
+  assert.match(made, /바꾼 보고서 .*제목.*확인/, '견본의 글 칸만 바꿔 저장한다');
+  assert.match(made, /추진 실적/);
+
+  for (const [i, id] of ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'trip', 'result', 'gov', 'dronelog', 'wildlife'].entries()) {
     await page.click(`#tabs button:nth-child(${i + 1})`);
     await page.waitForTimeout(500);
     if (id !== 'result') await save(id);
   }
+  await page.click('#tabs button:nth-child(12)');
+  await page.waitForSelector('#desk .slide');
+  await page.evaluate(() => { window.saved = null; });
+  await page.click('#save');
+  await page.waitForFunction(() => window.saved);
+  assert.match(await page.evaluate(() => window.saved.filename), /\.pptx$/);
+  fs.writeFileSync(`${out}/assetta.pptx`, Buffer.from(await page.evaluate(() => window.saved.bytes)));
+  assert.doesNotMatch(await page.textContent('#desk'), /undefined/);
+  await page.screenshot({ path: `${out}/4-slides.png`, fullPage: true });
   await page.reload();
-  await ready();
-  assert.equal(await page.getAttribute('#tabs button:nth-child(9)', 'aria-selected'), 'true', '다시 열어도 이어진다');
-  await page.click('#tabs button:first-child');
+  await page.waitForSelector('#desk .slide');
+  assert.equal(await page.getAttribute('#tabs button:nth-child(12)', 'aria-selected'), 'true', '다시 열어도 이어진다');
+  await page.click('#tabs button:nth-child(8)');
   assert.match(await page.inputValue('#md'), /정기점검 추진/);
 
   // 설치한 앱: 한글 파일을 바로 쓰고, 같은 이름은 덮어쓰지 않는다
