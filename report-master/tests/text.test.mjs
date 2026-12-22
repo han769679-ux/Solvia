@@ -46,3 +46,12 @@ test('견본 답: 있는 칸의 바뀐 글만 받는다', () => {
   const texts = new Map([[1, '가'], [2, '나']]);
   assert.deepEqual([...m.readChanges('설명\n1=다\n[2]=나\n9=라\n', texts)], [[1, '다']]);
 });
+test('작업일지: 농장마다 한 쪽, 날짜가 여러 날이면 요약을 붙인다', () => {
+  const md = '# 가\n\n> 날\n\n| 날짜 | 농장명 |\n| --- | --- |\n| 3. 5. | 갑 |\n| 3. 6. | 을 |';
+  const out = m.worklogPages(md, [{ url: 'data:x' }]);
+  assert.equal(out.match(/^야생동물/gm).length, 2);
+  const p = t => `<hp:p paraPrIDRef="1" pageBreak="0"><hp:run charPrIDRef="2"><hp:t>${t}</hp:t></hp:run></hp:p>`;
+  assert.equal(m.breakPages(p(m.WORKLOG) + p(m.WORKLOG) + p(m.WORKLOG)).match(/pageBreak="1"/g).length, 2);
+  assert.match(out, /\| 3\. 6\. \| 1 \| 을 \|/);
+  assert.match(out, /!\[사진\]\(data:x\) \| \(사진\)/);
+});

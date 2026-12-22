@@ -123,7 +123,7 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
 
   await page.click('#tabs button:nth-child(11)');
   await page.click('#kinds button:nth-child(3)');
-  assert.equal(await page.textContent('#h-write'), 'ASF 보고서');
+  assert.equal(await page.textContent('#h-write'), 'ASF 작업일지');
   assert.equal(await page.getAttribute('#tabs button:nth-child(11)', 'aria-selected'), 'true');
   await page.waitForTimeout(700);
   await save('asf');

@@ -105,3 +105,38 @@ export function fitPhotos(xml) {
 
 /** Kordoc이 요지 줄 맨 앞 ○ 하나를 부호로 보고 지우므로 하나 더 붙여 넘긴다. */
 export const forKordoc = md => md.replace(/^> (?=○○)/gm, '> ○');
+
+export const WORKLOG = '야생동물 기피제 드론살포 작업일지';
+const FARM_COLS = ['날짜', '농장명', '농장주', '주소', '비행시간', '드론조종자', '사용기체', '살포량'];
+const rowCells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+
+/** 작업 목록 표 → 농장마다 한 쪽(정보 표와 사진 4장). 날짜가 여러 날이면 앞에 결과 요약을 붙인다 */
+export function worklogPages(md, photos) {
+  const lines = md.split('\n');
+  const title = lines.find(l => l.startsWith('# '))?.slice(2).trim() || WORKLOG;
+  const lead = lines.find(l => l.startsWith('>'))?.replace(/^>\s*/, '') || '';
+  const table = lines.filter(l => l.startsWith('|')).map(rowCells).filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+  const [head = [], ...rows] = table;
+  const farms = rows.map(r => Object.fromEntries(FARM_COLS.map(k => [k, r[head.indexOf(k)] || '○○'])));
+  const days = [...new Set(farms.map(f => f.날짜))];
+  const cover = [`# ${title}`, lead];
+  if (days.length > 1) {
+    cover.push('## 개요', `- 작업 일수: ${days.length}일`, `- 작업 농가: ${farms.length}곳`, '## 일자별 작업 내역',
+      ['| 일자 | 농가 수 | 대상 |', '| --- | --- | --- |', ...days.map(d => { const on = farms.filter(f => f.날짜 === d); return `| ${d} | ${on.length} | ${on.map(f => f.농장명).join(', ')} |`; })].join('\n'));
+  }
+  const pic = n => (photos[n] ? `![사진](${photos[n].url})` : '(사진)');
+  const pages = farms.map((f, i) => [WORKLOG,
+    `| 날짜 | ${f.날짜} | 비행시간 | ${f.비행시간} |\n| --- | --- | --- | --- |\n| 농장명 | ${f.농장명} | 사용기체 | ${f.사용기체} |\n| 농장주 | ${f.농장주} | 드론조종자 | ${f.드론조종자} |\n| 주소 | ${f.주소} | 살포량 | ${f.살포량} |`,
+    `| ${pic(i * 4)} | ${pic(i * 4 + 1)} |\n| --- | --- |\n| 농가 사진 | 비행 로그 (살포지역) |\n| ${pic(i * 4 + 2)} | ${pic(i * 4 + 3)} |\n| 방역 참고 사진 | 방역 참고 사진 |`].join('\n\n'));
+  return [cover.filter(Boolean).join('\n\n'), ...pages].join('\n\n');
+}
+
+/** Kordoc 원고에는 쪽 나누기가 없다. 농장 쪽 제목 줄에 표지 제목의 모양을 입히고 새 쪽을 켠다 */
+export const breakPages = xml => {
+  let cover;
+  return xml.split(/(?=<hp:p )/).map(p => {
+    if (!p.includes(`<hp:t>${WORKLOG}</hp:t>`)) return p;
+    if (!cover) { cover = [p.match(/paraPrIDRef="\d+"/)?.[0], p.match(/charPrIDRef="\d+"/)?.[0]]; return p; }
+    return p.replace('<hp:p ', '<hp:p pageBreak="1" ').replace(/paraPrIDRef="\d+"/, cover[0]).replace(/charPrIDRef="\d+"/, cover[1]);
+  }).join('');
+};

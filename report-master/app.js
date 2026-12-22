@@ -1,5 +1,5 @@
 import { TYPES } from './types.js';
-import { blanks, checkAll, fitPhotos, forKordoc, fromEdit, photoSheet, strayNumbers, tidy, toEdit } from './text.js';
+import { blanks, breakPages, checkAll, fitPhotos, forKordoc, fromEdit, photoSheet, strayNumbers, tidy, toEdit, worklogPages } from './text.js';
 import { layout, toPptx, toPreview } from './slides.js';
 import { fillTemplate, readChanges, readTemplate } from './clone.js';
 import { clonePrompt, fixPrompt, writePrompt } from './prompt.js';
@@ -42,11 +42,12 @@ async function makePaper(t) {
 async function makeHwpx() {
   const t = type();
   const pics = t.photos ? photos : [];
-  const md = forKordoc(body(t)) + photoSheet(pics, /^## /m.test(body(t)));
+  const md = t.worklog ? worklogPages(body(t), pics) : forKordoc(body(t)) + photoSheet(pics, /^## /m.test(body(t)));
   const hwpx = await Kordoc.markdownToHwpx(md, { gongmun: t.options(fields(t)) });
-  if (!pics.length) return hwpx;
+  if (!pics.length && !t.worklog) return hwpx;
   const zip = await Kordoc.JSZip.loadAsync(hwpx);
-  zip.file(SECTION, fitPhotos(await zip.file(SECTION).async('string')));
+  const section = fitPhotos(await zip.file(SECTION).async('string'));
+  zip.file(SECTION, t.worklog ? breakPages(section) : section);
   zip.file('mimetype', 'application/hwp+zip', { compression: 'STORE' });
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }
@@ -149,7 +150,7 @@ function showType() {
   say('saved', '');
   labelSave();
   $('edit-help').textContent = t.slides ? SLIDE_HELP : PAPER_HELP;
-  $('photo-title').textContent = t.clone ? '새 사진(견본의 그림 자리에 차례대로)' : t.slides ? '현장 사진' : '사진대지';
+  $('photo-title').textContent = t.clone ? '새 사진(견본의 그림 자리에 차례대로)' : t.worklog ? '사진(농장마다 4장: 농가, 비행 로그, 방역, 방역 차례)' : t.slides ? '현장 사진' : '사진대지';
   syncEditor();
   draw();
 }
