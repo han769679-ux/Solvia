@@ -266,7 +266,7 @@ $('tabs').onkeydown = e => {
 };
 $('src').oninput = () => setState({ src: $('src').value });
 $('req').oninput = () => setState({ req: $('req').value });
-$('md').oninput = () => { setState({ docs: { ...state.docs, [state.type]: fromEdit($('md').value) } }); drawSoon(); };
+$('md').oninput = () => { setState({ docs: { ...state.docs, [type().id]: fromEdit($('md').value) } }); drawSoon(); };
 $('edit').onclick = () => { setState({ editing: !state.editing }); syncEditor(); if (state.editing) $('md').focus(); };
 $('write').onclick = autoWrite;
 $('stop').onclick = () => busy?.abort();

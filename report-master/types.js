@@ -398,27 +398,6 @@ ${NOUN}`,
 | ${B} | ${B} | ${B} |`,
   },
   {
-    id: 'press', name: '보도자료', hint: '언론에 내는 자료', press: true,
-    fields: [TITLE, { k: 'sub', label: '부제', ph: '핵심 내용 한 줄' }, { k: 'release', label: '보도 시점', ph: '배포 즉시' }, { k: 'date', label: '배포일', ph: '2026. 12. 22.' }, DEPT, { k: 'manager', label: '담당자', ph: '주무관 홍길동' }, { k: 'phone', label: '연락처', ph: '000-000-0000' }],
-    options: f => ({
-      preset: '보도자료',
-      press: { release: val(f, 'release', '배포 즉시'), distribute: val(f, 'date', D), ...(f.sub?.trim() ? { sub: [f.sub.trim()] } : {}), contact: { dept: val(f, 'dept'), manager: val(f, 'manager'), phone: val(f, 'phone') } },
-    }),
-    guide: `장(##)·□(###)·요지(>)는 쓰지 않음. "# 제목"(핵심 사실이 담긴 한 줄) 다음에 첫 문단은 부호 없이 줄글로, 이어지는 문단은 "- "로 3~5개(앱이 □로 바꿈), 그 아래 세부는 "  - "로.
-- 첫 문단에 누가·언제·어디서·무엇을·왜가 다 들어가게. 중요한 것부터
-- 말투는 '~했다', '~할 계획이다', '~라고 밝혔다'
-- 사람의 말(인용)은 자료에 있는 것만 그대로. 없으면 "담당자(○○)는 “○○”라고 말했다"로 비워 둠`,
-    blank: f => `# ${val(f, 'title', '○○, ○○ 추진')}
-
-${val(f, 'dept', '담당 기관(○○)')}은(는) ${D} ○○을(를) 추진한다고 밝혔다.
-
-- 이번 사업은 ○○을(를) 위해 마련됐다.
-  - ${B}
-- 주요 내용은 다음과 같다.
-  - ${B}
-- 담당자(○○)는 “○○”라고 말했다.`,
-  },
-  {
     id: 'gov', name: '정부 표준 보고서', hint: '표지·목차가 있는 여러 쪽 보고서',
     fields: [TITLE, { k: 'org', label: '기관명', ph: '○○시' }, DEPT, DATE],
     options: f => ({ preset: '개조식', cover: { date: val(f, 'date', D), org: val(f, 'org'), ...(f.dept?.trim() ? { dept: f.dept.trim() } : {}) }, toc: true }),
