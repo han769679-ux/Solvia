@@ -33,10 +33,14 @@ figure{border:1px solid #555}
 figure div{aspect-ratio:4/3;display:grid;place-items:center;color:#666;border-bottom:1px solid #555}
 figcaption{padding:8px 10px;font-size:14px}
 .end{text-align:right;margin-top:32px}
-@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;margin:0;break-after:page}}
+#app{display:block;margin:0 auto 16px;min-height:44px;padding:0 20px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
+#app[hidden]{display:none}
+#app:focus-visible{outline:3px solid #c9a85c;outline-offset:2px}
+@media print{#app{display:none}body{background:#fff;padding:0}.sheet{box-shadow:none;margin:0;break-after:page}}
 </style>
 </head>
 <body>
+<button id="app" type="button" hidden></button>
 <main>
 <article class="sheet">
 <h1>○○ 용역 결과보고서</h1>
@@ -95,6 +99,35 @@ for(const n of '①②③④')box.insertAdjacentHTML('beforeend',`<figure><div>�
 const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT),t=[];
 while(w.nextNode())if(w.currentNode.data.includes('○○'))t.push(w.currentNode);
 for(const node of t){const f=document.createDocumentFragment();node.data.split(/(○{2,})/).forEach((s,i)=>{if(i%2){const b=document.createElement('b');b.className='x';b.textContent=s;f.append(b)}else f.append(s)});node.replaceWith(f)}
+</script>
+<script type="module">
+function drawIcon(){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#1b2a41';g.beginPath();g.roundRect(8,8,240,240,52);g.fill();
+  g.strokeStyle='#d4b46a';g.lineWidth=8;g.stroke();
+  g.fillStyle='#fff';g.fillRect(68,44,120,168);
+  g.fillStyle='#1b2a41';g.fillRect(84,64,88,14);
+  g.lineWidth=6;g.strokeStyle='#1b2a41';g.strokeRect(87,101,18,18);
+  g.beginPath();g.arc(96,146,10,0,7);g.stroke();
+  g.fillRect(86,176,20,6);
+  for(const y of[107,143,176])g.fillRect(118,y,54,6);
+  return c.toDataURL('image/png');
+}
+const desktop=await window.claude?.use?.('desktop');
+if(desktop?.app)desktop.app.dock.setIcon(drawIcon()).catch(console.error);
+else if(desktop?.install){
+  const btn=document.getElementById('app');
+  const offer=state=>{
+    if(state==='opened'||state==='cancelled')return;
+    if(state==='failed'){btn.textContent='설치하지 못했습니다. 다시 누르기';return}
+    const open=state==='installed'&&desktop.install.open;
+    btn.hidden=!(open||state==='available');
+    btn.textContent=open?'설치된 앱 열기':'바탕화면 앱으로 설치';
+    btn.onclick=()=>desktop.install[open?'open':'request']().then(offer,()=>offer('failed'));
+  };
+  offer(await desktop.install.state());
+}
 </script>
 </body>
 </html>
