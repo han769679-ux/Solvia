@@ -117,6 +117,13 @@ const DRAFT = `# 산림 드론방제 용역 결과보고서
   await page.waitForSelector('#status.good');
   assert.match(await page.inputValue('#src'), /정기점검 추진/, '저장한 한글 파일을 다시 읽는다');
 
+  await page.click('#tabs button:nth-child(8)');
+  await page.click('#kinds button:nth-child(2)');
+  assert.equal(await page.textContent('#h-write'), 'ASF 보고서');
+  assert.equal(await page.getAttribute('#tabs button:nth-child(8)', 'aria-selected'), 'true');
+  await page.waitForTimeout(700);
+  await save('asf');
+
   for (const [i, id] of ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'dronelog', 'wildlife', 'trip', 'result', 'gov'].entries()) {
     await page.click(`#tabs button:nth-child(${i + 1})`);
     await page.waitForTimeout(500);

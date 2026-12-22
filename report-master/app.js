@@ -20,6 +20,8 @@ let current = null;
 let desktop = null;
 
 const type = () => TYPES.find(t => t.id === state.type) || TYPES[0];
+const MAIN = TYPES.filter(t => !t.sub);
+const tabOf = t => t.sub || t.id;
 const fields = (t = type()) => ({ ...Object.fromEntries(t.fields.filter(f => f.init).map(f => [f.k, f.init])), ...(state.fields[t.id] || {}) });
 const body = (t = type()) => state.docs[t.id] ?? t.blank(fields(t));
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 위와 같음 */ } };
@@ -82,7 +84,14 @@ function showChecks() {
 /* 화면 */
 function showType() {
   const t = type();
-  for (const b of $('tabs').children) { const on = b.dataset.id === t.id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  for (const b of $('tabs').children) { const on = b.dataset.id === tabOf(t); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  const kinds = TYPES.filter(k => tabOf(k) === tabOf(t));
+  $('kinds').hidden = kinds.length < 2;
+  $('kinds').replaceChildren(...(kinds.length < 2 ? [] : kinds.map(k => {
+    const b = el('button', { type: 'button', textContent: k.choice, onclick: () => { setState({ type: k.id }); showType(); } });
+    b.setAttribute('aria-pressed', k.id === t.id);
+    return b;
+  })));
   $('h-write').textContent = t.name;
   $('hint').textContent = t.hint;
   $('photobox').hidden = !t.photos;
@@ -251,8 +260,8 @@ async function save() {
 }
 
 /* 연결 */
-$('tabs').append(...TYPES.map(t => {
-  const b = el('button', { textContent: t.name, title: t.hint, onclick: () => { setState({ type: t.id }); showType(); } });
+$('tabs').append(...MAIN.map(t => {
+  const b = el('button', { textContent: t.tab || t.name, title: t.hint, onclick: () => { setState({ type: t.id }); showType(); } });
   b.dataset.id = t.id;
   b.setAttribute('role', 'tab');
   return b;
@@ -260,7 +269,7 @@ $('tabs').append(...TYPES.map(t => {
 $('tabs').onkeydown = e => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!step) return;
-  const i = (TYPES.indexOf(type()) + step + TYPES.length) % TYPES.length;
+  const i = (MAIN.findIndex(t => t.id === tabOf(type())) + step + MAIN.length) % MAIN.length;
   $('tabs').children[i].click();
   $('tabs').children[i].focus();
 };

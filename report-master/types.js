@@ -328,7 +328,7 @@ ${NOUN}`,
 - 체험활동: ${B}`,
   },
   {
-    id: 'wildlife', name: '조수차단 보고서', hint: '새·멧돼지 등 유해 야생동물 피해 차단 결과', photos: true,
+    id: 'wildlife', name: '조수차단 보고서', tab: '조수차단·ASF', choice: '조수차단', hint: '새·멧돼지 등 유해 야생동물 피해 차단 결과', photos: true,
     fields: [TITLE, { k: 'period', label: '작업 기간', ph: '2026. 9. 1. ~ 11. 30.' }, { k: 'place', label: '대상 지역', ph: '○○면 ○○리 농경지 일원' }, DEPT, AUTHOR, DATE],
     options: withInfo('보고서'),
     guide: `새·멧돼지·고라니 등 유해 야생동물의 피해를 막은 작업의 결과보고서. 장(##)은 쓰지 않고 ###로만 구성.
@@ -361,6 +361,48 @@ ${NOUN}`,
 - ${B}
 
 ### 문제점 및 향후 계획
+
+- ${B}`,
+  },
+  {
+    id: 'asf', sub: 'wildlife', name: 'ASF 보고서', choice: 'ASF(아프리카돼지열병)', hint: '야생멧돼지 폐사체 수색·방역 등 ASF 대응 결과', photos: true,
+    fields: [TITLE, { k: 'period', label: '활동 기간', ph: '2026. 9. 1. ~ 11. 30.' }, { k: 'place', label: '대상 지역', ph: '○○면 ○○리 산림 일원' }, DEPT, AUTHOR, DATE],
+    options: withInfo('보고서'),
+    guide: `아프리카돼지열병(ASF) 대응 활동 결과보고서. 장(##)은 쓰지 않고 ###로만 구성.
+- 순서: ### 활동 개요(기간·대상 지역·목적·투입 인력과 장비를 "항목: 값"으로) → ### 활동 실적 → ### 발견 및 검사 결과 → ### 방역 조치 → ### 특이사항 및 향후 계획
+- 활동 실적은 | 구분 | 실적 | 비고 | 표(수색 면적, 비행 횟수와 시간, 울타리 점검, 소독 등). 자료에 있는 활동만 줄로 만듦
+- 폐사체·개체 발견, 시료 채취, 검사 결과(양성·음성)는 자료에 있는 것만. 말이 없으면 ○○로 두고 "음성", "이상 없음"이라고 지어내지 않음
+- 발견 위치·신고·인계 절차와 법령도 자료에 적힌 것만
+- 사진대지는 앱이 자동으로 붙이므로 쓰지 않음
+${NOUN}`,
+    blank: f => `# ${val(f, 'title', 'ASF 대응 활동 결과보고')}
+
+> 아프리카돼지열병(ASF) 대응 활동 결과를 다음과 같이 보고하고자 함
+
+### 활동 개요
+
+- 기간: ${val(f, 'period', D)}
+- 대상 지역: ${val(f, 'place')}
+- 목적: ${B}
+- 투입 인력·장비: ${B}
+
+### 활동 실적
+
+| 구분 | 실적 | 비고 |
+| --- | --- | --- |
+| 수색 면적 | ${B} | ${B} |
+| 드론 비행 | ${B} | ${B} |
+
+### 발견 및 검사 결과
+
+- 발견 내용: ${B}
+- 검사 결과: ${B}
+
+### 방역 조치
+
+- ${B}
+
+### 특이사항 및 향후 계획
 
 - ${B}`,
   },
@@ -583,5 +625,5 @@ ${NOUN}`,
 ];
 
 // 화면 탭 차례: 윗줄은 계획·회의·공문, 아랫줄은 현장 기록과 결과 보고
-const ORDER = ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'dronelog', 'wildlife', 'trip', 'result', 'gov', 'assetta'];
+const ORDER = ['plan', 'review', 'brief', 'minutes', 'letter', 'bizletter', 'dronelog', 'wildlife', 'asf', 'trip', 'result', 'gov', 'assetta'];
 export const TYPES = ORDER.map(id => ALL.find(t => t.id === id));

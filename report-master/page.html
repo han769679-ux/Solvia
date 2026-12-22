@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>공무원 보고서 MASTER</title>
-<meta name="claude:search" content="공무원 서식 탭(추진계획서, 검토보고서, 1쪽 보고, 회의록, 공문, 업체 공문, 드론 운용일지, 조수차단 보고서, 출장보고서, 결과보고서, 정부 표준 보고서, 가로 발표형 아쎄따 보고서)을 고르고 글을 붙여넣으면 공무원 문체로 자동 작성해 한글(HWPX)이나 파워포인트 파일로 저장하는 앱">
+<meta name="claude:search" content="공무원 서식 탭(추진계획서, 검토보고서, 1쪽 보고, 회의록, 공문, 업체 공문, 드론 운용일지, 조수차단·ASF 보고서, 출장보고서, 결과보고서, 정부 표준 보고서, 가로 발표형 아쎄따 보고서)을 고르고 글을 붙여넣으면 공무원 문체로 자동 작성해 한글(HWPX)이나 파워포인트 파일로 저장하는 앱">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <style>/*CSS*/</style>
 </head>
@@ -19,6 +19,7 @@
     <section class="panel" aria-labelledby="h-write">
       <h2 id="h-write"></h2>
       <p class="muted" id="hint"></p>
+      <div class="kinds" id="kinds" role="group" aria-label="보고서 종류" hidden></div>
       <label for="src">글 붙여넣기</label>
       <p class="small muted" id="src-help">메모, 카톡, 메일, 예전 보고서를 순서 없이 그대로 넣으세요.</p>
       <textarea id="src" rows="11" aria-describedby="src-help" spellcheck="false"></textarea>
