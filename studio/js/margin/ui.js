@@ -1,7 +1,8 @@
 // 마진 계산기 화면: 판매처(스마트스토어·토스쇼핑·쿠팡)별 수수료율로 과일 중량별 순수익을 계산한다.
 // 원가·판매가는 이 기기 브라우저에만 저장한다.
 
-import { calcRow, calcReview, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber } from './calc.js';
+import { calcRow, calcReview, calcSettlement, SETTLE_COSTS, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber } from './calc.js';
+import { parseSettlement } from './settle-paste.js';
 import { LINES, getLine } from '../line.js';
 import { $, setStatus, confirmDialog } from '../ui.js';
 
@@ -19,7 +20,7 @@ const emptySheet = (name, line) => ({
 
 function load() {
   // shortcut: 수수료율 기본값은 셀스위치온 화면의 쿠팡 10.6%만 넣었다. 스마트스토어·토스는 판매자센터 공지 확인 후 대표님이 입력.
-  const base = { channel: 'smartstore', fees: { smartstore: '', toss: '', coupang: '10.6' }, sheets: [], sheetId: '' };
+  const base = { channel: 'smartstore', fees: { smartstore: '', toss: '', coupang: '10.6' }, sheets: [], sheetId: '', settle: {}, settleLog: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return saved && typeof saved === 'object' ? { ...base, ...saved, fees: { ...base.fees, ...saved.fees } } : base;
@@ -177,6 +178,66 @@ export function createMarginPanel() {
     return { box, update };
   }
 
+  function settleBox() {
+    const cur = () => state.settle?.[getLine()] ?? {};
+    const set = (key) => (v) => { state.settle = { ...state.settle, [getLine()]: { ...cur(), [key]: v } }; save(); };
+    const out = el('p', { className: 'ord-alert', id: 'settle-result' });
+    const log = el('div', { className: 'stack' });
+    const dateInput = (key, label) => el('label', { className: 'field' }, label,
+      el('input', { type: 'date', value: cur()[key] ?? '', onchange: (e) => set(key)(e.target.value) }));
+    const update = () => {
+      const r = calcSettlement(cur());
+      out.textContent = r.sales
+        ? `진짜 순수익 ${won(r.net)} · 순수익률 ${percent(r.rate)} (체험단 빼기 전 ${won(r.beforeReview)})`
+        : '판매금액을 넣으면 순수익이 나옵니다.';
+      out.className = `ord-alert ord-alert--${r.sales && r.net >= 0 ? 'ok' : 'warn'}`;
+    };
+    const renderLog = () => {
+      const mine = (state.settleLog ?? []).filter((x) => x.line === getLine());
+      log.replaceChildren(...mine.map((x) => el('div', { className: 'row' },
+        el('span', { className: 'margin-target', textContent: `${x.from} ~ ${x.to}  순수익 ${won(x.net)} (${percent(x.rate)})` }),
+        el('button', { type: 'button', className: 'btn btn--ghost', textContent: '지우기', ariaLabel: `${x.from} ~ ${x.to} 기록 지우기`,
+          onclick: async () => {
+            if (!(await confirmDialog(`${x.from} ~ ${x.to} 기록을 지울까요?`))) return;
+            state.settleLog = state.settleLog.filter((y) => y !== x); save(); renderLog();
+          } }))));
+    };
+    const keep = () => {
+      const c = cur();
+      if (!c.from || !c.to) { setStatus('기간(시작·끝)을 넣어 주세요.', 'error'); return; }
+      const r = calcSettlement(c);
+      const rec = { line: getLine(), from: c.from, to: c.to, net: r.net, rate: r.rate };
+      state.settleLog = [...(state.settleLog ?? []).filter((x) => !(x.line === rec.line && x.from === rec.from && x.to === rec.to)), rec];
+      save(); renderLog(); setStatus('이 기간 순수익을 기록했습니다.', 'ok');
+    };
+    const paste = el('textarea', { rows: 4, ariaLabel: '정산 엑셀 붙여넣기', placeholder: '쿠팡 윙·토스쇼핑 판매자센터 정산 엑셀에서 제목 줄부터 끝까지 복사해 여기에 붙여 넣으세요' });
+    const pasteNote = el('p', { className: 'small', id: 'settle-paste-note' });
+    const readPaste = () => {
+      const r = parseSettlement(paste.value);
+      if (!r.ok) { pasteNote.textContent = r.message; pasteNote.className = 'small ord-alert ord-alert--warn'; return; }
+      state.settle = { ...state.settle, [getLine()]: { ...cur(), sales: String(r.sales), fee: String(r.fee), refund: String(r.refund) } };
+      save();
+      state.settleNote = `판매 ${r.count}건·반품 ${r.returns}건을 읽었습니다. 읽은 칸: ${r.found.join(', ')}. 원가·체험단·광고비는 직접 넣어 주세요.`;
+      render();
+    };
+    const box = el('details', { className: 'margin-box', id: 'settle-box', open: Boolean(cur().sales) },
+      el('summary', { textContent: '기간별 진짜 순수익 — 정산서 숫자로 계산' }),
+      el('p', { className: 'small muted', textContent: '쿠팡·토스 정산 내역과 발주 결제 내역의 기간 합계를 넣으세요. 광고비·부분 환불까지 빼서 실제로 남은 돈을 봅니다. 마이너스로 적어도 빼는 돈으로 계산합니다. 이 기기에만 저장됩니다.' }),
+      el('div', { className: 'grid2' }, dateInput('from', '시작'), dateInput('to', '끝')),
+      el('label', { className: 'field' }, '쿠팡·토스쇼핑 정산 엑셀 붙여넣기 (판매금액·수수료·반품 환불이 채워집니다)', paste),
+      el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn btn--ghost', textContent: '정산표 읽기', onclick: readPaste })),
+      pasteNote,
+      el('div', { className: 'grid2' },
+        el('label', { className: 'field' }, '판매금액(판매가 합계 − 셀러 할인)', numInput('판매금액', cur().sales ?? '', set('sales'))),
+        ...SETTLE_COSTS.map(([k, label]) => el('label', { className: 'field' }, label, numInput(label, cur()[k] ?? '', set(k))))),
+      out,
+      el('div', { className: 'row' }, el('button', { type: 'button', className: 'btn', textContent: '이 기간 기록하기', onclick: keep })),
+      log);
+    if (state.settleNote) { pasteNote.textContent = state.settleNote; pasteNote.className = 'small ord-alert ord-alert--ok'; delete state.settleNote; }
+    renderLog();
+    return { box, update };
+  }
+
   async function removeSheet() {
     const s = sheet();
     if (!(await confirmDialog(`"${s.name}" 시트를 지울까요? 넣은 원가·판매가도 함께 지워집니다.`))) return;
@@ -218,6 +279,7 @@ export function createMarginPanel() {
     } else {
       refresh = () => { $('#margin-rate-note').textContent = ''; };
     }
+    const settle = settleBox();
     root.replaceChildren(...[
       el('p', { className: 'small muted', textContent: taxable()
         ? '드론 상품은 부가세 10% 과세 상품입니다. 판매가·매입가는 부가세 포함 금액으로 넣으세요. 판매가 속 부가세에서 매입가·수수료에 낸 부가세를 빼고 남는 금액을 "낼 부가세"로 계산합니다(일반과세자 기준). 금액은 이 기기에만 저장됩니다.'
@@ -228,7 +290,10 @@ export function createMarginPanel() {
         ? '과일 이름을 넣고 [생성]을 누르면 1·2·3·5kg 줄이 만들어집니다. 줄마다 이름·금액을 고치거나 지울 수 있습니다.'
         : '상품 이름을 넣고 [생성]을 누르면 줄이 하나 생깁니다. 구성(예: 10m, 50m)마다 [+ 줄 추가]로 늘리세요.' }),
       ...parts,
+      settle.box,
     ].filter(Boolean));
+    const sheetRefresh = refresh;
+    refresh = () => { sheetRefresh(); settle.update(); };
     refresh();
   }
 

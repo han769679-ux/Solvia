@@ -55,3 +55,47 @@ test('calcRow taxable: VAT on sale minus VAT on cost and fee (일반과세자)',
   assert.deepEqual(rowsForProduct(' FPV 안테나 ').map((x) => x.name), ['FPV 안테나']);
   assert.deepEqual(rowsForProduct(''), []);
 });
+
+test('calcSettlement subtracts every cost from sales, minus signs ignored', async () => {
+  const { calcSettlement } = await import('../js/margin/calc.js');
+  const r = calcSettlement({ sales: '1,000,000', fee: 100000, refund: '-20,000', cost: 500000, loss: 10000, review: 50000, ads: 30000, etc: '' });
+  assert.equal(r.net, 290000);
+  assert.equal(r.beforeReview, 340000);
+  assert.equal(r.rate, 0.29);
+  assert.equal(calcSettlement({}).rate, null);
+});
+
+test('parseSettlement sums sales minus discount, fees, and returns from a pasted settlement table', async () => {
+  const { parseSettlement } = await import('../js/margin/settle-paste.js');
+  const text = [
+    '정산 내역 2026-11',
+    '주문번호\t매출구분\t판매액\t셀러할인쿠폰\t판매수수료\t판매수수료 VAT',
+    '1\t판매\t30,000\t2,000\t-3,180\t-318',
+    '2\t판매\t20,000\t0\t-2,120\t-212',
+    '3\t반품\t-20,000\t0\t2,120\t212',
+    '합계\t\t30,000\t2,000\t-3,180\t-318',
+  ].join('\n');
+  const r = parseSettlement(text);
+  assert.equal(r.ok, true);
+  assert.equal(r.sales, 48000);
+  assert.equal(r.refund, 20000);
+  assert.equal(r.fee, 3498);
+  assert.equal(r.count, 2);
+  assert.equal(r.returns, 1);
+  assert.deepEqual(r.found, ['판매액', '셀러할인쿠폰', '판매수수료', '판매수수료 VAT', '매출구분']);
+  assert.equal(parseSettlement('아무 글').ok, false);
+});
+
+test('parseSettlement reads a Toss-style table: product amount first, platform discount kept', async () => {
+  const { parseSettlement } = await import('../js/margin/settle-paste.js');
+  const text = [
+    '주문번호\t주문상태\t상품금액\t결제금액\t판매자 할인\t토스 부담 할인\t판매수수료\t정산예정금액',
+    'A1\t구매확정\t30,000\t27,000\t1,000\t2,000\t2,700\t24,300',
+    'A2\t반품완료\t10,000\t10,000\t0\t0\t-1,000\t-9,000',
+  ].join('\n');
+  const r = parseSettlement(text);
+  assert.deepEqual(r.found, ['상품금액', '판매자 할인', '판매수수료', '주문상태']);
+  assert.equal(r.sales, 29000);
+  assert.equal(r.refund, 10000);
+  assert.equal(r.fee, 1700);
+});

@@ -75,3 +75,25 @@ export function rowsForProduct(product) {
   const name = String(product ?? '').trim();
   return name ? [{ name, cost: '', price: '', finalPrice: '', qty: '' }] : [];
 }
+
+/** 기간 정산 항목(빼는 돈). 판매금액에서 이 항목을 모두 빼면 진짜 순수익. */
+export const SETTLE_COSTS = Object.freeze([
+  ['fee', '수수료(정산서 기준, 배송비 수수료 포함)'],
+  ['refund', '반품 환불(판매처가 고객에게 돌려준 금액)'],
+  ['cost', '원가(거래처 발주 결제 합계)'],
+  ['loss', '반품·취소 손실(결제했는데 거래처에서 못 돌려받은 발주액)'],
+  ['review', '체험단 비용(진행비·배송비·수수료)'],
+  ['ads', '광고비'],
+  ['etc', '부분 환불·기타 비용'],
+]);
+
+/**
+ * 기간 진짜 순수익 = 판매금액 − 빼는 돈 전부. 체험단 빼기 전 금액도 같이 준다.
+ * @param {Record<string, any>} f sales(판매가 합계 − 셀러 할인)와 SETTLE_COSTS 키
+ */
+export function calcSettlement(f) {
+  const sales = toNumber(f.sales);
+  const costs = Object.fromEntries(SETTLE_COSTS.map(([k]) => [k, Math.abs(toNumber(f[k]))]));
+  const net = sales - Object.values(costs).reduce((a, b) => a + b, 0);
+  return { sales, costs, net, beforeReview: net + costs.review, rate: sales > 0 ? net / sales : null };
+}

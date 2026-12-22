@@ -100,3 +100,26 @@ test('checkPastedEvidence rejects short text and the prompt itself', () => {
   assert.match(checkPastedEvidence(buildChatResearchPrompt(product)), /명령문이 붙여/);
   assert.equal(checkPastedEvidence('| 주장 | 신호등 | 출처 |\n|---|---|---|\n'.repeat(5)), '');
 });
+
+test('과일이면 근거·콘티 명령문에 당도(브릭스)·한 알 무게 같은 리뷰 필수 항목이 들어간다', async () => {
+  const { buildEvidencePrompt: ev, buildContiPrompt: co } = await import('../js/prompts.js');
+  const product = { name: '사과', claims: ['아삭함'] };
+  assert.match(ev(product, { fruit: true }), /브릭스/);
+  assert.match(ev(product, { fruit: true }), /나쁜 후기/);
+  assert.match(co(product, '근거', { fruit: true }), /한 알 무게/);
+  assert.match(co(product, '근거', { fruit: true }), /상세페이지 참조"로 넘기지/);
+  assert.doesNotMatch(ev(product), /브릭스/);
+  assert.doesNotMatch(co(product, '근거'), /브릭스/);
+});
+
+test('과일이면 시안 명령문에 모범 시안이 붙고, 가상 숫자를 베끼지 말라고 한다', async () => {
+  const { buildMockupPrompt: mk } = await import('../js/prompts.js');
+  const fruit = mk({ fruit: true });
+  assert.match(fruit, /이 상자의 사과/);
+  assert.match(fruit, /절대 베끼지 말고/);
+  assert.doesNotMatch(fruit, /data:image/);
+  assert.match(fruit, /보정 없이 찍은/);
+  assert.match(fruit, /사진 3장/);
+  assert.doesNotMatch(fruit, /상세페이지 참조<\/td>/);
+  assert.doesNotMatch(mk(), /모범 시안/);
+});
