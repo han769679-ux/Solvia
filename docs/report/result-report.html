@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>용역 결과보고서 양식 · 쏠비아(SOLVIA)</title>
+<meta name="claude:search" content="쏠비아(SOLVIA)의 용역 결과보고서 빈 양식. 보고 개요부터 사진대지까지 □ ○ - ※ 개조식으로 짜였고, 채워야 할 자리는 빨간 ○○로 표시된 A4 종이 모양 문서.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--desk:#d6dbe2;--paper:#fff;--ink:#14171c;--navy:#1b2a41;--blank:#b3231a;--tint:#e3e8f4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--desk);color:var(--ink);font:400 16px/1.75 "Nanum Myeongjo",serif;word-break:keep-all;padding:24px 12px}
+.sheet{background:var(--paper);max-width:794px;min-height:1000px;margin:0 auto 24px;padding:clamp(20px,8vw,72px);box-shadow:0 2px 10px #0003}
+h1,h2,h3,th,figcaption b{font-family:"Noto Sans KR",sans-serif}
+h1{font-size:clamp(22px,5vw,30px);font-weight:900;text-align:center;border-block:3px solid var(--navy);padding:14px 0}
+.lead{background:var(--tint);border:1px solid var(--navy);padding:12px 16px;margin-top:8px;font-weight:800}
+h2{font-size:20px;color:#fff;background:var(--navy);padding:5px 14px;margin:36px 0 14px}
+h3{font-size:17px;margin:14px 0 4px}
+h3::before{content:"□ "}
+ul{list-style:none}
+li{padding-left:1.4em;text-indent:-1.4em;margin-left:.5em}
+li::before{content:"○";display:inline-block;width:1.4em;text-indent:0}
+li ul{text-indent:0}
+li li::before{content:"-"}
+.note{margin-left:2.6em;font-size:14px}
+b.x{color:var(--blank);font-weight:800}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:420px;border-collapse:collapse;margin-top:6px;font-size:14px;border-top:2px solid var(--ink)}
+th,td{border:1px solid #555;padding:6px 8px;text-align:center}
+th{background:var(--tint)}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+figure{border:1px solid #555}
+figure div{aspect-ratio:4/3;display:grid;place-items:center;color:#666;border-bottom:1px solid #555}
+figcaption{padding:8px 10px;font-size:14px}
+.end{text-align:right;margin-top:32px}
+@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;margin:0;break-after:page}}
+</style>
+</head>
+<body>
+<main>
+<article class="sheet">
+<h1>○○ 용역 결과보고서</h1>
+<p class="lead">본 용역(○○)의 추진 결과를 다음과 같이 보고하고자 함</p>
+
+<h2>1. 보고 개요</h2>
+<h3>용역 일반</h3>
+<ul>
+<li>용 역 명: ○○</li>
+<li>발주기관: ○○</li>
+<li>수행업체: 쏠비아(SOLVIA)</li>
+<li>용역기간: ○○○○. ○○. ○○.∼○○○○. ○○. ○○.</li>
+<li>계약금액: 금 ○○원(부가가치세 ○○)</li>
+</ul>
+
+<h2>2. 추진 배경</h2>
+<h3>추진 필요성</h3>
+<ul><li>○○<ul><li>○○</li></ul></li></ul>
+<p class="note">※ 근거: ○○</p>
+<h3>추진 목적</h3>
+<ul><li>○○</li></ul>
+
+<h2>3. 추진 실적</h2>
+<h3>과업별 실적</h3>
+<div class="scroll"><table>
+<tr><th>과업</th><th>계획</th><th>실적</th><th>비고</th></tr>
+<tr><td>○○</td><td>○○</td><td>○○</td><td>○○</td></tr>
+<tr><td>○○</td><td>○○</td><td>○○</td><td>○○</td></tr>
+<tr><td>○○</td><td>○○</td><td>○○</td><td>○○</td></tr>
+</table></div>
+<p class="note">※ 수치는 증빙 자료가 있는 것만 적음</p>
+
+<h2>4. 문제점 및 조치</h2>
+<h3>문제점 ①</h3>
+<ul><li>문제점: ○○<ul><li>원인: ○○</li><li>조치: ○○</li></ul></li></ul>
+<h3>문제점 ②</h3>
+<ul><li>문제점: ○○<ul><li>원인: ○○</li><li>조치: ○○</li></ul></li></ul>
+
+<h2>5. 향후 계획</h2>
+<h3>후속 일정</h3>
+<ul><li>○○○○. ○○.: ○○</li><li>○○○○. ○○.: ○○</li></ul>
+
+<h2>6. 붙임</h2>
+<ul><li>과업지시서 1부.</li><li>○○ 1부.</li><li>사진대지 1부.</li></ul>
+<p class="end">끝.</p>
+</article>
+
+<article class="sheet">
+<h2 style="margin-top:0">7. 사진대지</h2>
+<div class="photos"></div>
+</article>
+</main>
+<script>
+const box=document.querySelector('.photos');
+for(const n of '①②③④')box.insertAdjacentHTML('beforeend',`<figure><div>사진 ${n} 붙이는 곳</div><figcaption><b>일시·장소</b> ○○<br><b>내용</b> ○○</figcaption></figure>`);
+const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT),t=[];
+while(w.nextNode())if(w.currentNode.data.includes('○○'))t.push(w.currentNode);
+for(const node of t){const f=document.createDocumentFragment();node.data.split(/(○{2,})/).forEach((s,i)=>{if(i%2){const b=document.createElement('b');b.className='x';b.textContent=s;f.append(b)}else f.append(s)});node.replaceWith(f)}
+</script>
+</body>
+</html>
