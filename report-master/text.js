@@ -1,0 +1,107 @@
+// 원고 다루기: 표기 다듬기, 고치기 칸 글 ↔ 원고, 자료에 없는 숫자 찾기, 점검 모으기
+import rules from './vendor/hangeul-gosu-rules.json';
+
+const CELL_PAD = 600; // 칸 안쪽 여백(1/7200인치)
+const day = (y, m, d) => `${y}. ${+m}. ${+d}.`;
+
+/** AI 답에서 원고만 남기고, 뜻이 바뀌지 않는 표기만 고친다. */
+export function tidy(raw) {
+  const fenced = raw.match(/```[a-z]*\n([\s\S]*?)```/);
+  const start = (fenced ? fenced[1] : raw).replace(/\r/g, '');
+  const at = start.search(/^# /m);
+  return (at > 0 ? start.slice(at) : start)
+    .replace(/\*\*/g, '')
+    .replace(/(\d)\s*[–—]\s*(?=\d)/g, '$1~')
+    .replace(/\s*[–—]\s*/g, ', ')
+    .replace(/(20\d\d)-(\d{1,2})-(\d{1,2})(?!\d)/g, (_, y, m, d) => day(y, m, d))
+    .replace(/(20\d\d)\.\s*(\d{1,2})\.\s*(\d{1,2})(?!\d)\.?/g, (_, y, m, d) => day(y, m, d))
+    .replace(/([가-힣]) :(?= )/g, '$1:')
+    .replace(/ *[~∼～] */g, '~')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
+}
+
+const TO_EDIT = [[/^# /, '[제목] '], [/^> ?/, '[요지] '], [/^### /, '□ '], [/^## /, '■ '], [/^- /, '○ '], [/^ {2,3}- /, '  - '], [/^ {4,}- /, '    · ']];
+const FROM_EDIT = [[/^\[제목\] ?/, '# '], [/^\[요지\] ?/, '> '], [/^■ ?/, '## '], [/^□ ?/, '### '], [/^\s*[○ㅇ] /, '- '], [/^\s*[·ㆍ] ?/, '    - '], [/^\s*- /, '  - ']];
+const swap = table => text => text.split('\n').map(line => {
+  const hit = table.find(([re]) => re.test(line));
+  return hit ? line.replace(hit[0], hit[1]) : line;
+}).join('\n');
+export const toEdit = swap(TO_EDIT);
+/** 제목·장·목록·표 사이의 빈 줄이 빠져도 모양이 무너지지 않게 채운다. */
+export const fromEdit = text => {
+  const kind = l => (/^(#|>)/.test(l) ? 'head' : /^\s*- /.test(l) ? 'list' : /^\|/.test(l) ? 'table' : 'text');
+  const out = [];
+  for (const line of swap(FROM_EDIT)(text).split('\n')) {
+    const prev = out.at(-1);
+    if (line.trim() && prev?.trim() && (kind(line) !== kind(prev) || kind(line) === 'head')) out.push('');
+    out.push(line);
+  }
+  return out.join('\n');
+};
+
+const digits = s => (s.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []).map(n => String(+n));
+/** 결과에는 있는데 자료에는 없는 숫자 */
+export function strayNumbers(md, source) {
+  const known = new Set(digits(source));
+  for (const m of source.matchAll(/오후\s*(\d{1,2})/g)) known.add(String(+m[1] + 12));
+  const body = md.replace(/\d+부\./g, '').replace(/[1-9]안(?![가-힣])/g, '').replace(/:00(?!\d)/g, '');
+  return [...new Set(digits(body))].filter(n => !known.has(n));
+}
+
+const toRe = p => new RegExp(p.replace(/\\U([0-9A-F]{8})/g, (_, h) => `\\u{${h.replace(/^0+/, '')}}`), 'gmu');
+const PLAN_LIKE = ['plan', 'gov'];
+/** 한글 고수의 문체·표기 규칙 점검 */
+export function gosuCheck(md, typeId) {
+  const plain = md.split('\n').map(l => l.replace(/^\s*(#+|>|-|\|)\s*/, '')).join('\n');
+  const run = (list, must) => list.flatMap(r => {
+    if (r.only && !PLAN_LIKE.includes(typeId)) return [];
+    const unit = r.per_sent ? plain.split(/\n|(?<=다)\. /) : r.per_para ? plain.split('\n') : [plain];
+    const need = r.per_sent || r.per_para || r.per_doc || 1;
+    const hit = unit.map(u => u.match(toRe(r.p)) || []).find(m => m.length >= need);
+    return hit ? [{ must, match: hit[0].trim(), message: r.why, suggest: r.fix, by: '한글 고수' }] : [];
+  });
+  return [...run(rules.block, true), ...run(rules.warn, false)];
+}
+
+/** 한글 고수 + Kordoc 점검을 하나로 */
+export function checkAll(md, type, preset, source, gate) {
+  const g = gate(md, { preset, document: true });
+  const kordoc = [...g.blocking, ...g.advisory]
+    .map(f => ({ must: f.severity === 'error', match: f.match, message: f.message.replace(/ — /g, ', '), suggest: f.suggest, by: 'Kordoc' }));
+  const stray = source.trim() ? strayNumbers(md, source).map(n => ({ must: true, match: n, message: '붙여넣은 글에 없는 숫자', suggest: '맞는 숫자인지 확인하거나 ○○로 비워 두세요', by: '숫자 확인' })) : [];
+  return [...stray, ...gosuCheck(md, type.id), ...kordoc].sort((a, b) => b.must - a.must);
+}
+
+export const blanks = md => (md.match(/○{2,}/g) || []).length;
+
+/** 사진대지: 두 장씩 한 줄, 홀수면 오른쪽 칸을 비운다 */
+export function photoSheet(photos, inChapters) {
+  if (!photos.length) return '';
+  const cell = s => (s || '').replace(/[|\n]/g, ' ').trim() || '○○';
+  const rows = [];
+  for (let i = 0; i < photos.length; i += 2) {
+    const [a, b] = [photos[i], photos[i + 1]];
+    rows.push(`| ![사진](${a.url}) | ${b ? `![사진](${b.url})` : ''} |\n| --- | --- |\n| 사진 ${i + 1}. ${cell(a.caption)} | ${b ? `사진 ${i + 2}. ${cell(b.caption)}` : ''} |`);
+  }
+  return `\n\n${inChapters ? '##' : '###'} 사진대지\n\n${rows.join('\n\n')}`;
+}
+
+/** Kordoc은 표 칸 속 사진을 칸 너비로 줄이지 않아 잘린다. 사진 표를 반씩 나누고 사진 크기를 칸에 맞춘다. */
+export function fitPhotos(xml) {
+  return xml.replace(/<hp:tbl\b(?:(?!<hp:tbl\b)[\s\S])*?<\/hp:tbl>/g, tbl => {
+    if (!tbl.includes('<hp:pic')) return tbl;
+    const [w1, w2] = [...tbl.matchAll(/<hp:cellSz width="(\d+)"/g)].map(m => +m[1]);
+    const half = Math.floor((w1 + w2) / 2);
+    return tbl.replace(/<hp:cellSz width="\d+"/g, `<hp:cellSz width="${half}"`).replace(/<hp:pic\b[\s\S]*?<\/hp:pic>/g, pic => {
+      const [, w, h] = pic.match(/<hp:orgSz width="(\d+)" height="(\d+)"/);
+      const k = (half - CELL_PAD) / w;
+      if (k >= 1) return pic;
+      const size = { [w]: Math.round(w * k), [h]: Math.round(h * k), [Math.floor(w / 2)]: Math.round(w * k / 2), [Math.floor(h / 2)]: Math.round(h * k / 2) };
+      return pic.replace(/"(\d+)"/g, (all, n) => (n in size ? `"${size[n]}"` : all));
+    });
+  });
+}
+
+/** Kordoc이 요지 줄 맨 앞 ○ 하나를 부호로 보고 지우므로 하나 더 붙여 넘긴다. */
+export const forKordoc = md => md.replace(/^> (?=○○)/gm, '> ○');
