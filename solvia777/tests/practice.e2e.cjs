@@ -9,7 +9,7 @@ function fakeClaude(){
   const T = ['좁은 자리에 다는 안테나','이런 점이 불편하셨죠?','커넥터부터 확인하세요','이런 곳에 씁니다','옵션 비교','사양','구성품','연결 전 확인','사용 순서','확인할 수 있는 정보','자주 묻는 질문','교환·반품·A/S'];
   const B = {0:'SMA 커넥터, 길이 50mm\n무게 8g', 1:'커넥터가 안 맞았다\n길이를 몰랐다', 2:'SMA와 RP-SMA는 모양이 비슷해도\n서로 맞지 않습니다', 3:'FPV 취미\n교육 실습', 7:'SMA 단자가 있는 2.4GHz 장비용\nRP-SMA 단자에는 맞지 않습니다', 8:'전원을 끕니다\n단자 모양을 확인합니다\n손으로 돌려 끼웁니다\n전원을 켭니다', 9:'사양은 공급처 자료 기준\nKC 정보는 확인 필요', 10:'Q RP-SMA에도 맞나요? 맞지 않습니다\nQ 몇 개 들어 있나요? 안테나 2개입니다', 11:'조건은 확인 필요'};
   const calls = window.__calls = [];
-  const sample = async (p, o) => { calls.push(o?.images ? 'photos' : 'text'); o?.onText?.({text:'주문서'}); return {text: o?.images ? '사진 1: 쓸 수 있음' : '[3 그래서 이 상품] 연결 도식 한 장'}; };
+  const sample = async (p, o) => { calls.push(o?.images ? 'photos' : 'text'); o?.onText?.({text:'주문서'}); return {text: o?.images ? '사진 1: 쓸 수 있음\n빼기: 1, 2\n[다시 맡길 글]\n블록3.png 글자를 빼 주세요' : '[3 그래서 이 상품] 연결 도식 한 장'}; };
   sample.limits = async () => ({webSearch: true, images: true});
   sample.json = async (p, o) => {
     if (p.startsWith('손님 눈 검사')) { calls.push('judge' + (o.images.length > 1)); return {score: 60, bad: ['첫 화면이 약하다'], need: ['단 모습 사진'], fix: [{n: 4, t: '실습과 취미에 씁니다', b: '교육 실습'}, {n: 3, t: '거리가 7km', b: '지어낸 숫자'}, {n: 6, t: '숫자로 확인하세요', b: '표를 지우는 글'}]}; }
@@ -52,6 +52,11 @@ function fakeClaude(){
     assert.equal(await p.inputValue('#bk_p_0'), '0', '첫 화면은 실물 사진이어야 한다');
     assert.deepEqual(await p.evaluate(() => window.__calls), ['research', 'blocks', 'text', 'photos', 'judgetrue', 'names']);
     assert.match(await p.textContent('#ai_out_names'), /연습/);
+    // 불합격 그림은 빠지고 기준 실물은 남는다. 다시 맡길 글과 등록 글이 이어진다
+    assert.equal(await p.inputValue('#bk_p_2') === '1', false, '뺀 그림이 남아 있음');
+    assert.match(await p.textContent('[data-tpl="gptRetry"]'), /블록3\.png 글자를 빼/);
+    assert.match(await p.textContent('[data-tpl="gptAll"]'), /연결 도식 한 장/);
+    assert.match(await p.textContent('[data-tpl="register"]'), /연습 상품입니다[\s\S]*SOLVIA 드론 안테나 연습[\s\S]*검색용 글자/);
     for (const [id, file] of [['#mkPrev', 'detail.jpg'], ['#mkMainPrev', 'main.png']]) {
       const data = await p.evaluate(async s => { const r = await fetch(document.querySelector(s).src); return [...new Uint8Array(await r.arrayBuffer())]; }, id);
       assert.ok(data.length > 5000, id + ' 그림이 비어 있음');
@@ -87,16 +92,29 @@ function fakeClaude(){
     const info = async (id, v) => { await p.evaluate(([id, v]) => { const e = document.querySelector('#m_' + id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); }, [id, v]);
       await p.waitForFunction(() => document.querySelector('#mkChk').textContent); const t = await p.textContent('#mkChk'); return {t, h: Number(t.match(/세로 (\d+)px/)[1])}; };
     const none = await info('when', ''), some = await info('when', '출고: 시험 문구\n두 번째 줄');
-    assert.match(none.t, /"언제 받나요\?" 칸 없음/); assert.match(none.t, /어떤 걸 고를까요\? · 이건 따로 있어야 해요/);
+    assert.match(none.t, /"언제 받나요\?" 칸 없음/); assert.match(none.t, /어떤 걸 고를까요\?\(가격 칸에 합침\) · 이건 따로 있어야 해요/);
     assert.match(some.t, /언제 받나요\?/); assert.doesNotMatch(some.t, /칸 없음 — 아쎄따/); assert.ok(some.h > none.h + 300);
     assert.match(await p.textContent('#mkSeo'), /언제 받나요\? 출고: 시험 문구 \/ 두 번째 줄/);
     assert.equal((await info('when', '')).h, none.h);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로로 넘침');
 
+    // 지피티 장면: 이름으로 제자리에 들어가고, 글자 자리가 어두운 첫 화면은 막고, 대표사진은 늘 실물
+    const pic = color => p.evaluate(async c => { const v = document.createElement('canvas'); v.width = 400; v.height = 600; const x = v.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 400, 600); return v.toDataURL('image/png').split(',')[1]; }, color).then(b => Buffer.from(b, 'base64'));
+    const topOf = () => p.evaluate(async () => { document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); await new Promise(r => { const t = setInterval(() => { if (document.querySelector('#mkChk').textContent) { clearInterval(t); r(); } }, 30); }); const im = new Image(); im.src = document.querySelector('#mkPrev').src; await im.decode(); const c = document.createElement('canvas'); c.width = 860; c.height = 1400; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return [...x.getImageData(430, 1200, 1, 1).data].slice(0, 3); });
+    const n0 = await p.locator('#mkThumbs img').count();
+    await p.setInputFiles('#mkFiles', [{name: '장면1.png', mimeType: 'image/png', buffer: await pic('#101010')}]);
+    await p.waitForFunction(n => document.querySelectorAll('#mkThumbs img').length === n, n0 + 1);
+    assert.match(await p.textContent('#mkThumbs'), /장면1 못 씀/); assert.notDeepEqual((await topOf()).map(v => v < 40), [true, true, true]);
+    await p.setInputFiles('#mkFiles', [{name: '장면1_다시.png', mimeType: 'image/png', buffer: await pic('#c8f0c8')}]);
+    await p.waitForFunction(n => document.querySelectorAll('#mkThumbs img').length === n, n0 + 2);
+    const px = await topOf(); assert.ok(Math.abs(px[0] - 200) < 8 && Math.abs(px[1] - 240) < 8, '장면1이 첫 화면에 없음 ' + px);
+    assert.equal(await p.inputValue('#mkMain'), '0');
+
     // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다
     await p.waitForTimeout(400); await p.reload(); await p.click('.apps a[href="#home"]');
     await p.click('#pracEnd'); await p.waitForTimeout(400);
     assert.deepEqual(await memo(), {name: '진짜 상품', price: '50000'});
+    assert.doesNotMatch(await p.textContent('[data-tpl="register"]'), /연습 상품입니다/);
     assert.equal(await p.locator('#mkThumbs img').count(), 0);
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('solvia777.v1')).checks.staff_0), true);
     assert.equal(await p.locator('#pracGo').isVisible(), true);

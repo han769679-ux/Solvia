@@ -302,6 +302,7 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
         <label class="drop" id="mkDrop"><span>여기로 끌어다 놓거나 눌러서 고르기 · Ctrl+V 붙여넣기</span><input type="file" id="mkFiles" accept="image/*" multiple style="max-width:100%"></label>
         <div class="thumbs" id="mkThumbs"></div>
         <div id="jobsPhotos"></div>
+        <div class="copy" data-tpl="gptRetry"></div>
         <p class="small">사진 1은 대표사진과 첫 화면에 씁니다. 블록별 사진은 아래에서 바꿀 수 있고, 비워 두면 자동 진행이 차례로 넣습니다.</p>
       </div>
       <div class="panel">
@@ -309,17 +310,14 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
         <div class="grid2" id="mkPics"></div>
       </div>
       <div class="panel">
-        <h3 style="margin-top:0">지피티 그림 담당</h3>
-        <p class="small">클로드가 주문서를 쓰고 지피티가 그립니다. 받은 그림과 정리한 사진은 위 1번에 넣으세요. 그림 속 글자는 넣지 않고, 글자는 앱이 이미지 만들 때 얹습니다.</p>
+        <h3 style="margin-top:0">어사이드·지피티에게 그림 맡기기</h3>
+        <p class="small">클로드가 상품에 맞춘 주문서를 쓰면 아래 글에 저절로 들어갑니다. 어사이드에 한 번만 붙여 넣으면 어사이드가 지피티로 사진 정리와 연출 사진까지 만들어 폴더에 모읍니다. 그 폴더의 사진을 위 1번에 모두 넣으세요. 자리는 파일 이름을 보고 앱이 정합니다.</p>
         <div id="jobsGpt"></div>
-        <h3>어사이드에게 폴더째 맡기기 (추천)</h3>
-        <p class="small">어사이드에 지피티를 연결해 두면(① 체크 목록) 사진 폴더를 통째로 맡길 수 있습니다. 어사이드가 지피티에서 사진마다 정리해 오고, 하나 끝날 때마다 대표님께 보여 줍니다.</p>
-        <div class="copy" data-tpl="gptFolder"></div>
-        <h3>지피티에 직접 붙여 넣을 때 (사진을 함께 올리기)</h3>
+        <div class="copy" data-tpl="gptAll"></div>
+        <details><summary class="small">어사이드 없이 지피티에 직접 붙여 넣을 때 (사진을 함께 올리기)</summary>
         <div class="copy" data-tpl="gptMain"></div>
         <div class="copy" data-tpl="gptClean"></div>
-        <div class="copy" data-tpl="gptDiagram"></div>
-        <div class="copy" data-tpl="photo"></div>
+        <div class="copy" data-tpl="gptDiagram"></div></details>
         <div class="warn">지피티 결과는 실물 사진과 나란히 놓고 비교하세요. 부품 개수·커넥터 모양·색·선 길이가 하나라도 다르면 쓰지 않습니다(과장 광고 위험).</div>
       </div>
     </div>
@@ -353,7 +351,7 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
     <ol class="flow">
       <li><b class="n">1</b><div>클로드: 상품명 후보·카테고리·태그 결론 (아래 1번) → <b>대표님은 고르기만</b></div></li>
       <li><b class="n">2</b><div>어사이드: 네이버 쇼핑·키워드도구 조사로 근거 보강 → 결과를 1번에 붙여 넣고 다시 누르면 더 정확</div></li>
-      <li><b class="n">3</b><div>어사이드: 등록 화면 입력, <b>판매중지 상태로 멈춤</b></div></li>
+      <li><b class="n">3</b><div>대표님: ④에서 상세 이미지와 대표사진 내려받기 → 어사이드: 오른쪽 글 하나로 등록 화면 입력, <b>판매중지로 두고 저장 전에 멈춤</b></div></li>
       <li><b class="n">4</b><div>클로드: 저장 전 화면 교차 확인 (아래 2번) → 대표님: 6가지 확인 후 저장 → 판매 시작</div></li>
     </ol>
   </div>
@@ -535,6 +533,21 @@ const reviewText = () => {
   return rows.length ? rows.map((r, i) => `${i + 1}. 불만: ${r.p || '-'} → 답: ${r.a || '확인 필요'} (블록 ${r.b || '?'})`).join('\n') : '(리뷰 표 아직 없음 — 리뷰 분석부터)';
 };
 
+// 777 '사진 중심' 틀에 맞춘 그림 기준. 주문서·다시 맡길 글이 함께 쓴다
+const KEEP = '실물 사진에서는 상품의 색·모양·크기·부품 개수·단자·글자·로고를 절대 바꾸지 마. 새로 그리거나 없는 부품을 더하지 마.';
+const ART = `[모든 그림이 지킬 것]
+- 한 사람이 같은 날 같은 카메라로 찍은 것처럼 빛과 색을 맞춰. 흐린 날 창가 같은 부드러운 자연광, 빛은 한쪽에서만, 눈높이.
+- 바탕은 흰색·옅은 회색·검정 계열로 차분하게. 진한 색은 상품이나 소품 하나에만. 보라·네온·금빛·청록과 주황을 섞은 영화 색감은 쓰지 마.
+- 평범한 한국 어른, 일상복, 하던 일에 집중한 모습. 카메라를 보고 웃지 않게. 피부 결·옷 구김·조금 어질러진 자리는 그대로. 실제 인물이나 유명인과 닮지 않게.
+- 판매 상품은 그리지 마. 드론이 꼭 필요하면 멀리 작게.
+- 글자·숫자·로고·워터마크·뱃지 금지. 군인·무기·위장 무늬·폭발 금지.
+- 3D 그림 같은 광택, 떠 있는 물건, 빛 번짐, 만화 느낌, 매끈한 피부는 다시 만들어.`;
+const defaultOrder = () => `장면1.png (첫 화면, 세로 2:3): ${v('target')} 가운데 한 사람이 "${v('name')}"을 쓰는 자리에 있는 모습. 위쪽 45%는 밝고 단순한 하늘이나 벽으로 비워 둬. 사람은 아래쪽 절반에.
+장면4.png (쓰는 곳, 가로 3:2): 그 일을 하는 손과 작업 자리를 가까이에서. 아래쪽 3분의 1은 어둡고 단순하게.
+
+${ART}`;
+const retryText = () => { const t = ((S.ai.photos || '').split('[다시 맡길 글]')[1] || '').trim(); return /^없음/.test(t) ? '' : t; };
+
 const TPL = {
   firstJob: ['어사이드에게 · 첫 일', () => `네이버 쇼핑에서 "${kw1()}"를 검색해서 광고는 빼고 위에서 10개 상품의 이름, 가격, 카테고리 경로를 표로 정리해 줘.\n조사만 하고 아무것도 누르거나 저장하지 마.`],
   remember: ['어사이드에게 · 기억시키기', () => `방금 한 일을 다음에도 똑같이 할 수 있게 지침으로 정리해 줘. 단계마다 어느 화면에서 무엇을 봤는지 적어 줘.`],
@@ -595,12 +608,42 @@ E. 상위 10개 상품의 상품속성 값
   reviews: ['어사이드에게 · 리뷰 분석', () => `네이버 쇼핑에서 "${kw1()}"와 비슷한 상품 3개를 골라 리뷰를 읽어 줘. 해외 직구 상품도 괜찮아.\n불편했던 점 5개, 바라던 점 5개를 많이 나온 순서로 표로 정리해 줘.\n리뷰 문장은 그대로 옮기지 말고 내용만, 가게 이름은 빼 줘. 아무것도 누르거나 저장하지 마.`],
   plan: ['클로드에게 · 기획', () => `아래 메모와 리뷰 표로 드론 상세페이지를 12블록 순서로 짜 줘.\n순서: 1 첫 화면 → 2 이런 문제 있으셨죠? → 3 그래서 이 상품 → 4 쓰는 곳 → 5 옵션 비교 → 6 사양 → 7 구성품 → 8 호환·연결 → 9 사용 순서·주의 → 10 믿을 이유 → 11 자주 묻는 질문 → 12 교환·반품·A/S\n블록마다 넣을 내용 한 줄, 찍을 사진 하나를 적어 줘. 첫 화면은 3초 안에 살 이유가 보이게.\n군사 연상 문구(군용·전장·재밍·타격)와 근거 없는 단정(완벽 호환·끊김 없는·최장)은 쓰지 마. 메모에 없는 숫자·인증·후기는 "확인 필요"로 표시해 줘.\n\n[메모]\n${memoText()}\n\n[리뷰 표]\n${reviewText()}`],
   copywrite: ['클로드에게 · 문구', () => `블록마다 큰 제목 하나는 짧게, 작은 글은 두 줄로 써 줘.\n상품 설명보다 손님이 얻는 것을 중심으로, 리뷰 불만에 답하듯이. 내가 준 사실만 쓰고 부풀리지 마.\n"프리미엄·혁신적인·완벽한" 같은 꾸밈말 대신 숫자와 사실로. 첫 화면 한 줄, 좋은 점, 자주 묻는 질문은 따로 글자로도 정리해 줘(네이버 검색용).`],
-  gptFolder: ['어사이드에게 · 지피티에 폴더째 맡기기', () => `${v('folder') || '(사진 폴더 주소)'} 폴더의 사진들을 지피티에서 상세페이지용으로 깔끔하게 만들어 줘. 사진마다 따로, 배경만 정리하고 밝기만 맞춰.\n상품 "${v('name')}"의 색·모양·크기·부품 개수·커넥터·글자·로고는 절대 바꾸지 마. 새로 그리거나 없는 부품을 더하지 마. 그림 안에 글자·뱃지는 넣지 마.\n하나 끝날 때마다 원본과 나란히 보여 줘. 내가 확인하기 전에는 다음 단계로 넘어가지 마. 확인된 것만 "정리_사진번호" 이름으로 같은 폴더에 저장해 줘.`],
+  gptAll: ['어사이드에게 · 한 번에 맡기기', () => `${m('folder') || '(여기에 사진 폴더 주소)'} 폴더의 실물 사진으로 상세페이지 사진을 만들어 줘. 그림 작업은 지피티 모델로 해. 상품은 "${v('name')}"이야.
+원본은 고치거나 지우지 말고, 그 안에 "777_결과" 폴더를 만들어 모두 거기에 저장해. 중간에 묻지 말고 끝까지 한 다음 한 번에 보여 줘. 전부 9장 안으로.
+
+1. 원본 가운데 가장 선명한 사진 하나를 "원본_1"로 복사해. 비교 기준이야.
+2. 대표사진.png: 실물 사진의 배경만 순수한 흰색으로, 정사각형 1000×1000, 상품이 80% 차게.
+3. 정리_1.png부터 최대 4장: 각도가 서로 다른 실물 사진을 골라 배경만 흰색으로, 밝기만 자연스럽게.
+4. 아래 [그림 주문]을 한 장씩 만들어 적힌 파일 이름으로 저장해.
+
+${KEEP}
+저장하기 전에 원본과 나란히 놓고 부품 개수·단자 모양·색·선 길이를 비교해. 다르면 한 번만 다시 하고, 또 다르면 저장하지 말고 알려 줘.
+끝나면 파일 이름과 원본과 같은지를 표로 보여 줘. 인터넷에 올리기·결제·삭제는 하지 마.
+
+[그림 주문]
+${S.ai.gpt || defaultOrder()}`],
+  gptRetry: ['어사이드에게 · 다시 맡길 그림', () => { const t = retryText(); return t ? `"777_결과" 폴더의 그림 가운데 아래 것만 지피티로 다시 만들어 같은 이름 뒤에 "_다시"를 붙여 저장해 줘. 나머지는 건드리지 마.\n\n${t}\n\n${KEEP}\n${ART}` : '사진 검사에서 다시 만들 그림이 나오면 여기에 글이 생깁니다.'; }],
   gptMain: ['지피티에게 · 대표사진', () => `올린 사진은 실제 판매 상품 "${v('name')}"이야. 스마트스토어 대표사진으로 쓸 수 있게 정사각형 1000×1000, 순수한 흰 배경, 상품이 화면의 80% 정도 차게 가운데 놓고, 부드러운 그림자만 아래에 살짝 넣어 줘.\n상품 모양·색·크기·부품 개수·커넥터·글자·로고는 절대 바꾸거나 새로 그리지 마. 없는 부품을 더하지 마. 그림 안에 글자·뱃지·워터마크는 넣지 마.`],
   gptClean: ['지피티에게 · 실물 사진 정리', () => `올린 사진들은 실제 판매 상품 "${v('name')}"이야. 상세페이지에 쓸 수 있게 어수선한 배경만 깔끔한 단색(밝은 회색 또는 흰색)으로 바꾸고 밝기·대비만 자연스럽게 맞춰 줘. 사진마다 따로 만들어 줘.\n상품 모양·색·크기·부품 개수·커넥터·글자·로고는 절대 바꾸거나 새로 그리지 마. 없는 부품을 더하지 마. 그림 안에 글자·뱃지·워터마크는 넣지 마.`],
   gptDiagram: ['지피티에게 · 연결 원리 그림', () => `"${v('name')}"의 연결 원리를 보여 주는 단순한 설명 그림을 만들어 줘. 흰 바탕에 선과 면으로만 된 깔끔한 도식: 조종기 → (${m('kind') === '광섬유 키트' ? '광섬유 선' : '신호'}) → 기체 흐름을 화살표로. 실제 상품처럼 보이는 사진풍은 피하고 아이콘 같은 도식으로.\n글자와 숫자는 넣지 마. 설명 글은 내가 따로 넣을게. 군사·무기 느낌은 넣지 마.`],
-  photo: ['어사이드에게 · 사진 정리', () => `${v('folder')} 폴더의 사진들을 상세페이지용으로 정리해 줘. 배경 정리하고 밝기만 맞추고, 상품 색이랑 모양은 절대 바꾸지 마. 새로 그리거나 없는 부품을 더하지 마.`],
-  register: ['어사이드에게 · 상품 올리기', () => `스마트스토어에 이 상품 올려 줘. 아래 메모와 사진 폴더를 참고해.\n카테고리, 상품명, 태그는 클로드 "SOLVIA 777 드론 등록" 프로젝트에 물어봐서 결론을 받아 와. 올리는 순서와 방법도 그 지침대로 해.\n숫자는 메모 그대로, 모르는 건 지어내지 말고 나한테 물어봐. KC 인증번호가 "확인 필요"면 저장하지 마.\n판매중지 상태로 두고, 저장 버튼 누르기 전에 화면을 보여 줘.\n\n[메모]\n${memoText()}`],
+  register: ['어사이드에게 · 상품 올리기', () => `${pracOn() ? '※ 연습 상품입니다. 실제 스토어에 올리지 마세요.\n\n' : ''}스마트스토어 상품등록 화면을 아래 내용으로 채워 줘. 중간에 묻지 말고 채울 수 있는 칸을 모두 채운 다음 한 번에 보여 줘.
+
+1. 순서: 카테고리 → 상품명 → 판매가·재고 → 옵션 → 대표사진(파일 이름 끝이 _1000.png) → 상세설명(파일 이름 끝이 _860.jpg 이미지, 그 아래 [검색용 글자]) → 브랜드·모델명·제조사·원산지 → 상품속성 → 상품정보제공고시 → 배송 → 반품·교환 → 태그.
+2. 이미지는 내 컴퓨터 다운로드 폴더에 있어. 못 찾으면 나한테 물어봐.
+3. 상품명은 [클로드 결론]의 1번 후보, 카테고리와 태그도 거기 있는 대로. 없으면 비워 두고 알려 줘.
+4. 숫자는 메모 그대로. 모르는 칸은 지어내지 말고 비워 둬. KC 인증번호가 "확인 필요"면 저장하지 마.
+5. 반품을 줄이는 확인: 옵션 이름·개수·규격·맞는 기체가 상품명, 옵션, 상세 이미지, 고시에서 모두 같은지 대조해. 하나라도 다르면 고치지 말고 알려 줘.
+6. 판매 상태는 판매중지. 저장과 판매 시작은 누르지 마. 내가 화면을 보고 직접 누를게.
+끝나면 칸 이름 / 넣은 값 / 비워 둔 이유를 표로 보여 줘.
+
+[클로드 결론]
+${S.ai.names || '(아직 없음 — ⑤의 1번을 먼저)'}
+
+[메모]
+${memoText()}
+
+[검색용 글자]
+${seoText()}`],
   crosscheck: ['어사이드에게 · 교차 확인', () => `저장 전에 입력한 화면을 캡처해서 클로드 "SOLVIA 777 드론 등록" 프로젝트에 보내고, 교차 확인 결과대로 고쳐 줘. 고친 뒤 다시 화면을 보여 줘. 저장은 내가 누를게.`],
   adSetup: ['어사이드에게 · 광고 세팅', () => {
     const items = S.ads.ad_items?.trim() || '확인 필요';
@@ -617,7 +660,7 @@ function renderCopies(){
     if (!box.firstChild) {
       box.innerHTML = `<div class="copy__head"><span></span><button type="button" class="btn btn--ghost">복사</button></div><pre tabindex="0"></pre>`;
       $('span', box).textContent = box.dataset.label || t[0];
-      $('button', box).addEventListener('click', () => copyText($('pre', box)));
+      $('button', box).addEventListener('click', () => { $('pre', box).textContent = t[1](); copyText($('pre', box)); });  // 누르는 순간의 내용으로
     }
     $('pre', box).textContent = t[1]();
   });
@@ -740,8 +783,8 @@ const AI_RULES = `규칙:
 - 말투: 드론 가게 주인이 단골에게 카톡으로 설명하듯 쓴다. 소리 내어 읽었을 때 어색하면 다시 쓴다. "하세요"로 끝나는 짧은 명령, 뜻을 꼬은 표어, 대구 맞춘 문장, "단순한 A가 아니라 B", "~을 채웁니다·담았습니다·완성합니다·경험하세요"는 쓰지 않는다. 나쁜 예: "한 세트로 드론 한 대를 채웁니다". 좋은 예: "프로펠러, 또 해 드셨죠?", "나사로 조이는 모터에는 못 씁니다".`;
 const AI_JOBS = [
   {id:'research', to:'jobsResearch', title:'클로드 웹 검색으로 찾기', desc:'비슷한 상품의 리뷰·질문에서 손님이 불편했던 점과 바란 점을 찾아 아래 표에 채웁니다. 어사이드 리뷰 분석과 같이 하면 더 정확합니다.', web:true},
-  {id:'gpt', to:'jobsGpt', title:'클로드가 지피티 그림 주문서 쓰기', desc:'③의 12블록 글을 보고, 사진만으로 부족한 블록(연결 원리 도식, 쓰는 곳 장면 등)에 넣을 그림을 지피티에게 블록별로 주문하는 글을 씁니다. 지피티에 그대로 붙여 넣으세요.'},
-  {id:'photos', to:'jobsPhotos', title:'클로드 사진 검사', desc:'넣은 사진과 지피티 그림을 클로드가 직접 보고, 그림 속 글자·군사 느낌·실물과 다른 부품·흐림을 찾고 어느 블록에 맞는지 알려 줍니다. 사진 1을 실물 기준으로 봅니다.'},
+  {id:'gpt', to:'jobsGpt', title:'클로드가 그림 주문서 쓰기', desc:'③의 글과 상품에 맞춰 첫 화면 사람 사진, 쓰는 곳 사진, 필요한 도식을 주문합니다. 빛·색·구도를 777 디자인에 맞춥니다.'},
+  {id:'photos', to:'jobsPhotos', title:'클로드 사진 검사', desc:'넣은 사진과 지피티 그림을 클로드가 직접 보고, 그림 속 글자·군사 느낌·실물과 다른 부품·AI티를 찾습니다. 쓰면 안 되는 사진은 상세 이미지에서 자동으로 빼고, 다시 맡길 글을 써 줍니다.'},
   {id:'names', to:'jobsStore', title:'1. 상품명 후보 · 카테고리 · 태그', desc:'메모로 법칙대로 결론을 냅니다. 어사이드 조사 결과(키워드도구 검색수, 상위 상품 카테고리)를 붙여 넣고 누르면 근거가 생겨 더 정확합니다.', input:'어사이드 조사 결과 (표를 그대로 붙여 넣기, 비워도 됨)'},
   {id:'check', to:'jobsStore', title:'2. 저장 전 교차 확인', desc:'등록 화면 내용을 붙여 넣으면 메모와 하나하나 대조해 "통과" 또는 "고칠 점"만 알려 줍니다.', input:'등록 화면 내용 (어사이드에게 "입력한 칸을 표로 정리해 줘" 해서 받은 것)', need:true},
   {id:'ads', to:'jobsAds', title:'광고 주간 보고 분석', desc:'매주 점검 결과를 붙여 넣으면 상품마다 할 일 하나와 이유를 제안합니다. 바꾸는 건 대표님이 결정합니다.', input:'지난 7일 광고 보고 표', need:true},
@@ -754,30 +797,34 @@ const aiPrompt = {
 블록 번호: 1 첫 화면, 2 이런 문제 있으셨죠, 3 그래서 이 상품, 4 쓰는 곳, 5 옵션 비교, 6 사양, 7 구성품, 8 호환·연결, 9 사용 순서·주의, 10 믿을 이유, 11 자주 묻는 질문, 12 교환·반품·A/S.
 ${AI_RULES}
 JSON 하나로만 답해: {"rows":[{"p":"불만·바람","a":"답할 방법","b":"블록 번호"}],"sources":[{"title":"제목","url":"https://..."}]}`,
-  gpt: () => `너는 SOLVIA 상세페이지 총괄이고, 그림은 지피티(이미지 생성 AI)가 그린다. 아래 12블록 글을 보고 지피티에게 보낼 그림 주문서를 써 줘.
-- 실제 상품 모양은 실물 사진으로만 보여 준다. 지피티에게는 상품 자체를 새로 그리게 하지 말고, 사진만으로 부족한 블록에만 그림을 주문해: 연결 원리 도식(흰 바탕 선과 면), 쓰는 곳 장면(교육·연구·산업 점검·취미, 상품은 작게 흐리게 또는 빼기).
-- 장면에는 되도록 사람이나 손을 넣어: 평범한 한국 어른, 일상복, 카메라로 찍은 다큐멘터리 사진 느낌, 피부 결·옷 구김·조금 어질러진 배경 그대로. 만화·그림체·광고 모델 같은 웃음·매끈한 피부 금지. 실제 인물이나 유명인과 닮게 하지 마.
-- 1 첫 화면, 5 옵션 비교, 6 사양, 7 구성품은 주문하지 마. 앱이 실물 사진과 표를 넣는다. 상품을 얹을 빈 자리만 있는 배경 그림도 주문하지 마.
-- 커넥터 암수를 비교하는 그림도 주문하지 마. 앱이 단자 확인 칸을 정확한 그림으로 넣는다.
-- 그림은 2~4장. 주문마다: [블록 번호와 이름] / 크기(가로 860px 기준 세로 비율, 예: 860×600) / 장면 설명 3~5줄 / 색감(네이비·흰색·금빛 포인트 또는 밝은 하늘색) / 꼭 지킬 것.
-- 모든 주문에 넣을 것: 그림 안에 글자·숫자·로고·워터마크 금지, 군인·무기·전쟁터·폭발·위장 무늬 금지, 실제와 다른 부품을 그리지 않기.
-- 맨 위에 지피티에게 하는 인사 한 줄과 "한 장씩 차례로 만들어 줘", 맨 아래에 "파일 이름은 블록3.png처럼 블록 번호로 붙여 줘".
-- 마크다운 기호 없이, 지피티에 그대로 붙여 넣을 수 있는 글로만.
+  gpt: () => `너는 SOLVIA 상세페이지의 사진 감독이고, 그림은 지피티(이미지 생성 AI)가 그린다. 아래 상품과 12블록 글을 읽고 이 상품만의 그림 주문을 써 줘. 다른 상품에 붙여도 말이 되는 장면이면 다시 생각해.
+주문할 것 (파일 이름을 그대로 앞에 적어. 앱이 이름을 보고 자리에 넣는다):
+- 장면1.png (첫 화면, 세로 2:3): 이 상품이 필요한 바로 그 순간의 사람. 위쪽 45%는 글이 올라가니 밝고 단순한 하늘이나 벽으로 비우고, 사람은 아래쪽 절반에.
+- 장면4.png (쓰는 곳, 가로 3:2): 쓰는 자리나 손을 가까이에서. 장면1과 장소·거리·사람 자세가 달라야 한다. 아래쪽 3분의 1은 글이 올라가니 어둡고 단순하게.
+- 블록3.png (연결 원리, 가로 3:2)는 연결을 말로만 설명하기 어려운 상품일 때만. 흰 바탕에 검은 선과 면, 강조 주황 한 곳인 단순한 도식.
+주문마다 3~5줄: 누가 / 어디서 / 무엇을 하는 중 / 앞에 보이는 것과 뒤에 흐리게 보이는 것 / 카메라 거리와 각도 / 빛이 들어오는 쪽.
+상품을 그리거나 커넥터 암수를 비교하는 그림, 상품을 얹을 빈 배경은 주문하지 마. 상품은 실물 사진과 앱의 표로 보여 준다.
+마크다운 기호 없이 주문만 쓰고, 맨 끝에 아래 기준을 그대로 붙여.
+${ART}
 
 [상품]
 ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}
 
 [12블록 글]
 ${S.blocks.map((b, i) => `${i + 1} ${BLOCKS[i][0]}: ${b.t} ${b.b.replace(/\n/g, ' ')}`).join('\n')}`,
-  photos: () => `올린 사진 ${PH.length}장을 순서대로 사진 1, 사진 2…로 부르며 검사해 줘. 사진 1은 실제 상품 실물 사진이라고 보고 기준으로 삼아. 상품: ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}.
+  photos: () => `올린 사진 ${PH.length}장을 순서대로 사진 1, 사진 2…로 부르며 검사해 줘. ${baseIdx() < 0 ? '실물 사진이 없으니 상품이 맞는지는 판단하지 마.' : `사진 ${baseIdx() + 1}을 실제 상품 실물로 보고 기준으로 삼아.`} ${PH.map((p, i) => p.drawn ? `사진 ${i + 1}은 지피티가 만든 ${p.scene ? '장면' + p.scene : '그림'}` : '').filter(Boolean).join(', ')} 상품: ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}.
 사진마다 한 줄 결론(쓸 수 있음 / 고쳐야 함 / 쓰면 안 됨)과 이유:
 - 그림 속 글자·숫자·로고·워터마크가 있는지
 - 군인·무기·위장 무늬·전쟁터처럼 군사를 떠올리게 하는 것이 있는지
-- 사진 1과 비교해 부품 개수·커넥터 모양·색·크기가 달라 보이는지(지피티가 바꿨을 수 있음)
+- 기준 사진과 비교해 부품 개수·커넥터 모양·색·크기가 달라 보이는지(지피티가 바꿨을 수 있음)
 - 흐림·어두움·잘림·배경 어수선함
+- 지피티 장면은 손가락·얼굴·도구가 어색한지, 매끈한 피부나 광고 웃음처럼 AI티가 나는지, 장면1의 위쪽이 밝고 비어 있는지, 장면끼리 빛과 색이 맞는지
 - 대표사진(흰 배경 정사각형)으로 쓸 만한지
 - 어울리는 블록: 1 첫 화면, 3 그래서 이 상품, 4 쓰는 곳, 7 구성품, 8 호환·연결, 9 사용 순서 중
-마지막에 대표사진 추천 1장과 블록별 사진 배치 추천을 한 줄씩.
+대표사진 추천 1장도 한 줄로. 마지막은 반드시 아래 모양으로 끝내:
+빼기: 2, 5 (쓰면 안 되는 사진 번호만, 없으면 없음)
+[다시 맡길 글]
+(지피티가 다시 만들 파일마다 파일 이름과 무엇을 어떻게 바꿀지 두 줄. 없으면 없음)
 ${AI_RULES}`,
   names: input => `스마트스토어 드론 상품 등록용 결론을 내 줘.
 법칙: 카테고리는 상위 상품이 가장 많이 쓰는 곳. 키워드는 내 카테고리 비율 50% 이상인 말만, 경쟁 = 상품 수 ÷ 월 검색수(낮을수록 유리). 상품명은 브랜드 → 제품 종류 → 모델명 → 핵심 사양(길이·커넥터·주파수) 순서, 공백 포함 50자 안, 같은 단어 두 번 금지, 할인·무료배송·최고 같은 홍보말과 남의 브랜드명 금지, 특수문자는 ( ) - / , 만. 태그는 10개, 상품명·카테고리에 이미 있는 말·브랜드명·홍보말 빼고 용도·상황 위주, 예비 5개.
@@ -855,6 +902,13 @@ function namesText(r){
     `태그: ${(r.tags || []).join(', ')}`, `예비 태그: ${(r.spare || []).join(', ')}`, '',
     ...((r.ask || []).length ? ['대표님 확인:', ...r.ask.map(a => '- ' + a)] : [])].join('\n');
 }
+// 클로드가 '빼기'로 적은 사진은 자리에서 뺀다. 기준이 되는 실물은 빼지 않는다
+function dropBad(text){
+  const bad = new Set([...(text.match(/^[*\s]*빼기[*\s]*[:：](.*)$/m)?.[1] || '').matchAll(/\d+/g)].map(x => +x[0] - 1).filter(i => i !== baseIdx()));
+  PH.forEach((p, i) => { p.off = bad.has(i); });
+  S.blocks = S.blocks.map(b => b.p !== '' && bad.has(+b.p) ? {...b, p: ''} : b);
+  photoSelects();
+}
 async function runJob(job){
   const def = AI_JOBS.find(j => j.id === job);
   const input = (S.aiIn[job] || '').trim();
@@ -891,11 +945,12 @@ async function runJob(job){
       const opts = {signal: ctl.signal, modelTier: 'complex', cache: false, onText: ({text}) => { out.textContent = text; }};
       if (job === 'photos') opts.images = PH.map(p => p.blob);
       const r = await sampleFn(prompt, opts);
+      if (job === 'photos') dropBad(r.text);
       S.ai[job] = r.text + (r.truncated ? '\n\n(답이 길어서 중간에 끊겼습니다. 한 번 더 누르세요.)' : '');
       out.textContent = S.ai[job];
       showChecks(job, S.ai[job]);
     }
-    save(); return true;
+    save(); refresh(); return true;
   } catch (e) {
     out.textContent = (e?.text ? e.text + '\n\n' : '') + aiErr(e); return false;
   } finally {
@@ -958,9 +1013,23 @@ function blockForm(){
 function photoSelects(){
   const opts = ['<option value="">사진 없음</option>', ...PH.map((_, k) => `<option value="${k}">사진 ${k + 1}</option>`)].join('');
   S.blocks.forEach((bk, i) => { const s = $(`#bk_p_${i}`); s.innerHTML = opts; s.value = PH[bk.p] ? bk.p : ''; });
-  const m = $('#mkMain'); m.innerHTML = PH.length ? PH.map((_, k) => `<option value="${k}">사진 ${k + 1}</option>`).join('') : '<option value="">사진을 먼저 넣으세요</option>';
-  $('#mkThumbs').innerHTML = PH.map((p, k) => `<figure><img src="${p.url}" alt="사진 ${k + 1}"><figcaption>사진 ${k + 1} <button type="button" class="btn btn--ghost" data-rm="${k}" aria-label="사진 ${k + 1} 빼기">×</button></figcaption></figure>`).join('');
+  const m = $('#mkMain'); m.innerHTML = PH.length ? PH.map((_, k) => `<option value="${k}">사진 ${k + 1}</option>`).join('') : '<option value="">사진을 먼저 넣으세요</option>'; if (PH.length) m.value = String(Math.max(0, mainIdx()));
+  $('#mkThumbs').innerHTML = PH.map((p, k) => `<figure><img src="${p.url}" alt="사진 ${k + 1}"><figcaption>사진 ${k + 1} ${photoTag(p)} <button type="button" class="btn btn--ghost" data-rm="${k}" aria-label="사진 ${k + 1} 빼기">×</button></figcaption></figure>`).join('');
 }
+const baseIdx = () => { const o = PH.findIndex(p => p.origin); return o >= 0 ? o : PH.findIndex(p => !p.drawn); };
+// 대표사진·첫 화면에 쓸 실물: 지피티 그림과 비교용 원본은 뒤로 미룬다
+const mainIdx = () => { const i = PH.findIndex(p => !p.drawn && !p.origin && !p.off); return i >= 0 ? i : baseIdx(); };
+const SCENE_H = {1: 1400, 4: 733};
+// 지피티가 만든 장면1·장면4를 앱의 자리 크기로 자른다. 장면1은 글자가 놓일 위쪽이 어둡거나 복잡하면 쓰지 않는다
+function fitScene(img, n){
+  const h = SCENE_H[n], c = document.createElement('canvas'), k = Math.max(W / img.width, h / img.height); c.width = W; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, (W - img.width * k) / 2, n === 1 ? 0 : (h - img.height * k) / 2, img.width * k, img.height * k);
+  if (n !== 1) return c;
+  const d = x.getImageData(0, 0, W, 560).data, l = []; for (let o = 0; o < d.length; o += 4 * 97) l.push((d[o] + d[o + 1] + d[o + 2]) / 3);
+  const avg = l.reduce((a, b) => a + b, 0) / l.length, dev = Math.sqrt(l.reduce((a, b) => a + (b - avg) ** 2, 0) / l.length);
+  return avg > 165 && dev < 45 ? c : null;
+}
+function photoTag(p){ return p.off ? '검사에서 뺌' : p.scene ? (p.fit ? `장면${p.scene}` : `장면${p.scene} 못 씀: 위쪽이 어둡거나 복잡함`) : p.drawn ? '그림' : p.origin ? '비교용 원본' : ''; }
 // 파일 이름이 "블록3.png"이면 3번 블록 자리에 바로 넣는다. 첫 화면(1번)은 언제나 실물 사진이라 건너뛴다
 function photoByName(name){
   const n = +(name.normalize('NFC').match(/블록\s*_?(\d+)/)?.[1] || 0);
@@ -968,8 +1037,14 @@ function photoByName(name){
   S.blocks = S.blocks.map((b, i) => i === n - 1 ? {...b, p: String(PH.length - 1)} : b); save();
 }
 async function addPhotos(files){
-  for (const f of [...files].filter(f => f.type.startsWith('image/')).slice(0, 9 - PH.length)) {
-    try { const img = await createImageBitmap(f); PH.push({img, blob: f, url: URL.createObjectURL(f), drawn: /블록\s*_?\d/.test(f.name.normalize('NFC'))}); photoByName(f.name); }
+  const rank = n => /블록\s*_?\d|장면\s*_?\d/.test(n) ? 3 : /원본/.test(n) ? 2 : /대표/.test(n) ? 0 : 1, nm = f => f.name.normalize('NFC');
+  const list = [...files].filter(f => f.type.startsWith('image/')).sort((a, b) => rank(nm(a)) - rank(nm(b)));
+  if (list.length > 9 - PH.length) toast(`사진은 9장까지입니다. ${list.length - 9 + PH.length}장은 넣지 않았습니다`);
+  for (const f of list.slice(0, 9 - PH.length)) {
+    try {
+      const img = await createImageBitmap(f), n = nm(f), scene = +(n.match(/장면\s*_?([14])(?!\d)/)?.[1] || 0);
+      PH.push({img, blob: f, url: URL.createObjectURL(f), drawn: rank(n) === 3, origin: rank(n) === 2, scene, fit: scene ? fitScene(img, scene) : null, off: false}); photoByName(f.name);
+    }
     catch (e) { toast('열 수 없는 사진이 있습니다: ' + f.name); }
   }
   photoSelects();
@@ -1028,12 +1103,13 @@ const SCENES = {"field": "data:image/webp;base64,UklGRuyTAABXRUJQVlA4IOCTAABwbwS
 const sceneImg = {};
 const sceneReady = Promise.all(Object.entries(SCENES).map(async ([k, src]) => { const im = new Image(); im.src = src; try { await im.decode(); sceneImg[k] = im; } catch (e) { /* 사진이 없으면 글만 나온다 */ } }));
 // 작업대 사진에는 작은 드론 뼈대가 보여 부품일 때만 쓴다
-function sceneOf(i){ return !calm || S.people === false ? null : sceneImg[{0: 'field', 3: /부품/.test(m('kind')) ? 'bench' : 'stick'}[i]] || null; }
+function sceneOf(i){ return !calm || S.people === false ? null : PH.findLast(p => p.scene === i + 1 && p.fit && !p.off)?.fit || sceneImg[{0: 'field', 3: /부품/.test(m('kind')) ? 'bench' : 'stick'}[i]] || null; }
+function noteTag(ctx, t, y){ ctx.save(); ctx.textAlign = 'right'; ctx.font = `500 24px ${KR}`; const nw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(23,25,28,.62)'; ctx.fillRect(W - 40 - nw, y - 9, nw + 24, 42); ctx.fillStyle = '#ffffff'; ctx.fillText(t, W - 28, y); ctx.restore(); }
 function scene(ctx, im, y, draw, noteTop){
-  if (draw) { ctx.drawImage(im, 0, y, W, im.height); ctx.save(); ctx.textAlign = 'right'; ctx.font = `500 24px ${KR}`; const nw = ctx.measureText(SCENE_NOTE).width; ctx.fillStyle = 'rgba(23,25,28,.62)'; ctx.fillRect(W - 40 - nw, (noteTop ? y + 24 : y + im.height - 46) - 9, nw + 24, 42); ctx.fillStyle = '#ffffff'; ctx.fillText(SCENE_NOTE, W - 28, noteTop ? y + 24 : y + im.height - 46); ctx.restore(); }
+  if (draw) { ctx.drawImage(im, 0, y, W, im.height); noteTag(ctx, SCENE_NOTE, noteTop ? y + 24 : y + im.height - 46); }
   return im.height;
 }
-const SCENE_NOTE = 'AI로 만든 연출 사진';
+const SCENE_NOTE = 'AI로 만든 연출 사진', DRAWN_NOTE = 'AI로 만든 그림';
 function lum(hex){ return [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0) / 3; }
 // 흰 배경 사진이면 상품 둘레만 남기고 자를 자리를 구한다. 장면 사진은 그대로 쓴다
 function shape(p){
@@ -1059,7 +1135,7 @@ function picture(ctx, p, y, maxH, dark, draw){
     if (band) { ctx.fillStyle = '#fff'; ctx.fillRect(0, y, W, h + 80); }
     else if (s.white && !s.clear) { ctx.globalCompositeOperation = 'multiply'; ctx.filter = 'brightness(1.06)'; }  // 살짝 밝혀 흰 배경의 네모 자국을 없앤다
     ctx.drawImage(p.img, s.x, s.y, s.w, s.h, (W - w) / 2, y + (band ? 40 : 0), w, h);
-    ctx.restore();
+    ctx.restore(); if (p.drawn) noteTag(ctx, DRAWN_NOTE, y + (band ? h + 80 : h) - 46);
   }
   return band ? h + 80 : h;
 }
@@ -1174,13 +1250,17 @@ function saving(rows){
   if (rows.length !== 2 || !(a[0] > 0 && b[0] === a[0] * 2 && a[1] * 2 > b[1])) return '';
   return `${rows[0][0]}씩 두 번 사는 것보다 ${(a[1] * 2 - b[1]).toLocaleString('en-US')}원 쌉니다`;
 }
+const isPrices = rows => (poster || calm) && rows.length > 0 && rows.every(r => /\d/.test(r[1]) && r[0].length < 9 && r[1].length < 10);
+// '어떤 걸 고를까요?'가 옵션 가격과 짝이 맞으면 따로 칸을 두지 않고 가격 아래에 붙인다
+const pickInPrices = () => { const rows = blockData(4).rows, p = infoRows('pick'); return isPrices(rows) && p.length > 0 && p.every(([k]) => rows.some(r => r[0] === k)); };
 function prices(ctx, rows, T, draw, y){
+  const pick = pickInPrices() ? Object.fromEntries(infoRows('pick')) : {};
   rows.forEach(([k, v]) => {
     if (draw) {
       ctx.fillStyle = T.ink; ctx.fillRect(PX, y, CW, 4); ctx.letterSpacing = '-2px';
       ctx.font = TITLE(84); ctx.fillText(k, PX, y + 44); ctx.textAlign = 'right'; ctx.font = TITLE(76); ctx.fillText(v, W - PX, y + 50); ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
     }
-    y += 172;
+    y += 172; if (pick[k]) y += put(ctx, draw, pick[k], PX, y - 24, CW, 52, BODY, T.sub) + 8;
   });
   const save = saving(rows); return save ? y + put(ctx, draw, save, PX, y, CW, 54, `700 36px ${KR}`, T.ink) : y;
 }
@@ -1260,7 +1340,7 @@ function section(ctx, d, T, draw, y0, i){
   if (im) y0 += scene(ctx, im, y0, draw);
   let y = y0 + (im ? 80 : 104); y += title(ctx, draw, d.title, y, fg, i === 11 ? 60 : calm ? 72 : 78, 2) + 30;
   if (d.body.trim()) y = BODY_DRAW[i] ? BODY_DRAW[i](ctx, d, T, draw, y + 16) : y + put(ctx, draw, d.body, PX, y, CW, 54, BODY, sub);
-  if (d.rows.length) y = (i === 5 ? specs : i === 4 && (poster || calm) && d.rows.every(r => /\d/.test(r[1]) && r[0].length < 9 && r[1].length < 10) ? prices : (c, r, t, dr, yy) => table(c, r, t, dr, yy, fg, sub))(ctx, d.rows, T, draw, y + 12);
+  if (d.rows.length) y = (i === 5 ? specs : i === 4 && isPrices(d.rows) ? prices : (c, r, t, dr, yy) => table(c, r, t, dr, yy, fg, sub))(ctx, d.rows, T, draw, y + 12);
   if (!d.photo) return y + 96;
   y += 56; const h = picture(ctx, d.photo, y, 980, dark, draw);
   return y + h + (shape(d.photo).white && (!dark || shape(d.photo).bright) ? 72 : 0);
@@ -1283,14 +1363,14 @@ function paint(ctx, ds, T, draw){
   // 제목만 있고 내용이 없는 블록은 건너뛴다(빈칸이 손님에게 보이지 않게)
   ds.forEach((d, i) => { if (i && (d.body.trim() || d.rows.length || d.photo)) band((T.bands || BANDS)[i], (dr, yy) => section(ctx, d, T, dr, yy, i));
     if (i === 2 && calm && isProp() && /시계/.test(m('parts')) && /반시계/.test(m('parts'))) band('ink', (dr, yy) => spinMap(ctx, T, dr, yy));
-    INFO.filter(c => c.after === i && m(c.id)).forEach(c => band('bg', (dr, yy) => infoCell(ctx, c, T, dr, yy))); });
+    INFO.filter(c => c.after === i && m(c.id) && !(c.id === 'pick' && pickInPrices())).forEach(c => band('bg', (dr, yy) => infoCell(ctx, c, T, dr, yy))); });
   if (draw) { ctx.fillStyle = T.deep || T.ink; ctx.fillRect(0, y, W, 140); ctx.fillStyle = '#ffffff'; ctx.font = `900 34px ${KR}`; ctx.fillText(m('store') || 'SOLVIA', PX, y + 50); }
   return y + 140;
 }
 async function renderDetail(){
   await jackReady; await sceneReady;
   // 한글 글꼴은 글자 조각별로 받으므로 실제로 쓸 글자를 모두 넘긴다
-  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + SCENE_NOTE + SPIN_TEXT + SAVE_TEXT + INFO.map(c => c.t + m(c.id)).join('') + JSON.stringify(S.key || '') + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
+  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + SCENE_NOTE + DRAWN_NOTE + SPIN_TEXT + SAVE_TEXT + INFO.map(c => c.t + m(c.id)).join('') + JSON.stringify(S.key || '') + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
   try { await Promise.all([500, 700, 900].map(w => document.fonts.load(`${w} 40px ${KR}`, text))); } catch (e) { /* 글꼴이 없으면 대체 글꼴로 */ }
   const T = THEMES[S.theme] || THEMES.fiber; poster = !!T.poster; calm = !!T.calm;
   if (poster) try { await document.fonts.load('400 40px "Black Han Sans"', text); } catch (e) { /* 대체 글꼴로 */ }
@@ -1318,10 +1398,10 @@ async function makeDetail(){
     need ? ['warn', `"확인 필요" ${need}곳이 그대로 들어갔습니다.`] : ['good', '"확인 필요" 없음'],
     /안테나|커넥터/.test(m('kind') + m('spec')) ? (con ? ['good', `단자 확인 칸: 기기 단자가 ${con.ok === 'hole' ? '구멍' : '핀'}이면 맞음 (${con.name} 암). 실물과 같은지 꼭 확인하세요.`] : S.key ? null : ['warn', '단자 확인 칸 없음 — 메모 사양에 "커넥터: SMA 수"처럼 암수까지 적으면 생깁니다.']) : null,
     con ? null : S.key ? ['good', `핵심 칸: ${S.key.t}`] : ['warn', '핵심 칸 없음 — 메모에 비교할 숫자(길이별 무게, 짐 무게별 비행시간 등)를 더 넣고 [클로드로 12블록 채우기]를 다시 누르세요.'],
-    INFO.some(c => m(c.id)) ? ['good', `메모로 만든 칸: ${INFO.filter(c => m(c.id)).map(c => c.t).join(' · ')}`] : null,
+    INFO.some(c => m(c.id)) ? ['good', `메모로 만든 칸: ${INFO.filter(c => m(c.id)).map(c => c.t + (c.id === 'pick' && pickInPrices() ? '(가격 칸에 합침)' : '')).join(' · ')}`] : null,
     m('when') ? null : ['warn', '"언제 받나요?" 칸 없음 — 아쎄따와 출고 시간을 정하면 메모 "보내는 날"에 적으세요.'],
     ['good', `가로 860 × 세로 ${c.height}px JPEG (${Math.round(lastDetail.size / 1024)}KB)`]].filter(Boolean).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
-  $('#mkSeo').textContent = seoText();
+  $('#mkSeo').textContent = seoText(); refresh();
 }
 function seoText(){
   return [m('name'), ...S.blocks.map((b, i) => b.t || b.b ? `${BLOCKS[i][0]}: ${b.t}${b.b ? ' — ' + b.b.replace(/\n/g, ' ') : ''}` : '').filter(Boolean),
@@ -1403,7 +1483,7 @@ ${reviewText()}`, {modelTier: 'complex', cache: false});
     if (bs.length < 12) throw new Error('12블록이 다 오지 않았습니다');
     S.blocks = S.blocks.map((bk, i) => ({...bk, t: String(bs[i]?.t || ''), b: String(bs[i]?.b || '')}));
     S.key = cleanKey(r.key);
-    save(); blockForm(); $('#mkSeo').textContent = seoText(); toast('12블록을 채웠습니다. 고칠 곳은 고치세요');
+    save(); blockForm(); refresh(); $('#mkSeo').textContent = seoText(); toast('12블록을 채웠습니다. 고칠 곳은 고치세요');
     return true;
   } catch (e) { toast(aiErr(e)); return false; }
   finally { btn.disabled = false; btn.textContent = '클로드로 12블록 채우기'; }
@@ -1473,7 +1553,7 @@ function autoPhotos(){
   const order = [0, 6, 2, 7, 8, 3, 9, 4, 1];
   let k = 0;
   const used = new Set(S.blocks.map(b => b.p).filter(p => p !== '' && PH[p]));
-  const free = PH.map((_, i) => String(i)).filter(i => !used.has(i) && !PH[i].drawn);  // 지피티 그림(블록N)은 제 번호 자리에만
+  const free = PH.map((_, i) => String(i)).filter(i => !used.has(i) && !PH[i].drawn && !PH[i].off && (!PH[i].origin || +i === mainIdx()));  // 지피티 그림(블록N)은 제 번호 자리에만
   order.forEach(bi => { if ((S.blocks[bi].p === '' || !PH[S.blocks[bi].p]) && k < free.length) S.blocks = S.blocks.map((b, i) => i === bi ? {...b, p: free[k++]} : b); });
   // 구성품 칸이 비면 첫 화면의 실물 사진을 다시 쓴다
   if (!PH[S.blocks[6].p] && PH[S.blocks[0].p]) S.blocks = S.blocks.map((b, i) => i === 6 ? {...b, p: S.blocks[0].p} : b);
@@ -1499,12 +1579,12 @@ async function autorun(){
     if (!AR.demo) await arStep('make', job('gpt'), '3/5 지피티 그림 주문서 쓰는 중', () => runJob('gpt'));
     location.hash = 'make'; arMark($('#mkDrop'));
     while (!AR.stop && !AR.demo) {
-      const v = await arWait(PH.length ? `사진 ${PH.length}장 있음. 지피티 그림을 더 넣을 거면 지금 넣고 계속을 누르세요.` : '아래 "지피티 그림 담당"의 [어사이드에게 폴더째 맡기기] 문장을 어사이드에 보내거나, 주문서를 [결과 복사]해 지피티에 붙여 넣고, 받은 그림과 실물 사진을 여기 넣은 뒤 계속을 누르세요.', {skip: PH.length ? '' : '사진 없이 계속'});
+      const v = await arWait(PH.length ? `사진 ${PH.length}장 있음. [한 번에 맡기기]로 받은 그림이 있으면 지금 넣고 계속을 누르세요.` : '아래 [어사이드에게 · 한 번에 맡기기]를 복사해 어사이드에 붙여 넣으세요. 다 되면 777_결과 폴더의 사진을 모두 여기 넣고 계속을 누르세요.', {skip: PH.length ? '' : '사진 없이 계속'});
       if (PH.length || v === 'skip') break;
     }
     if (PH.length && imgOk && !AR.demo) await arStep('make', job('photos'), '사진 검사 중 (클로드가 사진을 직접 봄)', () => runJob('photos'));
     await arStep('make', $('#mkPrev').closest('.panel'), '4/5 상세 이미지·대표사진 만드는 중', async () => {
-      autoPhotos(); await makeDetail(); if (PH.length) { $('#mkMain').value = '0'; await makeMain(); } return true;
+      autoPhotos(); await makeDetail(); if (mainIdx() >= 0) { $('#mkMain').value = String(mainIdx()); await makeMain(); } return true;
     });
     await arStep('make', $('#mkJudge').closest('.panel'), '손님 눈으로 검사하고 고치는 중', judge);
     await arStep('store', job('names'), '5/5 상품명·카테고리·태그 정하는 중', () => runJob('names'));
@@ -1561,7 +1641,7 @@ const demoData = () => JSON.parse($('#demoData').textContent);
 function spareText(){
   const d = demoData(); AR.spare = true;
   S.blocks = S.blocks.map((bk, i) => ({...bk, ...d.blocks[i]})); S.key = cleanKey(d.key);
-  save(); blockForm(); $('#mkSeo').textContent = seoText(); return true;
+  save(); blockForm(); refresh(); $('#mkSeo').textContent = seoText(); return true;
 }
 $('#demoGo').addEventListener('click', async () => {
   if (!pracFill()) return;
@@ -1572,7 +1652,7 @@ $('#demoGo').addEventListener('click', async () => {
 $('#pracEnd').addEventListener('click', () => {
   if ($('#arGo').disabled) { toast('자동 진행을 먼저 멈추세요'); return; }
   loadState(JSON.parse(localStorage.getItem(PRAC_KEY)));
-  localStorage.removeItem(PRAC_KEY); pracShow(); toast('원래 내용으로 돌아왔습니다');
+  localStorage.removeItem(PRAC_KEY); pracShow(); refresh(); toast('원래 내용으로 돌아왔습니다');
 });
 pracShow();
 
