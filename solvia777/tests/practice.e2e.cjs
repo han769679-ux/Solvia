@@ -1,6 +1,6 @@
 // 연습 상품 → 자동 진행 끝까지 → 연습 끝내기. 클로드 답은 정해 둔 가짜 답(실제 답의 품질은 앱에서 확인).
 // 실행: node solvia777/tests/practice.e2e.cjs [결과 폴더] [사진]
-const assert = require('node:assert'), path = require('node:path'), fs = require('node:fs');
+const assert = require('node:assert'), path = require('node:path'), fs = require('node:fs'), http = require('node:http');
 const {chromium} = require('playwright');
 const out = process.argv[2];
 const photo = fs.readFileSync(process.argv[3] || path.resolve(__dirname, '../../assets/app-icon/solvia777-icon.png'));
@@ -20,13 +20,17 @@ function fakeClaude(){
 }
 
 (async () => {
+  // file://로 열면 새로고침 때 브라우저 저장소가 가끔 비므로 웹 주소로 연다
+  const server = http.createServer((_, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); fs.createReadStream(path.resolve(__dirname, '../index.html')).pipe(res); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/#home`;
   const b = await chromium.launch();
   for (const [name, viewport] of [['phone', {width: 390, height: 844}], ['desktop', {width: 1280, height: 900}]]) {
     const p = await b.newPage({viewport}); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(fakeClaude);
     await p.addInitScript(() => { if (!localStorage.getItem('solvia777.v1')) localStorage.setItem('solvia777.v1', JSON.stringify({memo:{name:'진짜 상품', price:'50000'}, checks:{staff_0:true}})); });
-    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#home');
+    await p.goto(url);
     await p.waitForFunction(() => document.querySelector('#aiState').textContent.includes('연결됨'));
 
     await p.click('#pracGo');
@@ -65,5 +69,5 @@ function fakeClaude(){
     assert.deepEqual(errs, []);
     await p.close(); console.log('통과', name);
   }
-  await b.close();
+  await b.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
