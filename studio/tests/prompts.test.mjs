@@ -112,6 +112,22 @@ test('과일이면 근거·콘티 명령문에 당도(브릭스)·한 알 무게
   assert.doesNotMatch(co(product, '근거'), /브릭스/);
 });
 
+test('과일마다 손님이 가장 걱정하는 핵심 칸이 다르고, 꿀사과를 꿀로 보지 않는다', async () => {
+  const { fruitKey, buildContiPrompt: co, buildMockupPrompt: mk, buildCustomerEyePrompt: eye } = await import('../js/prompts.js');
+  assert.match(fruitKey('청송 꿀사과'), /크기가 고른지/);
+  assert.match(fruitKey('아카시아 벌꿀'), /진짜 꿀/);
+  assert.match(fruitKey('야생화 꿀 1kg'), /진짜 꿀/);
+  assert.match(fruitKey('제주 감귤'), /신맛/);
+  assert.match(fruitKey('대봉감'), /떫지/);
+  assert.match(fruitKey('나주 배'), /한 알 크기/);
+  assert.match(fruitKey('처음 보는 과일'), /나쁜 후기/);
+  assert.match(co({ name: '설향 딸기' }, '근거', { fruit: true }), /무르지 않고/);
+  assert.match(mk({ fruit: true, name: '설향 딸기', photoCount: 4 }), /사진은 4장[\s\S]*6개를 넘기지/);
+  assert.doesNotMatch(mk() + co({ name: '사과' }, '근거'), /핵심 칸/);
+  assert.match(eye({ fruit: true, name: '망고' }), /언제 먹어야/);
+  assert.match(eye(), /## 시안/);
+});
+
 test('과일이면 시안 명령문에 모범 시안이 붙고, 가상 숫자를 베끼지 말라고 한다', async () => {
   const { buildMockupPrompt: mk } = await import('../js/prompts.js');
   const fruit = mk({ fruit: true });

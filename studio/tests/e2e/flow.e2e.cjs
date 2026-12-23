@@ -128,6 +128,14 @@ function sse(text) {
   const leaked = await page.frames().find((f) => f !== page.mainFrame()).evaluate(() => { try { return localStorage.getItem('studio.apiKey'); } catch (e) { return 'blocked'; } });
   assert.equal(leaked, 'blocked');
 
+  // 손님 눈 검사: 과일 핵심 걱정을 담아 보내고, 넣어 둔 사진과 버튼이 그대로 살아 있어야 한다
+  await page.click('#customer-eye');
+  await page.waitForFunction(() => document.querySelector('#live').hidden && !document.querySelector('#customer-eye').disabled);
+  assert.equal(requests.length, 4);
+  assert.match(JSON.stringify(requests[2].body.messages.at(-1)), /핵심 칸[\s\S]*무르지 않고/);
+  assert.match(JSON.stringify(requests[3].body.messages.at(-1)), /까다로운 손님[\s\S]*무르지 않고/);
+  assert.equal(await page.locator('.shot-row .shot-row__img[style*="background-image"]').count(), 2, '사진이 남아 있어야 한다');
+
   await page.click('.steps [data-stage=export]');
   assert.equal(await page.isDisabled('#capture'), true, 'checklist gates capture');
   assert.match(await page.textContent('#risky'), /면역/);

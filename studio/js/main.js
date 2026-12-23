@@ -2,7 +2,7 @@
 
 import {
   buildEvidencePrompt, buildContiPrompt, buildMockupPrompt, buildRevisionPrompt,
-  buildReferenceImagePrompt, findVagueWords,
+  buildReferenceImagePrompt, buildCustomerEyePrompt, findVagueWords,
 } from './prompts.js';
 import { parseMockupResponse, listShots, buildShotCss, estimateCost } from './parse.js';
 import { runTurn, toUserContent, describeError } from './claude.js';
@@ -240,7 +240,7 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
   if (busy) return;
   busy = true;
   abortController = new AbortController();
-  document.querySelectorAll('main button[type="submit"], #make-mockup').forEach((b) => { b.disabled = true; });
+  document.querySelectorAll('main button[type="submit"], #make-mockup, #customer-eye').forEach((b) => { b.disabled = true; });
   const live = $('#live');
   live.hidden = false;
   $('#live-text').textContent = '';
@@ -285,7 +285,7 @@ async function runStep(step, text, { images = [], webSearch = false } = {}) {
     busy = false;
     abortController = null;
     live.hidden = true;
-    document.querySelectorAll('main button[type="submit"], #make-mockup').forEach((b) => { b.disabled = false; });
+    document.querySelectorAll('main button[type="submit"], #make-mockup, #customer-eye').forEach((b) => { b.disabled = false; });
   }
 }
 
@@ -363,7 +363,8 @@ function bindConti() {
     }
     runStep('conti', buildContiPrompt(productForPrompt(), project.chosenEvidence, { fruit: getLine() === 'fruit' }));
   });
-  $('#make-mockup').addEventListener('click', () => runStep('mockup', buildMockupPrompt({ fruit: getLine() === 'fruit' })));
+  $('#make-mockup').addEventListener('click', () => runStep('mockup', buildMockupPrompt({ fruit: getLine() === 'fruit', name: project.product.name, photoCount: project.photos.length })));
+  $('#customer-eye').addEventListener('click', () => runStep('mockup', buildCustomerEyePrompt({ fruit: getLine() === 'fruit', name: project.product.name })));
 }
 
 function bindRevisions() {
