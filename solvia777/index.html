@@ -991,7 +991,8 @@ function blockData(i){
 // 상세 이미지 디자인: 단자 확인을 맨 앞에 크게, 실물 사진은 바탕색에 녹여 넓게, 바탕색 띠로 장면을 나눈다
 const KR = '"Noto Sans KR", sans-serif', PX = 56, CW = W - PX * 2;
 let poster = false;  // renderDetail이 색 조합에 맞춰 정한다
-const TITLE = px => poster ? `400 ${px}px "Black Han Sans", ${KR}` : `900 ${px}px ${KR}`, TRACK = px => -px * (poster ? .02 : .05) + 'px', BODY = `500 34px ${KR}`;
+// 포스터 글꼴은 획이 두꺼워 작으면 받침이 뭉친다. 첫 화면처럼 아주 클 때만 쓴다
+const fat = px => poster && px >= 100, TITLE = px => fat(px) ? `400 ${px}px "Black Han Sans", ${KR}` : `900 ${px}px ${KR}`, TRACK = px => -px * (fat(px) ? .02 : .05) + 'px', BODY = `500 34px ${KR}`;
 // 블록별 바탕: 첫 화면·불만·해결·쓰는 곳·옵션·사양·구성품·호환·순서·믿을 이유·질문·교환
 const BANDS = ['steel', 'bg', 'ink', 'steel', 'bg', 'bg', 'steel', 'accent', 'bg', 'steel', 'bg', 'soft'];
 // 기기 쪽 단자 그림(입체 그림, 상품 사진 아님): 가운데가 구멍 / 핀
@@ -1066,14 +1067,14 @@ function check(ctx, c, T, draw, y0){
   y += title(ctx, draw, CHECK_TITLE, y, T.ink, 78, 3) + 24;
   y += put(ctx, draw, CHECK_BODY, PX, y, CW, 54, BODY, T.sub) + 64;
   const other = c.name === 'SMA' ? 'RP-SMA' : 'SMA', H = 620;
-  const cell = (x, bg, kind, a, b, s) => {
+  const cell = (x, bg, kind, a, b, s) => { const fg = bg === T.deep ? '#ffffff' : T.ink;
     ctx.fillStyle = bg; ctx.fillRect(x, y, W / 2, H);
     if (jackImg[kind]) { ctx.save(); if (kind !== c.ok) ctx.filter = 'grayscale(1)'; ctx.drawImage(jackImg[kind], x + PX - 12, y + 48, 320, 286); ctx.restore(); }
-    ctx.fillStyle = T.ink; ctx.font = TITLE(52); ctx.letterSpacing = '-2.5px'; ctx.fillText(a, x + PX, y + 372); ctx.fillText(b, x + PX, y + 438); ctx.letterSpacing = '0px';
+    ctx.fillStyle = fg; ctx.font = TITLE(52); ctx.letterSpacing = '-2.5px'; ctx.fillText(a, x + PX, y + 372); ctx.fillText(b, x + PX, y + 438); ctx.letterSpacing = '0px';
     ctx.font = `500 32px ${KR}`; ctx.fillText(s, x + PX, y + 520);
   };
   const see = k => k === 'hole' ? '구멍이 보이면' : '핀이 보이면', ng = c.ok === 'hole' ? 'pin' : 'hole';
-  if (draw) { cell(0, T.accent, c.ok, see(c.ok), '맞습니다', `${c.name} 암 단자`); cell(W / 2, T.rule, ng, see(ng), '안 맞습니다', `${other} 암 단자`); }
+  if (draw) { cell(0, T.deep || T.accent, c.ok, see(c.ok), '맞습니다', `${c.name} 암 단자`); cell(W / 2, T.deep ? T.accent : T.rule, ng, see(ng), '안 맞습니다', `${other} 암 단자`); }
   return y + H;
 }
 // 글에 든 숫자가 모두 바탕 자료에 있는지. 클로드가 지어낸 숫자를 막는다
@@ -1099,12 +1100,12 @@ function keyCell(ctx, k, T, draw, y0){
   if (k.b) y += put(ctx, draw, k.b, PX, y, CW, 54, BODY, T.sub);
   y += 56;
   if (k.type === 'pair') {
-    const cells = [...k.items].sort((a, b) => b.ok - a.ok), cell = (x, i, dr) => { let yy = y + 56;
-      yy += put(ctx, dr, i.ok ? '맞습니다' : '안 맞습니다', x + 48, yy, W / 2 - 88, 70, TITLE(54), T.ink, '-2.5px') + 20;
-      yy += put(ctx, dr, i.k, x + 48, yy, W / 2 - 88, 48, `700 36px ${KR}`, T.ink) + 8;
-      if (i.v) yy += put(ctx, dr, i.v, x + 48, yy, W / 2 - 88, 46, `500 32px ${KR}`, T.ink); return yy - y + 56; };
+    const cells = [...k.items].sort((a, b) => b.ok - a.ok), cell = (x, i, dr) => { let yy = y + 56; const c = i.ok && T.deep ? '#ffffff' : T.ink;
+      yy += put(ctx, dr, i.ok ? '맞습니다' : '안 맞습니다', x + 48, yy, W / 2 - 88, 70, TITLE(54), c, '-2.5px') + 20;
+      yy += put(ctx, dr, i.k, x + 48, yy, W / 2 - 88, 48, `700 36px ${KR}`, c) + 8;
+      if (i.v) yy += put(ctx, dr, i.v, x + 48, yy, W / 2 - 88, 46, `500 32px ${KR}`, c); return yy - y + 56; };
     const h = Math.max(...cells.map(i => cell(0, i, false)));
-    if (draw) cells.forEach((i, n) => { ctx.fillStyle = i.ok ? T.accent : T.rule; ctx.fillRect(n * W / 2, y, W / 2, h); cell(n * W / 2, i, true); });
+    if (draw) cells.forEach((i, n) => { ctx.fillStyle = i.ok ? T.deep || T.accent : T.deep ? T.accent : T.rule; ctx.fillRect(n * W / 2, y, W / 2, h); cell(n * W / 2, i, true); });
     return y + h;
   }
   const max = Math.max(...k.items.map(x => parseFloat(x.v.replace(/,/g, '')) || 0));
