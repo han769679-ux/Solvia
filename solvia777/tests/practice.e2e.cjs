@@ -1,0 +1,68 @@
+// 연습 상품 → 자동 진행 끝까지 → 연습 끝내기. 클로드 답은 정해 둔 가짜 답(실제 답의 품질은 앱에서 확인).
+// 실행: node solvia777/tests/practice.e2e.cjs [결과 폴더] [사진]
+const assert = require('node:assert'), path = require('node:path'), fs = require('node:fs');
+const {chromium} = require('playwright');
+const out = process.argv[2];
+const photo = fs.readFileSync(process.argv[3] || path.resolve(__dirname, '../../assets/app-icon/solvia777-icon.png'));
+
+function fakeClaude(){
+  const T = ['좁은 자리에 다는 안테나','이런 점이 불편하셨죠?','커넥터부터 확인하세요','이런 곳에 씁니다','옵션 비교','사양','구성품','연결 전 확인','사용 순서','확인할 수 있는 정보','자주 묻는 질문','교환·반품·A/S'];
+  const B = {0:'SMA 커넥터, 길이 50mm\n무게 8g', 1:'커넥터가 안 맞았다\n길이를 몰랐다', 2:'SMA와 RP-SMA는 모양이 비슷해도\n서로 맞지 않습니다', 3:'FPV 취미\n교육 실습', 7:'SMA 단자가 있는 2.4GHz 장비용\nRP-SMA 단자에는 맞지 않습니다', 8:'전원을 끕니다\n단자 모양을 확인합니다\n손으로 돌려 끼웁니다\n전원을 켭니다', 9:'사양은 공급처 자료 기준\nKC 정보는 확인 필요', 10:'Q RP-SMA에도 맞나요? 맞지 않습니다\nQ 몇 개 들어 있나요? 안테나 1개입니다', 11:'조건은 확인 필요'};
+  const calls = window.__calls = [];
+  const sample = async (p, o) => { calls.push(o?.images ? 'photos' : 'text'); o?.onText?.({text:'주문서'}); return {text: o?.images ? '사진 1: 쓸 수 있음' : '[3 그래서 이 상품] 연결 도식 한 장'}; };
+  sample.limits = async () => ({webSearch: true, images: true});
+  sample.json = async p => {
+    if (p.includes('"rows"')) { calls.push('research'); return {rows:[{p:'커넥터가 안 맞았다', a:'종류를 첫 화면에 표시', b:'8'}], sources:[]}; }
+    if (p.includes('"blocks"')) { calls.push('blocks'); return {blocks: T.map((t, i) => ({t, b: B[i] || ''}))}; }
+    calls.push('names'); return {basis:'시험', category:'생활/건강 > 수집품 > 무선/RC > 드론', names:[{name:'SOLVIA 드론 안테나 연습 2.4GHz SMA', why:'시험'}], tags:['FPV취미'], spare:[], ask:[]};
+  };
+  window.claude = {use: async n => n === 'sample' ? sample : {save: async () => {}}};
+}
+
+(async () => {
+  const b = await chromium.launch();
+  for (const [name, viewport] of [['phone', {width: 390, height: 844}], ['desktop', {width: 1280, height: 900}]]) {
+    const p = await b.newPage({viewport}); const errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(fakeClaude);
+    await p.addInitScript(() => { if (!localStorage.getItem('solvia777.v1')) localStorage.setItem('solvia777.v1', JSON.stringify({memo:{name:'진짜 상품', price:'50000'}, checks:{staff_0:true}})); });
+    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#home');
+    await p.waitForFunction(() => document.querySelector('#aiState').textContent.includes('연결됨'));
+
+    await p.click('#pracGo');
+    const memo = () => p.evaluate(() => JSON.parse(localStorage.getItem('solvia777.v1')).memo);
+    await p.waitForTimeout(400);
+    assert.match((await memo()).name, /연습용/);
+    assert.equal(await p.locator('#pracEnd').isVisible(), true);
+    if (out) await p.screenshot({path: `${out}/${name}-home.png`});
+
+    await p.click('#arGo');
+    // 그림 받기 자리에서만 멈춘다 → 실물 사진과 "블록3" 그림을 넣고 계속
+    await p.waitForFunction(() => !document.querySelector('#arNext').hidden, null, {timeout: 15000});
+    await p.setInputFiles('#mkFiles', [{name: '실물.png', mimeType: 'image/png', buffer: photo}, {name: '블록3.png', mimeType: 'image/png', buffer: photo}]);
+    await p.waitForFunction(() => document.querySelectorAll('#mkThumbs img').length === 2);
+    assert.equal(await p.inputValue('#bk_p_2'), '1');
+    await p.click('#arNext');
+    await p.waitForFunction(() => location.hash === '#store' && document.querySelector('.arband').hidden, null, {timeout: 30000});
+    assert.deepEqual(await p.evaluate(() => window.__calls), ['research', 'blocks', 'text', 'photos', 'names']);
+    assert.match(await p.textContent('#ai_out_names'), /연습/);
+    for (const [id, file] of [['#mkPrev', 'detail.jpg'], ['#mkMainPrev', 'main.png']]) {
+      const data = await p.evaluate(async s => { const r = await fetch(document.querySelector(s).src); return [...new Uint8Array(await r.arrayBuffer())]; }, id);
+      assert.ok(data.length > 5000, id + ' 그림이 비어 있음');
+      if (out) fs.writeFileSync(`${out}/${name}-${file}`, Buffer.from(data));
+    }
+    assert.match(await p.textContent('#mkChk'), /금지 표현 없음/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로로 넘침');
+
+    // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다
+    await p.waitForTimeout(400); await p.reload(); await p.click('.apps a[href="#home"]');
+    await p.click('#pracEnd'); await p.waitForTimeout(400);
+    assert.deepEqual(await memo(), {name: '진짜 상품', price: '50000'});
+    assert.equal(await p.locator('#mkThumbs img').count(), 0);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('solvia777.v1')).checks.staff_0), true);
+    assert.equal(await p.locator('#pracGo').isVisible(), true);
+    assert.deepEqual(errs, []);
+    await p.close(); console.log('통과', name);
+  }
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
