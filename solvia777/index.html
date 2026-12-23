@@ -324,6 +324,8 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
         <div class="field"><label for="mkTheme">색 조합</label><select id="mkTheme"></select></div>
         <div class="row"><button type="button" class="btn" id="mkGo">상세 이미지 만들기</button><button type="button" class="btn btn--ghost" id="mkSave">내려받기</button></div>
         <div id="mkChk"></div>
+        <div class="row"><button type="button" class="btn btn--ghost" id="mkJudge">손님 눈으로 검사하고 고치기</button><button type="button" class="btn btn--ghost" id="mkJudgeUndo" hidden>고치기 전으로</button></div>
+        <div class="small" id="mkJudgeOut" style="white-space:pre-wrap"></div>
         <div class="prevbox"><img class="prev" id="mkPrev" alt="상세페이지 미리보기" hidden></div>
       </div>
       <div class="panel">
@@ -430,7 +432,7 @@ const PROMO = ['할인','무료배송','특가','이벤트','사은품','쿠폰'
 const MEMO = [
   {id:'store', label:'스토어 이름(브랜드)', hint:'상표등록 했으면 옆 칸에 "예"', def:'SOLVIA'},
   {id:'tm', label:'상표등록', type:'select', opts:['','예','아니요']},
-  {id:'kind', label:'상품 종류', type:'select', opts:['','광섬유 키트','안테나','조종기','부품']},
+  {id:'kind', label:'상품 종류', type:'select', opts:['','광섬유 키트','안테나','조종기','드론 기체','부품']},
   {id:'name', label:'상품(가제)', hint:'예: 광섬유 FPV 키트 10km'},
   {id:'model', label:'모델명'},
   {id:'kw', label:'검색 핵심어 2~3개', hint:'쉼표로. 예: 광섬유 드론, FPV 광섬유'},
@@ -714,6 +716,7 @@ $('#memoClear').addEventListener('click', () => {
 const AI_RULES = `규칙:
 - SOLVIA는 스마트스토어에서 드론 부품·광섬유 키트·안테나·조종기를 파는 작은 가게다. 공급처(아쎄따) 직송.
 - 메모에 없는 숫자·인증번호·후기·시험 결과는 절대 만들지 말고 "확인 필요"라고 쓴다.
+- 드론 기체의 신고·조종 자격·안전성 인증은 메모에 없으면 "확인 필요"로만 쓴다.
 - 금지 표현: 군용, 전장, 재밍, 무력화, 타격, 인증 불필요, 모든 기종, 완벽 호환, 방수(시험 자료 없이), 최장, 끊김 없는, 간섭 없는, 무제한, 근거 없는 최고·최저가. 민간 용도(교육·연구·산업 점검·취미)로만 쓴다.
 - "프리미엄·혁신적인·완벽한" 같은 꾸밈말 대신 숫자와 사실. 쉬운 한국어, 영어 약어 금지. 단, 커넥터 이름과 단위(SMA, RP-SMA, FPV, GHz, mm, g, dBi 등)는 메모에 적힌 그대로 쓴다. 마크다운 기호(#, **, 표 기호) 없이 줄글과 번호로만.`;
 const AI_JOBS = [
@@ -1048,6 +1051,50 @@ function check(ctx, c, T, draw, y0){
   if (draw) { cell(0, T.accent, c.ok, see(c.ok), '맞습니다', `${c.name} 암 단자`); cell(W / 2, T.rule, ng, see(ng), '안 맞습니다', `${other} 암 단자`); }
   return y + H;
 }
+// 글에 든 숫자가 모두 바탕 자료에 있는지. 클로드가 지어낸 숫자를 막는다
+function numbersIn(text, base){
+  const nums = t => (String(t).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []), have = new Set(nums(base));
+  return nums(text).every(n => have.has(n));
+}
+// 핵심 칸: 메모에 없는 숫자가 하나라도 있으면 통째로 버린다
+function cleanKey(k){
+  const items = (Array.isArray(k?.items) ? k.items : []).map(x => ({k: String(x?.k || '').trim(), v: String(x?.v || '').trim(), ok: x?.ok !== false})).filter(x => x.k);
+  if (!k?.t || items.length < 2 || !numbersIn([k.t, k.b, ...items.flatMap(x => [x.k, x.v])].join(' '), memoText())) return null;
+  const unit = v => v.replace(/[\d.,\s]+/g, ''), num = v => parseFloat(v.replace(/,/g, ''));
+  let type = ['bars', 'pair', 'rows'].includes(k.type) ? k.type : 'rows';
+  if (type === 'bars' && !(items.every(x => num(x.v) > 0) && new Set(items.map(x => unit(x.v))).size === 1)) type = 'rows';
+  if (type === 'pair' && !(items.length === 2 && items[0].ok !== items[1].ok)) type = 'rows';
+  if (type === 'rows' && items.some(x => !x.v)) return null;
+  return {t: String(k.t), b: String(k.b || ''), type, items: items.slice(0, 5)};
+}
+function keyCell(ctx, k, T, draw, y0){
+  let y = y0 + 112; y += title(ctx, draw, k.t, y, T.ink, 78, 3) + 24;
+  if (k.b) y += put(ctx, draw, k.b, PX, y, CW, 54, BODY, T.sub);
+  y += 56;
+  if (k.type === 'pair') {
+    const cells = [...k.items].sort((a, b) => b.ok - a.ok), cell = (x, i, dr) => { let yy = y + 56;
+      yy += put(ctx, dr, i.ok ? '맞습니다' : '안 맞습니다', x + 48, yy, W / 2 - 88, 70, TITLE(54), T.ink, '-2.5px') + 20;
+      yy += put(ctx, dr, i.k, x + 48, yy, W / 2 - 88, 48, `700 36px ${KR}`, T.ink) + 8;
+      if (i.v) yy += put(ctx, dr, i.v, x + 48, yy, W / 2 - 88, 46, `500 32px ${KR}`, T.ink); return yy - y + 56; };
+    const h = Math.max(...cells.map(i => cell(0, i, false)));
+    if (draw) cells.forEach((i, n) => { ctx.fillStyle = i.ok ? T.accent : T.rule; ctx.fillRect(n * W / 2, y, W / 2, h); cell(n * W / 2, i, true); });
+    return y + h;
+  }
+  const max = Math.max(...k.items.map(x => parseFloat(x.v.replace(/,/g, '')) || 0));
+  k.items.forEach(i => {
+    if (k.type === 'bars') {
+      if (draw) {
+        ctx.fillStyle = T.ink; ctx.font = `700 36px ${KR}`; ctx.fillText(wrap(ctx, i.k, CW - 280)[0], PX, y + 18);
+        ctx.textAlign = 'right'; ctx.font = TITLE(60); ctx.letterSpacing = '-2.5px'; ctx.fillText(i.v, W - PX, y); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
+        ctx.fillStyle = T.steel; ctx.fillRect(PX, y + 80, CW, 40); ctx.fillStyle = T.accent; ctx.fillRect(PX, y + 80, CW * parseFloat(i.v.replace(/,/g, '')) / max, 40);
+      }
+      y += 172;
+    } else {
+      y += put(ctx, draw, i.v, PX, y, CW, 78, TITLE(64), T.ink, '-3px'); y += put(ctx, draw, i.k, PX, y, CW, 48, BODY, T.sub) + 40;
+    }
+  });
+  return y + 56;
+}
 function table(ctx, rows, T, draw, y, fg, sub){
   rows.forEach(([k, v]) => {
     ctx.font = `700 32px ${KR}`; const vl = wrap(ctx, v || '확인 필요', CW - 250), h = vl.length * 48 + 44;
@@ -1103,6 +1150,7 @@ function paint(ctx, ds, T, draw){
   const band = (key, fn) => { const h = fn(false, y) - y; if (draw) { ctx.fillStyle = T[key]; ctx.fillRect(0, y, W, h); fn(true, y); } y += h; };
   band(BANDS[0], (dr, yy) => hero(ctx, ds[0], T, dr, yy));
   const c = connector(); if (c) band('bg', (dr, yy) => check(ctx, c, T, dr, yy));
+  else if (S.key) band('bg', (dr, yy) => keyCell(ctx, S.key, T, dr, yy));
   // 제목만 있고 내용이 없는 블록은 건너뛴다(빈칸이 손님에게 보이지 않게)
   ds.forEach((d, i) => { if (i && (d.body.trim() || d.rows.length || d.photo)) band(BANDS[i], (dr, yy) => section(ctx, d, T, dr, yy, i)); });
   if (draw) { ctx.fillStyle = T.ink; ctx.fillRect(0, y, W, 140); ctx.fillStyle = '#ffffff'; ctx.font = `900 34px ${KR}`; ctx.fillText(m('store') || 'SOLVIA', PX, y + 50); }
@@ -1111,7 +1159,7 @@ function paint(ctx, ds, T, draw){
 async function renderDetail(){
   await jackReady;
   // 한글 글꼴은 글자 조각별로 받으므로 실제로 쓸 글자를 모두 넘긴다
-  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
+  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + JSON.stringify(S.key || '') + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
   try { await Promise.all([500, 700, 900].map(w => document.fonts.load(`${w} 40px ${KR}`, text))); } catch (e) { /* 글꼴이 없으면 대체 글꼴로 */ }
   const T = THEMES[S.theme] || THEMES.fiber;
   const c = document.createElement('canvas'); c.width = W; c.height = 10;
@@ -1123,26 +1171,61 @@ async function renderDetail(){
   return c;
 }
 function canvasBlob(c, type){ return new Promise(r => c.toBlob(r, type, 0.92)); }
-let lastDetail = null, lastMain = null, dl = null;
+let lastCanvas = null, beforeJudge = null, lastDetail = null, lastMain = null, dl = null;
 async function offer(blob, name){
   if (!blob) return;
   if (dl) { try { await dl.save({filename: name, data: blob}); toast('내려받기를 시작했습니다'); return; } catch (e) { /* 거절되면 아래 안내 */ } }
   toast('미리보기 그림을 길게 누르거나 오른쪽 클릭 → 이미지 저장으로 받으세요');
 }
 async function makeDetail(){
-  const all = MEMO.map(f => m(f.id)).join(' ') + S.blocks.map(b => b.t + b.b).join(' ');
+  const all = MEMO.map(f => m(f.id)).join(' ') + S.blocks.map(b => b.t + b.b).join(' ') + (S.key ? JSON.stringify(S.key) : '');
   const hit = BANNED.filter(w => all.includes(w)); const need = (all.match(/확인 필요/g) || []).length;
-  const con = connector(), c = await renderDetail(); lastDetail = await canvasBlob(c, 'image/jpeg');
+  const con = connector(), c = await renderDetail(); lastCanvas = c; lastDetail = await canvasBlob(c, 'image/jpeg');
   $('#mkPrev').src = URL.createObjectURL(lastDetail); $('#mkPrev').hidden = false;
   $('#mkChk').innerHTML = [hit.length ? ['warn', `금지 표현: ${hit.join(', ')} — 고친 뒤 다시 만드세요.`] : ['good', '금지 표현 없음'],
     need ? ['warn', `"확인 필요" ${need}곳이 그대로 들어갔습니다.`] : ['good', '"확인 필요" 없음'],
-    /안테나|커넥터/.test(m('kind') + m('spec')) ? (con ? ['good', `단자 확인 칸: 기기 단자가 ${con.ok === 'hole' ? '구멍' : '핀'}이면 맞음 (${con.name} 암). 실물과 같은지 꼭 확인하세요.`] : ['warn', '단자 확인 칸 없음 — 메모 사양에 "커넥터: SMA 수"처럼 암수까지 적으면 생깁니다.']) : null,
+    /안테나|커넥터/.test(m('kind') + m('spec')) ? (con ? ['good', `단자 확인 칸: 기기 단자가 ${con.ok === 'hole' ? '구멍' : '핀'}이면 맞음 (${con.name} 암). 실물과 같은지 꼭 확인하세요.`] : S.key ? null : ['warn', '단자 확인 칸 없음 — 메모 사양에 "커넥터: SMA 수"처럼 암수까지 적으면 생깁니다.']) : null,
+    con ? null : S.key ? ['good', `핵심 칸: ${S.key.t}`] : ['warn', '핵심 칸 없음 — 메모에 비교할 숫자(길이별 무게, 짐 무게별 비행시간 등)를 더 넣고 [클로드로 12블록 채우기]를 다시 누르세요.'],
     ['good', `가로 860 × 세로 ${c.height}px JPEG (${Math.round(lastDetail.size / 1024)}KB)`]].filter(Boolean).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
   $('#mkSeo').textContent = seoText();
 }
 function seoText(){
   return [m('name'), ...S.blocks.map((b, i) => b.t || b.b ? `${BLOCKS[i][0]}: ${b.t}${b.b ? ' — ' + b.b.replace(/\n/g, ' ') : ''}` : '').filter(Boolean)].join('\n');
 }
+// 손님 눈 검사: 완성된 이미지를 클로드가 직접 보고 약한 블록의 글을 한 번 고친다
+async function judge(){
+  const out = $('#mkJudgeOut'), btn = $('#mkJudge');
+  if (!sampleFn || !imgOk) { out.textContent = '이 화면에서는 클로드가 그림을 볼 수 없어 검사를 건너뛰었습니다. 완성된 이미지를 요셉에게 보내 주세요.'; return true; }
+  btn.disabled = true; out.textContent = '클로드가 완성본을 보는 중…';
+  try {
+    await makeDetail();
+    const n = Math.min(6, Math.ceil(lastCanvas.height / 2000)), h = Math.ceil(lastCanvas.height / n);
+    const images = await Promise.all([...Array(n)].map((_, i) => { const c = document.createElement('canvas'); c.width = W; c.height = Math.min(h, lastCanvas.height - i * h); c.getContext('2d').drawImage(lastCanvas, 0, -i * h); return canvasBlob(c, 'image/jpeg'); }));
+    const r = await sampleFn.json(`손님 눈 검사: 첨부 ${n}장은 위에서 아래로 이어지는 상세페이지 하나다. 휴대폰으로 처음 보는 까다로운 손님이 되어 솔직하게 평가하고, 약한 블록의 글만 고쳐 줘. 칭찬보다 문제를 먼저 찾아.
+볼 것: 첫 화면에서 3초 안에 살 이유가 보이는가 / 손님의 걱정이 풀리는가 / 같은 말을 되풀이하는 블록 / 뜻 없는 제목(블록 이름 그대로) / 글과 사진이 어긋난 곳(개수·모양) / 잘리거나 어색한 줄바꿈.
+고칠 글은 큰 제목 18자 안, 설명 두세 줄(줄마다 22자 안, 줄바꿈 \\n). 블록 5·6·7은 제목만 고친다. 9는 줄마다 한 단계, 11은 줄마다 "Q 질문? 답". 사진이나 자료가 있어야 풀리는 문제는 need에 적어.
+${AI_RULES}
+JSON 하나로만 답해: {"score":0부터 100,"bad":["손님이 안 살 이유"],"fix":[{"n":블록 번호,"t":"새 제목","b":"새 설명"}],"need":["대표님이 구해야 할 사진·자료"]}
+
+[메모]
+${memoText()}
+
+[지금 글]
+${S.blocks.map((b, i) => `${i + 1} ${BLOCKS[i][0]}: ${b.t} / ${b.b}`).join('\n')}`, {images, modelTier: 'complex', cache: false});
+    const base = memoText() + S.blocks.map(b => b.t + ' ' + b.b).join(' ');
+    const ok = (Array.isArray(r?.fix) ? r.fix : []).map(f => ({i: Number(f?.n) - 1, t: String(f?.t || '').trim(), b: String(f?.b || '').trim()}))
+      .filter(f => BLOCKS[f.i] && f.t && numbersIn(f.t + ' ' + f.b, base) && !BANNED.some(w => (f.t + f.b).includes(w)));
+    beforeJudge = S.blocks;
+    S.blocks = S.blocks.map((bk, i) => { const f = ok.find(x => x.i === i); return f ? {...bk, t: f.t, b: i >= 4 && i <= 6 ? bk.b : f.b || bk.b} : bk; });
+    save(); blockForm(); photoSelects(); await makeDetail(); $('#mkJudgeUndo').hidden = !ok.length;
+    const list = (name, a) => Array.isArray(a) && a.length ? `\n\n${name}\n` + a.map(x => '- ' + x).join('\n') : '';
+    out.textContent = `고치기 전 점수 ${Number(r?.score) || 0}점 (클로드 의견)` + list('손님이 안 살 이유', r?.bad) + (ok.length ? `\n\n고친 블록: ${ok.map(f => f.i + 1).join(', ')}` : '\n\n고친 블록 없음') + list('대표님이 구해 주실 것', r?.need);
+    return true;
+  } catch (e) { out.textContent = aiErr(e); return false; }
+  finally { btn.disabled = false; }
+}
+$('#mkJudge').addEventListener('click', judge);
+$('#mkJudgeUndo').addEventListener('click', async () => { if (!beforeJudge) return; S.blocks = beforeJudge; beforeJudge = null; $('#mkJudgeUndo').hidden = true; save(); blockForm(); photoSelects(); await makeDetail(); toast('고치기 전 글로 돌렸습니다'); });
 async function makeMain(){
   const p = PH[$('#mkMain').value]; if (!p) { toast('사진을 먼저 넣으세요'); return; }
   const c = document.createElement('canvas'); c.width = c.height = 1000; const ctx = c.getContext('2d');
@@ -1156,13 +1239,23 @@ async function aiFill(){
   if (!sampleFn) { toast('클로드가 연결되지 않았습니다'); return false; }
   const btn = $('#mkAi'); btn.disabled = true; btn.textContent = '클로드가 쓰는 중…';
   try {
-    const r = await sampleFn.json(`드론 상세페이지 12블록에 들어갈 큰 제목과 설명을 써 줘. 큰 제목은 18자 안, 설명은 두세 줄(줄마다 22자 안, 줄바꿈 \\n). 손님 대부분이 휴대폰으로 보니 짧고 크게.
+    const r = await sampleFn.json(`드론 상세페이지의 핵심 칸 1개와 12블록에 들어갈 큰 제목과 설명을 써 줘. 큰 제목은 18자 안, 설명은 두세 줄(줄마다 22자 안, 줄바꿈 \\n). 손님 대부분이 휴대폰으로 보니 짧고 크게.
 큰 제목에 블록 이름을 그대로 옮기지 말고, 손님이 그 줄만 읽어도 알 수 있는 사실을 써(예: "2.4GHz에만 쓰세요", "안테나 2개가 들어 있습니다"). 첫 화면 제목은 이 상품이 어떤 자리·상황에 쓸모 있는지 한마디로.
 블록: ${BLOCKS.map(([n, h], i) => `${i + 1} ${n}(${h})`).join(' / ')}
 6 사양, 7 구성품 블록의 설명은 빈 문자열로 둬(앱이 메모에서 표로 넣음). 5 옵션 비교도 메모에 옵션이 있으면 빈 문자열.
 2번은 리뷰 표 위쪽 불만으로, 줄마다 불만 하나. 첫 화면 설명은 주파수·커넥터·구성을 한두 줄로. 9 사용 순서는 줄마다 한 단계. 11 자주 묻는 질문은 줄마다 "Q 질문? 답" 형식.
+
+[파는 순서] 손님의 문제를 먼저 꺼내고, 이 상품이 그 문제를 푼다고 보여 준다.
+- 1번: 3초 안에 살 이유 하나. 상품 이름 풀이가 아니라 손님이 얻는 것.
+- 2번에서 꺼낸 불만을 3번이 같은 순서로 하나씩 받아 답한다. 답할 수 없는 불만은 2번에 꺼내지 않는다.
+- 블록마다 메시지 하나. 기능을 말하면 그래서 손님에게 무엇이 좋은지까지.
+- 큰 제목은 대비 / 고민 질문 / 문제→해결 / 결과 사실을 섞어 쓰고 같은 틀을 연달아 쓰지 않는다.
+- 맞지 않는 경우를 숨기지 말고 8번에 분명히. 손님이 사기 전에 걱정할 것 3가지가 페이지 안에서 한 번씩 풀려야 한다.
+[핵심 칸] 첫 화면 바로 다음에 가장 크게 나온다. 이 상품에서 손님이 가장 많이 틀리거나 걱정하는 것 하나만 골라 그림처럼 보여 준다.
+예: 드론 기체 = 짐 무게별 비행시간(bars), 광섬유 키트 = 길이별 무게(bars), 부품 = 맞는 기체와 안 맞는 기체(pair), 조종기 = 살 때 확인할 숫자(rows).
+type은 bars(같은 단위 숫자 2~5개 비교) / pair(맞음·안 맞음, items 2개, ok는 true와 false) / rows(확인할 사실 2~4개). 값 v는 메모에 있는 그대로 짧게. 메모에 값이 모자라면 key를 null로 둔다.
 ${AI_RULES}
-JSON 하나로만 답해: {"blocks":[{"t":"큰 제목","b":"설명"}]} (12개, 순서대로)
+JSON 하나로만 답해: {"key":{"t":"손님에게 하는 말 한 줄","b":"설명 한두 줄","type":"bars","items":[{"k":"이름","v":"값","ok":true}]},"blocks":[{"t":"큰 제목","b":"설명"}]} (blocks는 12개, 순서대로)
 
 [메모]
 ${memoText()}
@@ -1172,6 +1265,7 @@ ${reviewText()}`, {modelTier: 'complex', cache: false});
     const bs = r?.blocks || [];
     if (bs.length < 12) throw new Error('12블록이 다 오지 않았습니다');
     S.blocks = S.blocks.map((bk, i) => ({...bk, t: String(bs[i]?.t || ''), b: String(bs[i]?.b || '')}));
+    S.key = cleanKey(r.key);
     save(); blockForm(); $('#mkSeo').textContent = seoText(); toast('12블록을 채웠습니다. 고칠 곳은 고치세요');
     return true;
   } catch (e) { toast(aiErr(e)); return false; }
@@ -1273,6 +1367,7 @@ async function autorun(){
     await arStep('make', $('#mkPrev').closest('.panel'), '4/5 상세 이미지·대표사진 만드는 중', async () => {
       autoPhotos(); await makeDetail(); if (PH.length) { $('#mkMain').value = '0'; await makeMain(); } return true;
     });
+    await arStep('make', $('#mkJudge').closest('.panel'), '손님 눈으로 검사하고 고치는 중', judge);
     await arStep('store', job('names'), '5/5 상품명·카테고리·태그 정하는 중', () => runJob('names'));
     arMark(null); band.hidden = true; location.hash = 'store';
     toast('자동 진행 끝 · 상세 이미지는 ④에서 내려받고, 어사이드에게 [상품 올리기] 문장을 보내세요');
@@ -1301,7 +1396,7 @@ function pracShow(){ $('#pracGo').hidden = pracOn(); $('#pracNote').hidden = !pr
 function loadState(next){
   S = next; clearTimeout(saveTimer); localStorage.setItem(KEY, JSON.stringify(S));
   PH.splice(0).forEach(p => URL.revokeObjectURL(p.url));
-  lastDetail = lastMain = null; $('#mkPrev').hidden = $('#mkMainPrev').hidden = true; $('#mkChk').innerHTML = '';
+  lastCanvas = beforeJudge = lastDetail = lastMain = null; $('#mkJudgeUndo').hidden = true; $('#mkJudgeOut').textContent = ''; $('#mkPrev').hidden = $('#mkMainPrev').hidden = true; $('#mkChk').innerHTML = '';
   AI_JOBS.forEach(j => { $(`#ai_out_${j.id}`).textContent = S.ai[j.id] || ''; $(`#ai_chk_${j.id}`).innerHTML = ''; showSources(j.id, []); if (j.input) $(`#ai_in_${j.id}`).value = S.aiIn[j.id] || ''; });
   $('#mkTheme').value = S.theme; $('#arNonstop').checked = !!S.arNonstop;
   renderMemoForm(); renderReviews(); blockForm(); $('#mkSeo').textContent = seoText(); refresh(); renderHome(); renderArNeed(); pracShow();
@@ -1309,7 +1404,7 @@ function loadState(next){
 $('#pracGo').addEventListener('click', () => {
   if ($('#arGo').disabled) { toast('자동 진행을 먼저 멈추세요'); return; }
   try { localStorage.setItem(PRAC_KEY, JSON.stringify(S)); } catch (e) { toast('이 브라우저에서는 저장이 안 되어 연습을 시작하지 않았습니다'); return; }
-  loadState({...S, memo: {...PRAC_MEMO}, reviews: [{p:'',a:'',b:''}], ai: {}, aiIn: {}, blocks: BLOCKS.map(() => ({t:'', b:'', p:''})), arNonstop: true});
+  loadState({...S, memo: {...PRAC_MEMO}, reviews: [{p:'',a:'',b:''}], ai: {}, aiIn: {}, key: null, blocks: BLOCKS.map(() => ({t:'', b:'', p:''})), arNonstop: true});
   toast('연습 상품을 채웠습니다. [자동 진행 시작]을 누르세요');
 });
 $('#pracEnd').addEventListener('click', () => {

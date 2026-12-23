@@ -11,9 +11,10 @@ function fakeClaude(){
   const calls = window.__calls = [];
   const sample = async (p, o) => { calls.push(o?.images ? 'photos' : 'text'); o?.onText?.({text:'주문서'}); return {text: o?.images ? '사진 1: 쓸 수 있음' : '[3 그래서 이 상품] 연결 도식 한 장'}; };
   sample.limits = async () => ({webSearch: true, images: true});
-  sample.json = async p => {
-    if (p.includes('"rows"')) { calls.push('research'); return {rows:[{p:'커넥터가 안 맞았다', a:'종류를 첫 화면에 표시', b:'8'}], sources:[]}; }
-    if (p.includes('"blocks"')) { calls.push('blocks'); return {blocks: T.map((t, i) => ({t, b: B[i] || ''}))}; }
+  sample.json = async (p, o) => {
+    if (p.startsWith('손님 눈 검사')) { calls.push('judge' + (o.images.length > 1)); return {score: 60, bad: ['첫 화면이 약하다'], need: ['단 모습 사진'], fix: [{n: 4, t: '실습과 취미에 씁니다', b: '교육 실습'}, {n: 3, t: '거리가 7km', b: '지어낸 숫자'}, {n: 6, t: '숫자로 확인하세요', b: '표를 지우는 글'}]}; }
+    if (p.includes('"rows":[{"p"')) { calls.push('research'); return {rows:[{p:'커넥터가 안 맞았다', a:'종류를 첫 화면에 표시', b:'8'}], sources:[]}; }
+    if (p.includes('"blocks"')) { calls.push('blocks'); return {key: window.__key || null, blocks: T.map((t, i) => ({t, b: B[i] || ''}))}; }
     calls.push('names'); return {basis:'시험', category:'생활/건강 > 수집품 > 무선/RC > 드론', names:[{name:'SOLVIA 드론 안테나 연습 2.4GHz SMA', why:'시험'}], tags:['FPV취미'], spare:[], ask:[]};
   };
   window.claude = {use: async n => n === 'sample' ? sample : {save: async () => {}}};
@@ -49,7 +50,7 @@ function fakeClaude(){
     await p.click('#arNext');
     await p.waitForFunction(() => location.hash === '#store' && document.querySelector('.arband').hidden, null, {timeout: 30000});
     assert.equal(await p.inputValue('#bk_p_0'), '0', '첫 화면은 실물 사진이어야 한다');
-    assert.deepEqual(await p.evaluate(() => window.__calls), ['research', 'blocks', 'text', 'photos', 'names']);
+    assert.deepEqual(await p.evaluate(() => window.__calls), ['research', 'blocks', 'text', 'photos', 'judgetrue', 'names']);
     assert.match(await p.textContent('#ai_out_names'), /연습/);
     for (const [id, file] of [['#mkPrev', 'detail.jpg'], ['#mkMainPrev', 'main.png']]) {
       const data = await p.evaluate(async s => { const r = await fetch(document.querySelector(s).src); return [...new Uint8Array(await r.arrayBuffer())]; }, id);
@@ -58,11 +59,30 @@ function fakeClaude(){
     }
     assert.match(await p.textContent('#mkChk'), /금지 표현 없음/);
     assert.equal(await p.inputValue('#bk_p_6'), '0', '구성품에 실물 사진이 있어야 한다');
+    // 손님 눈 검사: 근거 있는 고침만 들어가고, 지어낸 숫자와 표 글은 막는다
+    assert.equal(await p.inputValue('#bk_t_3'), '실습과 취미에 씁니다');
+    assert.equal(await p.inputValue('#bk_t_2'), '커넥터부터 확인하세요');
+    assert.deepEqual([await p.inputValue('#bk_t_5'), await p.inputValue('#bk_b_5')], ['숫자로 확인하세요', '']);
+    await p.evaluate(() => { location.hash = '#make'; document.querySelector('#mkChk').textContent = ''; }); await p.click('#mkJudgeUndo');
+    await p.waitForFunction(() => document.querySelector('#bk_t_3').value === '이런 곳에 씁니다' && document.querySelector('#mkChk').textContent);
     // 단자 확인 칸: 암수가 분명할 때만, 맞는 쪽을 거꾸로 알려 주지 않게
     const set = v => p.evaluate(v => { const e = document.querySelector('#m_spec'); e.value = '커넥터: ' + v; e.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); }, v);
     for (const [v, want] of [['RP-SMA 수', /핀이면 맞음 \(RP-SMA/], ['SMA 암', /확인 칸 없음/], ['SMA', /확인 칸 없음/], ['SMA 수-SMA 암', /확인 칸 없음/], ['SMA 수 (꺾임형)', /구멍이면 맞음 \(SMA/]]) {
       await set(v); await p.waitForFunction(() => document.querySelector('#mkChk').textContent); assert.match(await p.textContent('#mkChk'), want, v);
     }
+    // 핵심 칸: 배송용 드론처럼 짐 무게별 비행시간을 막대로. 메모에 없는 숫자가 있으면 통째로 뺀다
+    const keep = await p.inputValue('#m_spec');
+    const fly = async (v3, spec) => { await p.evaluate(([v3, spec]) => {
+      const e = document.querySelector('#m_spec'); e.value = spec; e.dispatchEvent(new Event('input', {bubbles: true}));
+      window.__key = {t: '짐이 무거울수록 짧게 납니다', b: '배터리 가득, 바람 약할 때', type: 'bars', items: [{k: '짐 없이', v: '40분'}, {k: '짐 5kg', v: '28분'}, {k: '짐 10kg', v: v3}]};
+      document.querySelector('#mkSeo').textContent = ''; document.querySelector('#mkAi').click(); }, [v3, spec]);
+      await p.waitForFunction(() => document.querySelector('#mkSeo').textContent); await p.evaluate(() => { document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); });
+      await p.waitForFunction(() => document.querySelector('#mkChk').textContent); return p.textContent('#mkChk'); };
+    const memoFly = '비행시간: 짐 없이 40분, 5kg 28분, 10kg 18분\n무게: 12kg';
+    assert.match(await fly('18분', memoFly), /핵심 칸: 짐이 무거울수록/);
+    if (out) fs.writeFileSync(`${out}/${name}-key.jpg`, Buffer.from(await p.evaluate(async () => [...new Uint8Array(await (await fetch(document.querySelector('#mkPrev').src)).arrayBuffer())])));
+    assert.match(await fly('25분', memoFly), /핵심 칸 없음/);
+    await p.evaluate(v => { const e = document.querySelector('#m_spec'); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, keep);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로로 넘침');
 
     // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다
