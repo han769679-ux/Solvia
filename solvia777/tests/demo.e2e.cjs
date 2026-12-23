@@ -32,7 +32,7 @@ const out = process.argv[2];
       assert.equal(await p.evaluate(() => location.hash), '#make', mode);
       assert.equal(await p.locator('#mkPrev').isVisible(), true, mode);
       assert.equal(await p.locator('#mkThumbs img').count(), 5, mode);
-      assert.match(await p.inputValue('#bk_t_0'), mode === 'answers' ? /클로드가 쓴/ : /한 세트로/, mode);
+      assert.match(await p.inputValue('#bk_t_0'), mode === 'answers' ? /클로드가 쓴/ : /또 해 드셨죠/, mode);
     }
     if (out && mode === 'offline') fs.writeFileSync(`${out}/demo-detail.jpg`, Buffer.from(await p.evaluate(async () => [...new Uint8Array(await (await fetch(document.querySelector('#mkPrev').src)).arrayBuffer())])));
     if (out) { await p.screenshot({path: `${out}/demo-${mode}.png`}); if (mode === 'offline') { await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(300); await p.screenshot({path: `${out}/demo-home.png`}); } }
