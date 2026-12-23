@@ -7,7 +7,7 @@ const photo = fs.readFileSync(process.argv[3] || path.resolve(__dirname, '../../
 
 function fakeClaude(){
   const T = ['좁은 자리에 다는 안테나','이런 점이 불편하셨죠?','커넥터부터 확인하세요','이런 곳에 씁니다','옵션 비교','사양','구성품','연결 전 확인','사용 순서','확인할 수 있는 정보','자주 묻는 질문','교환·반품·A/S'];
-  const B = {0:'SMA 커넥터, 길이 50mm\n무게 8g', 1:'커넥터가 안 맞았다\n길이를 몰랐다', 2:'SMA와 RP-SMA는 모양이 비슷해도\n서로 맞지 않습니다', 3:'FPV 취미\n교육 실습', 7:'SMA 단자가 있는 2.4GHz 장비용\nRP-SMA 단자에는 맞지 않습니다', 8:'전원을 끕니다\n단자 모양을 확인합니다\n손으로 돌려 끼웁니다\n전원을 켭니다', 9:'사양은 공급처 자료 기준\nKC 정보는 확인 필요', 10:'Q RP-SMA에도 맞나요? 맞지 않습니다\nQ 몇 개 들어 있나요? 안테나 1개입니다', 11:'조건은 확인 필요'};
+  const B = {0:'SMA 커넥터, 길이 50mm\n무게 8g', 1:'커넥터가 안 맞았다\n길이를 몰랐다', 2:'SMA와 RP-SMA는 모양이 비슷해도\n서로 맞지 않습니다', 3:'FPV 취미\n교육 실습', 7:'SMA 단자가 있는 2.4GHz 장비용\nRP-SMA 단자에는 맞지 않습니다', 8:'전원을 끕니다\n단자 모양을 확인합니다\n손으로 돌려 끼웁니다\n전원을 켭니다', 9:'사양은 공급처 자료 기준\nKC 정보는 확인 필요', 10:'Q RP-SMA에도 맞나요? 맞지 않습니다\nQ 몇 개 들어 있나요? 안테나 2개입니다', 11:'조건은 확인 필요'};
   const calls = window.__calls = [];
   const sample = async (p, o) => { calls.push(o?.images ? 'photos' : 'text'); o?.onText?.({text:'주문서'}); return {text: o?.images ? '사진 1: 쓸 수 있음' : '[3 그래서 이 상품] 연결 도식 한 장'}; };
   sample.limits = async () => ({webSearch: true, images: true});
@@ -39,11 +39,12 @@ function fakeClaude(){
     await p.click('#arGo');
     // 그림 받기 자리에서만 멈춘다 → 실물 사진과 "블록3" 그림을 넣고 계속
     await p.waitForFunction(() => !document.querySelector('#arNext').hidden, null, {timeout: 15000});
-    await p.setInputFiles('#mkFiles', [{name: '실물.png', mimeType: 'image/png', buffer: photo}, {name: '블록3.png', mimeType: 'image/png', buffer: photo}]);
-    await p.waitForFunction(() => document.querySelectorAll('#mkThumbs img').length === 2);
+    await p.setInputFiles('#mkFiles', [{name: '실물.png', mimeType: 'image/png', buffer: photo}, {name: '블록3.png', mimeType: 'image/png', buffer: photo}, {name: '블록1.png', mimeType: 'image/png', buffer: photo}]);
+    await p.waitForFunction(() => document.querySelectorAll('#mkThumbs img').length === 3);
     assert.equal(await p.inputValue('#bk_p_2'), '1');
     await p.click('#arNext');
     await p.waitForFunction(() => location.hash === '#store' && document.querySelector('.arband').hidden, null, {timeout: 30000});
+    assert.equal(await p.inputValue('#bk_p_0'), '0', '첫 화면은 실물 사진이어야 한다');
     assert.deepEqual(await p.evaluate(() => window.__calls), ['research', 'blocks', 'text', 'photos', 'names']);
     assert.match(await p.textContent('#ai_out_names'), /연습/);
     for (const [id, file] of [['#mkPrev', 'detail.jpg'], ['#mkMainPrev', 'main.png']]) {
