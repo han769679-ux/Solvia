@@ -966,7 +966,10 @@ function blockData(i){
   const bk = S.blocks[i];
   let rows = [];
   if (i === 5 && !bk.b.trim()) rows = specRows();
-  if (i === 4 && !bk.b.trim() && m('opt')) rows = [['옵션', m('opt')], ['판매가', m('price')]].filter(r => r[1]);
+  if (i === 4 && !bk.b.trim() && m('opt')) {
+    const each = m('price').split('/').map(x => x.trim().match(/^(.+?)\s+([\d,]+\s*원)$/));  // "4개 4,900원 / 8개 8,900원"은 옵션마다 한 줄
+    rows = each.length > 1 && each.every(Boolean) ? each.map(x => [x[1], x[2]]) : [['옵션', m('opt')], ['판매가', m('price')]].filter(r => r[1]);
+  }
   const body = i === 6 && !bk.b.trim() ? m('parts').split(/,|，/).map(s => '· ' + s.trim()).filter(s => s.length > 2).join('\n') : bk.b;
   return {title: bk.t || BLOCKS[i][0], body, rows, photo: PH[bk.p]};
 }
@@ -992,25 +995,28 @@ function shape(p){
   if (p.shape) return p.shape;
   const k = Math.min(1, 300 / Math.max(p.img.width, p.img.height)), w = Math.max(1, Math.round(p.img.width * k)), h = Math.max(1, Math.round(p.img.height * k));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d', {willReadFrequently: true}); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(p.img, 0, 0, w, h);
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(p.img, 0, 0, w, h); const clear = x.getImageData(1, 1, 1, 1).data[3] < 8;  // 배경을 지운 사진
+  let sum = 0, cnt = 0; if (clear) { const q = x.getImageData(0, 0, w, h).data; for (let o = 0; o < q.length; o += 4) if (q[o + 3] > 200) { sum += Math.max(q[o], q[o + 1], q[o + 2]); cnt++; } }
+  const bright = cnt > 0 && sum / cnt > 140;  // 어두운 칸에 바로 올려도 보이는 밝은 상품
+  x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
   const d = x.getImageData(0, 0, w, h).data, low = (i, j) => { const o = (j * w + i) * 4; return Math.min(d[o], d[o + 1], d[o + 2]); };
   const white = [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]].filter(([i, j]) => low(Math.max(0, i), Math.max(0, j)) > 232).length >= 3;
   let l = w, r = 0, t = h, b = 0;
-  if (white) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (low(i, j) < 205) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
+  if (white) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (low(i, j) < (clear ? 250 : 205)) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
   const m = 8, found = white && r > l && b > t;
   const box = found ? [Math.max(0, l - m), Math.max(0, t - m), Math.min(w, r + m), Math.min(h, b + m)] : [0, 0, w, h];
-  return p.shape = {white, x: box[0] / k, y: box[1] / k, w: Math.min(p.img.width, (box[2] - box[0]) / k), h: Math.min(p.img.height, (box[3] - box[1]) / k)};
+  return p.shape = {white, clear, bright, x: box[0] / k, y: box[1] / k, w: Math.min(p.img.width, (box[2] - box[0]) / k), h: Math.min(p.img.height, (box[3] - box[1]) / k)};
 }
 function picture(ctx, p, y, maxH, dark, draw){
-  const s = shape(p), full = !s.white, w0 = full ? W : W - 80, k = Math.min(w0 / s.w, maxH / s.h), w = s.w * k, h = s.h * k;
+  const s = shape(p), band = s.white && dark && !s.bright, full = !s.white, w0 = full ? W : W - 80, k = Math.min(w0 / s.w, maxH / s.h), w = s.w * k, h = s.h * k;
   if (draw) {
     ctx.save();
-    if (s.white && dark) { ctx.fillStyle = '#fff'; ctx.fillRect(0, y, W, h + 80); }
-    else if (s.white) { ctx.globalCompositeOperation = 'multiply'; ctx.filter = 'brightness(1.06)'; }  // 살짝 밝혀 흰 배경의 네모 자국을 없앤다
-    ctx.drawImage(p.img, s.x, s.y, s.w, s.h, (W - w) / 2, y + (s.white && dark ? 40 : 0), w, h);
+    if (band) { ctx.fillStyle = '#fff'; ctx.fillRect(0, y, W, h + 80); }
+    else if (s.white && !s.clear) { ctx.globalCompositeOperation = 'multiply'; ctx.filter = 'brightness(1.06)'; }  // 살짝 밝혀 흰 배경의 네모 자국을 없앤다
+    ctx.drawImage(p.img, s.x, s.y, s.w, s.h, (W - w) / 2, y + (band ? 40 : 0), w, h);
     ctx.restore();
   }
-  return s.white && dark ? h + 80 : h;
+  return band ? h + 80 : h;
 }
 function put(ctx, draw, text, x, y, w, lh, font, color, spacing = '-1px'){
   ctx.font = font; ctx.letterSpacing = spacing; const ls = wrap(ctx, text, w);
@@ -1021,7 +1027,10 @@ function put(ctx, draw, text, x, y, w, lh, font, color, spacing = '-1px'){
 function title(ctx, draw, text, y, color, max, lines){
   let px = max;
   for (; px > 60; px -= 4) { ctx.font = TITLE(px); ctx.letterSpacing = -px * .05 + 'px'; if (wrap(ctx, text, CW).length <= lines) break; }
-  return put(ctx, draw, text, PX, y, CW, Math.round(px * 1.18), TITLE(px), color, -px * .05 + 'px');
+  // 줄 수가 그대로인 가장 좁은 폭으로 나눠 '안 / 맞습니다' 같은 끊김을 막는다
+  ctx.font = TITLE(px); ctx.letterSpacing = -px * .05 + 'px'; const n = wrap(ctx, text, CW).length; let bw = CW;
+  while (n > 1 && bw > CW / 2 && wrap(ctx, text, bw - 12).length === n) bw -= 12;
+  return put(ctx, draw, text, PX, y, bw, Math.round(px * 1.18), TITLE(px), color, -px * .05 + 'px');
 }
 function hero(ctx, d, T, draw, y0){
   let y = y0 + 64;
@@ -1052,9 +1061,11 @@ function check(ctx, c, T, draw, y0){
   return y + H;
 }
 // 글에 든 숫자가 모두 바탕 자료에 있는지. 클로드가 지어낸 숫자를 막는다
+const UNIT = /(\d+(?:\.\d+)?)\s?(mm|cm|km|mah|ma|mhz|ghz|dbi|dbm|kg|mw|kv|ms|m|g|w|v|%|인치|시간|개월|세트|미터|킬로|그램|분|초|일|년|개|날|원|대)?/gi;
 function numbersIn(text, base){
-  const nums = t => (String(t).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []), have = new Set(nums(base));
-  return nums(text).every(n => have.has(n));
+  const nums = t => [...String(t).replace(/(\d),(?=\d{3})/g, '$1').matchAll(UNIT)].map(x => [x[1], (x[2] || '').toLowerCase()]), have = nums(base);
+  // "7일"만 있는데 "7km"라고 쓰면 막는다. 어느 한쪽에 단위가 없으면 숫자만 본다
+  return nums(text).every(([n, u]) => have.some(([hn, hu]) => hn === n && (!u || !hu || hu === u)));
 }
 // 핵심 칸: 메모에 없는 숫자가 하나라도 있으면 통째로 버린다
 function cleanKey(k){
@@ -1143,7 +1154,7 @@ function section(ctx, d, T, draw, y0, i){
   if (d.rows.length) y = (i === 5 ? specs : (c, r, t, dr, yy) => table(c, r, t, dr, yy, fg, sub))(ctx, d.rows, T, draw, y + 12);
   if (!d.photo) return y + 96;
   y += 56; const h = picture(ctx, d.photo, y, 980, dark, draw);
-  return y + h + (shape(d.photo).white && !dark ? 72 : 0);
+  return y + h + (shape(d.photo).white && (!dark || shape(d.photo).bright) ? 72 : 0);
 }
 function paint(ctx, ds, T, draw){
   ctx.textBaseline = 'top'; let y = 0;
@@ -1386,10 +1397,12 @@ addEventListener('hashchange', () => { if (location.hash === '#home' || !locatio
 // 연습: 가상 메모로 자동 진행을 시험하고, 끝내면 따로 둔 원래 내용을 되돌린다
 const PRAC_KEY = 'solvia777.before-practice';
 const PRAC_MEMO = {
-  store:'SOLVIA', tm:'아니요', kind:'안테나', name:'와이파이 미니 드론 안테나 3dBi (연습용)', model:'연습용 · 가상 자료', kw:'드론 안테나, FPV 안테나',
-  opt:'2개 1세트', stock:'10세트', price:'12,900원', ship:'3,000', kc:'확인 필요',
-  spec:'이득: 3dBi\n길이: 50mm\n무게: 8g\n주파수: 2.4GHz\n커넥터: SMA 수 (꺾임형)', parts:'안테나 2',
-  fit:'SMA 암 단자가 있는 2.4GHz 장비 / RP-SMA 단자에는 맞지 않음', point:'커넥터가 꺾여 있어 좁은 자리에 달 수 있음', target:'FPV 취미, 교육 실습', as:'확인 필요', folder:'',
+  store:'SOLVIA', tm:'아니요', kind:'부품', name:'5인치 3날 FPV 드론 프로펠러 (연습용)', model:'연습용 · 가상 자료', kw:'드론 프로펠러, 5인치 프로펠러',
+  opt:'4개 1세트, 8개 2세트', stock:'각 20세트', price:'4개 4,900원 / 8개 8,900원', ship:'3,000', kc:'대상 아님(전파를 내지 않는 소모품)',
+  spec:'지름: 129mm\n피치: 4.3인치\n날 수: 3날\n무게: 4.2g\n축 구멍: 5mm\n재질: 폴리카보네이트', parts:'시계 방향 2, 반시계 방향 2',
+  fit:'5인치 기체, 축 굵기 5mm(M5) 모터에 맞음 / 3인치 기체, 나사 2개로 고정하는 T 마운트 모터에는 맞지 않음',
+  point:'한 세트에 시계 방향 2개와 반시계 방향 2개가 함께 들어 있어 모터 4개인 드론 1대를 채움. 날이 부러지면 1개만 바꿀 수 있음', target:'FPV 취미, 교육 실습',
+  as:'받은 날부터 7일 안에 접수, 단순 변심은 왕복 배송비 6,000원(가상)', folder:'',
 };
 const pracOn = () => { try { return !!localStorage.getItem(PRAC_KEY); } catch (e) { return false; } };
 function pracShow(){ $('#pracGo').hidden = pracOn(); $('#pracNote').hidden = !pracOn(); }
