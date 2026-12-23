@@ -83,6 +83,14 @@ function fakeClaude(){
     if (out) fs.writeFileSync(`${out}/${name}-key.jpg`, Buffer.from(await p.evaluate(async () => [...new Uint8Array(await (await fetch(document.querySelector('#mkPrev').src)).arrayBuffer())])));
     assert.match(await fly('25분', memoFly), /핵심 칸 없음/);
     await p.evaluate(v => { const e = document.querySelector('#m_spec'); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, keep);
+    // 메모로 만드는 칸: 적은 것만 나오고, 비우면 이미지가 그만큼 짧아진다
+    const info = async (id, v) => { await p.evaluate(([id, v]) => { const e = document.querySelector('#m_' + id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); }, [id, v]);
+      await p.waitForFunction(() => document.querySelector('#mkChk').textContent); const t = await p.textContent('#mkChk'); return {t, h: Number(t.match(/세로 (\d+)px/)[1])}; };
+    const none = await info('when', ''), some = await info('when', '출고: 시험 문구\n두 번째 줄');
+    assert.match(none.t, /"언제 받나요\?" 칸 없음/); assert.match(none.t, /어떤 걸 고를까요\? · 이건 따로 있어야 해요/);
+    assert.match(some.t, /언제 받나요\?/); assert.doesNotMatch(some.t, /칸 없음 — 아쎄따/); assert.ok(some.h > none.h + 300);
+    assert.match(await p.textContent('#mkSeo'), /언제 받나요\? 출고: 시험 문구 \/ 두 번째 줄/);
+    assert.equal((await info('when', '')).h, none.h);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로로 넘침');
 
     // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다

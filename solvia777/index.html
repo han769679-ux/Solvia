@@ -450,6 +450,9 @@ const MEMO = [
   {id:'kc', label:'KC 인증번호', hint:'전파를 내는 기기(조종기·영상 송신기)는 필수. 대상이 아니면 "대상 아님(이유)"'},
   {id:'spec', label:'사양', type:'area', hint:'아쎄따 사양표를 그대로 붙여 넣어도 됩니다'},
   {id:'parts', label:'구성품', hint:'예: 스풀 1, 송신 모듈 1, 수신 모듈 1, 케이블 1'},
+  {id:'extra', label:'따로 사야 하는 것', type:'area', hint:'한 줄에 하나. 예: 배터리: XT60 단자 6셀. 비우면 이 칸은 안 나옵니다'},
+  {id:'pick', label:'옵션마다 쓰는 곳', type:'area', hint:'한 줄에 하나. 예: 5km: 실내 교육과 연습'},
+  {id:'when', label:'보내는 날', type:'area', hint:'아쎄따와 정한 것만. 예: 출고: 평일 ○시 전 주문은 그날'},
   {id:'fit', label:'맞는 기체·조종기 / 안 맞는 경우', type:'area'},
   {id:'point', label:'특징·장점 (사실만)', type:'area'},
   {id:'target', label:'타깃 손님', hint:'예: 교육·연구기관, 산업 점검, FPV 취미'},
@@ -503,6 +506,13 @@ const kw1 = () => (m('kw').split(',')[0] || m('name') || '[검색 핵심어]').t
 const toastEl = $('#toast');
 function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 1600); }
 
+// 메모에 적었을 때만 상세 이미지에 나오는 칸. after = 바로 앞 블록 차례(0부터)
+const INFO = [
+  {id:'pick', label:'옵션마다 쓰는 곳', after:4, t:'어떤 걸 고를까요?'},
+  {id:'extra', label:'따로 사야 하는 것', after:6, t:'이건 따로 있어야 해요'},
+  {id:'when', label:'보내는 날', after:10, t:'언제 받나요?'},
+];
+const infoRows = id => m(id).split('\n').map(l => l.replace(/^[·\-\s]+/, '').trim()).filter(Boolean).map(l => { const q = l.match(/^([^:：]{1,14})[:：]\s*(.+)$/); return q ? [q[1].trim(), q[2]] : ['', l]; });
 const memoText = () => [
   `브랜드(스토어 이름): ${v('store')} (상표등록: ${v('tm')})`,
   `상품 종류: ${v('kind')} / 상품: ${v('name')} / 모델명: ${v('model')}`,
@@ -517,6 +527,7 @@ const memoText = () => [
   `타깃 손님: ${v('target')}`,
   `교환·반품·A/S: ${v('as')}`,
   `사진 폴더: ${v('folder')}`,
+  ...INFO.filter(c => m(c.id)).map(c => `${c.label}: ${m(c.id)}`),
 ].join('\n');
 
 const reviewText = () => {
@@ -1254,6 +1265,15 @@ function section(ctx, d, T, draw, y0, i){
   y += 56; const h = picture(ctx, d.photo, y, 980, dark, draw);
   return y + h + (shape(d.photo).white && (!dark || shape(d.photo).bright) ? 72 : 0);
 }
+function infoCell(ctx, c, T, draw, y0){
+  let y = y0 + 104; y += title(ctx, draw, c.t, y, T.ink, calm ? 72 : 78, 2) + 40;
+  infoRows(c.id).forEach(([k, t]) => {
+    if (draw) { ctx.fillStyle = T.rule; ctx.fillRect(PX, y, CW, 2); }
+    y += 32; if (k) y += put(ctx, draw, k, PX, y, CW, 60, `700 46px ${KR}`, T.ink) + 6;
+    y += put(ctx, draw, t, PX, y, CW, 52, BODY, k ? T.sub : T.ink) + 32;
+  });
+  return y + 72;
+}
 function paint(ctx, ds, T, draw){
   ctx.textBaseline = 'top'; let y = 0;
   const band = (key, fn) => { const h = fn(false, y) - y; if (draw) { ctx.fillStyle = T[key]; ctx.fillRect(0, y, W, h); fn(true, y); } y += h; };
@@ -1262,14 +1282,15 @@ function paint(ctx, ds, T, draw){
   else if (S.key) band('bg', (dr, yy) => keyCell(ctx, S.key, T, dr, yy));
   // 제목만 있고 내용이 없는 블록은 건너뛴다(빈칸이 손님에게 보이지 않게)
   ds.forEach((d, i) => { if (i && (d.body.trim() || d.rows.length || d.photo)) band((T.bands || BANDS)[i], (dr, yy) => section(ctx, d, T, dr, yy, i));
-    if (i === 2 && calm && isProp() && /시계/.test(m('parts')) && /반시계/.test(m('parts'))) band('ink', (dr, yy) => spinMap(ctx, T, dr, yy)); });
+    if (i === 2 && calm && isProp() && /시계/.test(m('parts')) && /반시계/.test(m('parts'))) band('ink', (dr, yy) => spinMap(ctx, T, dr, yy));
+    INFO.filter(c => c.after === i && m(c.id)).forEach(c => band('bg', (dr, yy) => infoCell(ctx, c, T, dr, yy))); });
   if (draw) { ctx.fillStyle = T.deep || T.ink; ctx.fillRect(0, y, W, 140); ctx.fillStyle = '#ffffff'; ctx.font = `900 34px ${KR}`; ctx.fillText(m('store') || 'SOLVIA', PX, y + 50); }
   return y + 140;
 }
 async function renderDetail(){
   await jackReady; await sceneReady;
   // 한글 글꼴은 글자 조각별로 받으므로 실제로 쓸 글자를 모두 넘긴다
-  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + SCENE_NOTE + SPIN_TEXT + SAVE_TEXT + JSON.stringify(S.key || '') + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
+  const text = [...new Set(BLOCKS.flatMap((_, i) => { const d = blockData(i); return [d.title, d.body, ...d.rows.flat()]; }).join('') + CHECK_TEXT + SCENE_NOTE + SPIN_TEXT + SAVE_TEXT + INFO.map(c => c.t + m(c.id)).join('') + JSON.stringify(S.key || '') + (m('store') || 'SOLVIA') + (m('model') || '') + '확인 필요개0123456789')].join('');
   try { await Promise.all([500, 700, 900].map(w => document.fonts.load(`${w} 40px ${KR}`, text))); } catch (e) { /* 글꼴이 없으면 대체 글꼴로 */ }
   const T = THEMES[S.theme] || THEMES.fiber; poster = !!T.poster; calm = !!T.calm;
   if (poster) try { await document.fonts.load('400 40px "Black Han Sans"', text); } catch (e) { /* 대체 글꼴로 */ }
@@ -1297,11 +1318,14 @@ async function makeDetail(){
     need ? ['warn', `"확인 필요" ${need}곳이 그대로 들어갔습니다.`] : ['good', '"확인 필요" 없음'],
     /안테나|커넥터/.test(m('kind') + m('spec')) ? (con ? ['good', `단자 확인 칸: 기기 단자가 ${con.ok === 'hole' ? '구멍' : '핀'}이면 맞음 (${con.name} 암). 실물과 같은지 꼭 확인하세요.`] : S.key ? null : ['warn', '단자 확인 칸 없음 — 메모 사양에 "커넥터: SMA 수"처럼 암수까지 적으면 생깁니다.']) : null,
     con ? null : S.key ? ['good', `핵심 칸: ${S.key.t}`] : ['warn', '핵심 칸 없음 — 메모에 비교할 숫자(길이별 무게, 짐 무게별 비행시간 등)를 더 넣고 [클로드로 12블록 채우기]를 다시 누르세요.'],
+    INFO.some(c => m(c.id)) ? ['good', `메모로 만든 칸: ${INFO.filter(c => m(c.id)).map(c => c.t).join(' · ')}`] : null,
+    m('when') ? null : ['warn', '"언제 받나요?" 칸 없음 — 아쎄따와 출고 시간을 정하면 메모 "보내는 날"에 적으세요.'],
     ['good', `가로 860 × 세로 ${c.height}px JPEG (${Math.round(lastDetail.size / 1024)}KB)`]].filter(Boolean).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
   $('#mkSeo').textContent = seoText();
 }
 function seoText(){
-  return [m('name'), ...S.blocks.map((b, i) => b.t || b.b ? `${BLOCKS[i][0]}: ${b.t}${b.b ? ' — ' + b.b.replace(/\n/g, ' ') : ''}` : '').filter(Boolean)].join('\n');
+  return [m('name'), ...S.blocks.map((b, i) => b.t || b.b ? `${BLOCKS[i][0]}: ${b.t}${b.b ? ' — ' + b.b.replace(/\n/g, ' ') : ''}` : '').filter(Boolean),
+    ...INFO.filter(c => m(c.id)).map(c => `${c.t} ${m(c.id).replace(/\n/g, ' / ')}`)].join('\n');
 }
 // 손님 눈 검사: 완성된 이미지를 클로드가 직접 보고 약한 블록의 글을 한 번 고친다
 async function judge(){
@@ -1362,6 +1386,7 @@ async function aiFill(){
 - 같은 숫자나 같은 말을 두 블록에서 되풀이하지 않는다. 10번은 치수를 다시 적지 말고, 손님이 안심할 새 사실(메모에 있는 것)을 쓴다.
 - 블록마다 메시지 하나. 기능을 말하면 그래서 손님에게 무엇이 좋은지까지.
 - 큰 제목은 대비 / 고민 질문 / 문제→해결 / 결과 사실을 섞어 쓰고 같은 틀을 연달아 쓰지 않는다.
+- 메모의 "옵션마다 쓰는 곳", "따로 사야 하는 것", "보내는 날"은 앱이 따로 칸을 만든다. 블록에서 되풀이하지 않는다. 메모에 없으면 출고 시간·도착일을 쓰지 않는다.
 - 맞지 않는 경우를 숨기지 말고 8번에 분명히. 손님이 사기 전에 걱정할 것 3가지가 페이지 안에서 한 번씩 풀려야 한다.
 [핵심 칸] 첫 화면 바로 다음에 가장 크게 나온다. 이 상품에서 손님이 가장 많이 틀리거나 걱정하는 것 하나만 골라 그림처럼 보여 준다.
 예: 드론 기체 = 짐 무게별 비행시간(bars), 광섬유 키트 = 길이별 무게(bars), 부품 = 맞는 기체와 안 맞는 기체(pair), 조종기 = 살 때 확인할 숫자(rows).
@@ -1511,6 +1536,7 @@ const PRAC_MEMO = {
   spec:'지름: 129mm\n피치: 4.3인치\n날 수: 3날\n무게: 4.2g\n축 구멍: 5mm\n재질: 폴리카보네이트', parts:'시계 방향 2, 반시계 방향 2',
   fit:'5인치 기체, 축 굵기 5mm(M5) 모터에 맞음 / 3인치 기체, 나사 2개로 고정하는 T 마운트 모터에는 맞지 않음',
   point:'한 세트에 시계 방향 2개와 반시계 방향 2개가 함께 들어 있어 모터 4개인 드론 1대를 채움. 날이 부러지면 1개만 바꿀 수 있음', target:'FPV 취미, 교육 실습',
+  pick:'4개: 드론 1대를 한 번 갈아 끼울 만큼\n8개: 한 번 갈고, 한 세트는 가방에', extra:'M5 너트: 모터에 끼워져 있던 것을 다시 씁니다\n8mm 렌치: 너트를 풀고 조일 때',
   as:'받은 날부터 7일 안에 접수, 단순 변심은 왕복 배송비 6,000원(가상)', folder:'',
 };
 const pracOn = () => { try { return !!localStorage.getItem(PRAC_KEY); } catch (e) { return false; } };
