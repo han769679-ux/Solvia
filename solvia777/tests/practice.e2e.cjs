@@ -110,6 +110,18 @@ function fakeClaude(){
     const px = await topOf(); assert.ok(Math.abs(px[0] - 200) < 8 && Math.abs(px[1] - 240) < 8, '장면1이 첫 화면에 없음 ' + px);
     assert.equal(await p.inputValue('#mkMain'), '0');
 
+    // 맞음·안맞음 비교 사진: 둘 다 있어야 핵심 칸에 들어가고 이름을 바꿔 읽지 않는다
+    await p.evaluate(() => { window.__key = {t: '단자를 봐 주세요', b: '', type: 'pair', items: [{k: '구멍', v: '', ok: true}, {k: '핀', v: '', ok: false}]}; const e = document.querySelector('#m_spec'); e.value = '재질: 구리'; e.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#mkSeo').textContent = ''; document.querySelector('#mkAi').click(); });
+    await p.waitForFunction(() => document.querySelector('#mkSeo').textContent);
+    const h0 = await info('when', ''); assert.match(h0.t, /비교 사진 없음/); assert.match(await p.textContent('[data-tpl="gptAll"]'), /주문|맞음\.png/);
+    const n1 = await p.locator('#mkThumbs img').count();
+    await p.setInputFiles('#mkFiles', [{name: '안맞음.png', mimeType: 'image/png', buffer: await pic('#2040ff')}, {name: '맞음.png', mimeType: 'image/png', buffer: await pic('#20c040')}]);
+    await p.waitForFunction(n => document.querySelectorAll('#mkThumbs img').length === n, n1 + 2);
+    const h1 = await info('when', ''); assert.doesNotMatch(h1.t, /비교 사진 없음/); assert.equal(h1.h - h0.h, 368);
+    const [lg, rg] = await p.evaluate(async () => { const im = new Image(); im.src = document.querySelector('#mkPrev').src; await im.decode(); const c = document.createElement('canvas'); c.width = 860; c.height = im.height; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0);
+      const find = (px, f) => { const d = x.getImageData(px, 0, 1, im.height).data; for (let o = 0; o < d.length; o += 4) if (f(d[o], d[o + 1], d[o + 2])) return o / 4; return -1; }; return [find(200, (r, g, b) => g > 170 && r < 60 && b < 90), find(650, (r, g, b) => b > 230 && r < 60 && g < 90)]; });
+    assert.ok(lg > 0 && Math.abs(lg - rg) < 4, `맞음은 왼쪽, 안맞음은 오른쪽이어야 한다 ${lg} ${rg}`);
+
     // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다
     await p.waitForTimeout(400); await p.reload(); await p.click('.apps a[href="#home"]');
     await p.click('#pracEnd'); await p.waitForTimeout(400);
