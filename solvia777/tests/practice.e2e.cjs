@@ -57,6 +57,12 @@ function fakeClaude(){
       if (out) fs.writeFileSync(`${out}/${name}-${file}`, Buffer.from(data));
     }
     assert.match(await p.textContent('#mkChk'), /금지 표현 없음/);
+    assert.equal(await p.inputValue('#bk_p_6'), '0', '구성품에 실물 사진이 있어야 한다');
+    // 단자 확인 칸: 암수가 분명할 때만, 맞는 쪽을 거꾸로 알려 주지 않게
+    const set = v => p.evaluate(v => { const e = document.querySelector('#m_spec'); e.value = '커넥터: ' + v; e.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#mkChk').textContent = ''; document.querySelector('#mkGo').click(); }, v);
+    for (const [v, want] of [['RP-SMA 수', /핀이면 맞음 \(RP-SMA/], ['SMA 암', /확인 칸 없음/], ['SMA', /확인 칸 없음/], ['SMA 수-SMA 암', /확인 칸 없음/], ['SMA 수 (꺾임형)', /구멍이면 맞음 \(SMA/]]) {
+      await set(v); await p.waitForFunction(() => document.querySelector('#mkChk').textContent); assert.match(await p.textContent('#mkChk'), want, v);
+    }
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로로 넘침');
 
     // 연습 중 앱을 다시 열어도 원래 내용으로 돌아갈 수 있어야 한다
