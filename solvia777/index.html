@@ -434,6 +434,7 @@ const MEMO = [
   {id:'name', label:'상품(가제)', hint:'예: 광섬유 FPV 키트 10km'},
   {id:'model', label:'모델명'},
   {id:'kw', label:'검색 핵심어 2~3개', hint:'쉼표로. 예: 광섬유 드론, FPV 광섬유'},
+  {id:'from', label:'공급처(직송하는 곳)', hint:'이 상품을 보내 주는 회사. 예: 아쎄따', def:'아쎄따'},
   {id:'opt', label:'옵션', hint:'예: 5km, 10km, 15km'},
   {id:'stock', label:'재고(옵션별)', hint:'예: 각 10개'},
   {id:'price', label:'판매가(원)', hint:'옵션별이면 5km 000원 / 10km 000원'},
@@ -781,13 +782,15 @@ $('#memoClear').addEventListener('click', () => {
   window.__clearArmed = false; S.memo = {}; save(); renderMemoForm(); refresh(); toast('메모를 비웠습니다');
 });
 // 단계별 클로드 버튼: 페이지 안에서 클로드(sample)에게 일을 맡긴다
-const AI_RULES = `규칙:
-- SOLVIA는 스마트스토어에서 드론 부품·광섬유 키트·안테나·조종기를 파는 작은 가게다. 공급처(아쎄따) 직송.
+// 쓸 때마다 메모의 공급처를 읽도록 함수로 둔다
+const AI_RULES = {toString: () => `규칙:
+- SOLVIA는 스마트스토어에서 드론 부품·광섬유 키트·안테나·조종기를 파는 작은 가게다. 이 상품은 공급처(${m('from') || '확인 필요'}) 직송. 공급처와 아직 정하지 않은 일이나 가게 안쪽 사정은 손님에게 보이는 글에 쓰지 않는다.
 - 메모에 없는 숫자·인증번호·후기·시험 결과는 절대 만들지 말고 "확인 필요"라고 쓴다.
 - 드론 기체의 신고·조종 자격·안전성 인증은 메모에 없으면 "확인 필요"로만 쓴다.
 - 금지 표현: 군용, 전장, 재밍, 무력화, 타격, 인증 불필요, 모든 기종, 완벽 호환, 방수(시험 자료 없이), 최장, 끊김 없는, 간섭 없는, 무제한, 근거 없는 최고·최저가. 민간 용도(교육·연구·산업 점검·취미)로만 쓴다.
 - "프리미엄·혁신적인·완벽한" 같은 꾸밈말 대신 숫자와 사실. 쉬운 한국어, 영어 약어 금지. 단, 커넥터 이름과 단위(SMA, RP-SMA, FPV, GHz, mm, g, dBi 등)는 메모에 적힌 그대로 쓴다. 마크다운 기호(#, **, 표 기호) 없이 줄글과 번호로만.
-- 말투: 드론 가게 주인이 단골에게 카톡으로 설명하듯 쓴다. 소리 내어 읽었을 때 어색하면 다시 쓴다. "하세요"로 끝나는 짧은 명령, 뜻을 꼬은 표어, 대구 맞춘 문장, "단순한 A가 아니라 B", "~을 채웁니다·담았습니다·완성합니다·경험하세요"는 쓰지 않는다. 나쁜 예: "한 세트로 드론 한 대를 채웁니다". 좋은 예: "프로펠러, 또 해 드셨죠?", "나사로 조이는 모터에는 못 씁니다".`;
+- 말투: 드론 가게 주인이 단골에게 카톡으로 설명하듯 쓴다. 소리 내어 읽었을 때 어색하면 다시 쓴다. "하세요"로 끝나는 짧은 명령, 뜻을 꼬은 표어, 대구 맞춘 문장, "단순한 A가 아니라 B", "~을 채웁니다·담았습니다·완성합니다·경험하세요"는 쓰지 않는다. 나쁜 예: "한 세트로 드론 한 대를 채웁니다". 좋은 예: "프로펠러, 또 해 드셨죠?", "나사로 조이는 모터에는 못 씁니다".`};
+const MAX_IMAGES = 4;  // 클로드가 한 번에 볼 수 있는 그림 수
 const AI_JOBS = [
   {id:'research', to:'jobsResearch', title:'클로드 웹 검색으로 찾기', desc:'비슷한 상품의 리뷰·질문에서 손님이 불편했던 점과 바란 점을 찾아 아래 표에 채웁니다. 어사이드 리뷰 분석과 같이 하면 더 정확합니다.', web:true},
   {id:'gpt', to:'jobsGpt', title:'클로드가 그림 주문서 쓰기', desc:'③의 글과 상품에 맞춰 첫 화면 사람 사진, 쓰는 곳 사진, 필요한 도식을 주문합니다. 빛·색·구도를 777 디자인에 맞춥니다.'},
@@ -800,10 +803,13 @@ const AI_JOBS = [
 const aiPrompt = {
   research: () => `드론 관련 상품 "${m('name') || kw1()}" (종류: ${m('kind') || '드론 부품'}, 검색어: ${m('kw') || kw1()})와 비슷한 상품을 파는 국내외 쇼핑몰 리뷰·질문 게시글을 웹에서 찾아, 손님이 불편했던 점과 바란 점을 많이 나온 순서로 6~8개 정리해 줘.
 리뷰 문장을 그대로 옮기지 말고 내용만 짧게. 가게·브랜드 이름은 빼.
-각 불만마다 상세페이지에서 어떻게 답할지(지킬 수 있는 사실로만, 모르면 "확인 필요")와 넣을 블록 번호를 정해.
+각 불만마다 상세페이지에서 어떻게 답할지(지킬 수 있는 사실로만, 모르면 "확인 필요")와 넣을 블록 번호를 정해. 답은 아래 메모에 있는 사실부터 찾아.
 블록 번호: 1 첫 화면, 2 이런 문제 있으셨죠, 3 그래서 이 상품, 4 쓰는 곳, 5 옵션 비교, 6 사양, 7 구성품, 8 호환·연결, 9 사용 순서·주의, 10 믿을 이유, 11 자주 묻는 질문, 12 교환·반품·A/S.
 ${AI_RULES}
-JSON 하나로만 답해: {"rows":[{"p":"불만·바람","a":"답할 방법","b":"블록 번호"}],"sources":[{"title":"제목","url":"https://..."}]}`,
+JSON 하나로만 답해: {"rows":[{"p":"불만·바람","a":"답할 방법","b":"블록 번호"}],"sources":[{"title":"제목","url":"https://..."}]}
+
+[메모]
+${memoText()}`,
   gpt: () => `너는 SOLVIA 상세페이지의 사진 감독이고, 그림은 지피티(이미지 생성 AI)가 그린다. 아래 상품과 12블록 글을 읽고 이 상품만의 그림 주문을 써 줘. 다른 상품에 붙여도 말이 되는 장면이면 다시 생각해.
 주문할 것 (파일 이름을 그대로 앞에 적어. 앱이 이름을 보고 자리에 넣는다):
 - 장면1.png (첫 화면, 세로 2:3): 이 상품이 필요한 바로 그 순간의 사람. 위쪽 45%는 글이 올라가니 밝고 단순한 하늘이나 벽으로 비우고, 사람은 아래쪽 절반에.
@@ -821,7 +827,9 @@ ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}
 
 [12블록 글]
 ${S.blocks.map((b, i) => `${i + 1} ${BLOCKS[i][0]}: ${b.t} ${b.b.replace(/\n/g, ' ')}`).join('\n')}`,
-  photos: () => `올린 사진 ${PH.length}장을 순서대로 사진 1, 사진 2…로 부르며 검사해 줘. ${baseIdx() < 0 ? '실물 사진이 없으니 상품이 맞는지는 판단하지 마.' : `사진 ${baseIdx() + 1}을 실제 상품 실물로 보고 기준으로 삼아.`} ${PH.map((p, i) => p.drawn ? `사진 ${i + 1}은 지피티가 만든 ${p.scene ? '장면' + p.scene : p.pair ? p.pair + ' 비교 사진' : '그림'}` : '').filter(Boolean).join(', ')} 상품: ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}.
+  photos: (_, idx = PH.map((_, i) => i)) => `올린 사진 ${PH.length}장을 순서대로 사진 1, 사진 2…로 부른다. 이번에는 그중 첨부한 것만 검사해 줘.
+첨부한 순서: ${idx.map(i => '사진 ' + (i + 1)).join(', ')}
+ ${baseIdx() < 0 ? '실물 사진이 없으니 상품이 맞는지는 판단하지 마.' : `사진 ${baseIdx() + 1}을 실제 상품 실물로 보고 기준으로 삼아.`} ${PH.map((p, i) => p.drawn ? `사진 ${i + 1}은 지피티가 만든 ${p.scene ? '장면' + p.scene : p.pair ? p.pair + ' 비교 사진' : '그림'}` : '').filter(Boolean).join(', ')} 상품: ${m('kind') || '드론 부품'} / ${m('name') || '확인 필요'}.
 사진마다 한 줄 결론(쓸 수 있음 / 고쳐야 함 / 쓰면 안 됨)과 이유:
 - 그림 속 글자·숫자·로고·워터마크가 있는지
 - 군인·무기·위장 무늬·전쟁터처럼 군사를 떠올리게 하는 것이 있는지
@@ -894,7 +902,7 @@ function showChecks(job, text, extra = []){
   const need = (text.match(/확인 필요/g) || []).length;
   const items = [...extra];
   items.push(hit.length ? ['warn', `금지 표현이 들어 있습니다: ${hit.join(', ')} — 쓰기 전에 지우세요.`] : ['good', '금지 표현 검사 통과']);
-  if (need) items.push(['warn', `"확인 필요" ${need}곳 — 아쎄따 자료로 채워야 합니다.`]);
+  if (need) items.push(['warn', `"확인 필요" ${need}곳 — 공급처 자료로 채워야 합니다.`]);
   box.innerHTML = items.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
 }
 function showSources(job, list){
@@ -914,6 +922,20 @@ function dropBad(text){
   PH.forEach((p, i) => { p.off = bad.has(i); });
   S.blocks = S.blocks.map(b => b.p !== '' && bad.has(+b.p) ? {...b, p: ''} : b);
   photoSelects();
+}
+// 사진이 많으면 나눠 보낸다. 기준이 되는 실물은 매번 맨 앞에 같이 보내 비교하게 한다
+async function checkPhotos(opts){
+  const base = baseIdx(), rest = PH.map((_, i) => i).filter(i => i !== base), room = MAX_IMAGES - (base < 0 ? 0 : 1), sets = [];
+  for (let i = 0; i < rest.length || !sets.length; i += room) sets.push([...(base < 0 ? [] : [base]), ...rest.slice(i, i + room)]);
+  const parts = [];
+  for (const idx of sets) {
+    const r = await sampleFn(aiPrompt.photos('', idx), {...opts, images: idx.map(i => PH[i].blob), onText: ({text}) => opts.onText({text: [...parts.map(x => x.text), text].join('\n\n')})});
+    parts.push(r);
+  }
+  if (parts.length === 1) return parts[0];
+  const cut = /^[*\s]*빼기[*\s]*[:：].*$/m, split = parts.map(x => x.text.split('[다시 맡길 글]'));
+  const bad = split.flatMap(([a]) => (a.match(cut)?.[0] || '').match(/\d+/g) || []), again = split.map(x => (x[1] || '').trim()).filter(t => t && !/^없음/.test(t));
+  return {truncated: parts.some(x => x.truncated), text: `${split.map(([a]) => a.replace(cut, '').trim()).join('\n\n')}\n\n빼기: ${[...new Set(bad)].join(', ') || '없음'}\n[다시 맡길 글]\n${again.join('\n') || '없음'}`};
 }
 async function runJob(job){
   const def = AI_JOBS.find(j => j.id === job);
@@ -949,8 +971,7 @@ async function runJob(job){
       }
     } else {
       const opts = {signal: ctl.signal, modelTier: 'complex', cache: false, onText: ({text}) => { out.textContent = text; }};
-      if (job === 'photos') opts.images = PH.map(p => p.blob);
-      const r = await sampleFn(prompt, opts);
+      const r = job === 'photos' ? await checkPhotos(opts) : await sampleFn(prompt, opts);
       if (job === 'photos') dropBad(r.text);
       S.ai[job] = r.text + (r.truncated ? '\n\n(답이 길어서 중간에 끊겼습니다. 한 번 더 누르세요.)' : '');
       out.textContent = S.ai[job];
@@ -1132,6 +1153,8 @@ function shape(p){
   const white = [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]].filter(([i, j]) => low(Math.max(0, i), Math.max(0, j)) > 232).length >= 3;
   let l = w, r = 0, t = h, b = 0;
   if (white) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (low(i, j) < (clear ? 250 : 205)) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
+  // 바닥 그림자는 옅어서 위 기준에 안 걸린다. 다 사라지는 줄까지 남겨야 칼로 자른 자국이 안 생긴다
+  if (white && !clear && b > t) for (let j = b + 1; j < h; j++) { let dark = false; for (let i = l; i <= r && !dark; i++) dark = low(i, j) < 251; if (!dark) break; b = j; }
   const m = 8, found = white && r > l && b > t;
   const box = found ? [Math.max(0, l - m), Math.max(0, t - m), Math.min(w, r + m), Math.min(h, b + m)] : [0, 0, w, h];
   return p.shape = {white, clear, bright, x: box[0] / k, y: box[1] / k, w: Math.min(p.img.width, (box[2] - box[0]) / k), h: Math.min(p.img.height, (box[3] - box[1]) / k)};
@@ -1201,8 +1224,8 @@ function numbersIn(text, base){
 }
 // 핵심 칸: 메모에 없는 숫자가 하나라도 있으면 통째로 버린다
 function cleanKey(k){
-  const items = (Array.isArray(k?.items) ? k.items : []).map(x => ({k: String(x?.k || '').trim(), v: String(x?.v || '').trim(), ok: x?.ok !== false})).filter(x => x.k);
-  if (!k?.t || items.length < 2 || !numbersIn([k.t, k.b, ...items.flatMap(x => [x.k, x.v])].join(' '), memoText())) return null;
+  const items = (Array.isArray(k?.items) ? k.items : []).map(x => ({k: String(x?.k || '').trim(), v: String(x?.v || '').trim(), ok: x?.ok !== false})).filter(x => x.k && !/확인 필요/.test(x.k + x.v));
+  if (!k?.t || /확인 필요/.test(k.t + (k.b || '')) || items.length < 2 || !numbersIn([k.t, k.b, ...items.flatMap(x => [x.k, x.v])].join(' '), memoText())) return null;
   const unit = v => v.replace(/[\d.,\s]+/g, ''), num = v => parseFloat(v.replace(/,/g, ''));
   let type = ['bars', 'pair', 'rows'].includes(k.type) ? k.type : 'rows';
   if (type === 'bars' && !(items.every(x => num(x.v) > 0) && new Set(items.map(x => unit(x.v))).size === 1)) type = 'rows';
@@ -1407,7 +1430,7 @@ async function makeDetail(){
     con ? null : S.key ? ['good', `핵심 칸: ${S.key.t}`] : ['warn', '핵심 칸 없음 — 메모에 비교할 숫자(길이별 무게, 짐 무게별 비행시간 등)를 더 넣고 [클로드로 12블록 채우기]를 다시 누르세요.'],
     S.key?.type === 'pair' && !con && !pairPics() ? ['warn', '비교 사진 없음 — 지피티에게 맡긴 "맞음.png"와 "안맞음.png"를 1번에 넣으면 핵심 칸에 크게 들어갑니다.'] : null,
     INFO.some(c => m(c.id)) ? ['good', `메모로 만든 칸: ${INFO.filter(c => m(c.id)).map(c => c.t + (c.id === 'pick' && pickInPrices() ? '(가격 칸에 합침)' : '')).join(' · ')}`] : null,
-    m('when') ? null : ['warn', '"언제 받나요?" 칸 없음 — 아쎄따와 출고 시간을 정하면 메모 "보내는 날"에 적으세요.'],
+    m('when') ? null : ['warn', '"언제 받나요?" 칸 없음 — 공급처와 출고 시간을 정하면 메모 "보내는 날"에 적으세요.'],
     ['good', `가로 860 × 세로 ${c.height}px JPEG (${Math.round(lastDetail.size / 1024)}KB)`]].filter(Boolean).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
   $('#mkSeo').textContent = seoText(); refresh();
 }
@@ -1422,11 +1445,12 @@ async function judge(){
   btn.disabled = true; out.textContent = '클로드가 완성본을 보는 중…';
   try {
     await makeDetail();
-    const n = Math.min(6, Math.ceil(lastCanvas.height / 2000)), h = Math.ceil(lastCanvas.height / n);
+    const n = Math.min(MAX_IMAGES, Math.ceil(lastCanvas.height / 2000)), h = Math.ceil(lastCanvas.height / n);
     const images = await Promise.all([...Array(n)].map((_, i) => { const c = document.createElement('canvas'); c.width = W; c.height = Math.min(h, lastCanvas.height - i * h); c.getContext('2d').drawImage(lastCanvas, 0, -i * h); return canvasBlob(c, 'image/jpeg'); }));
     const r = await sampleFn.json(`손님 눈 검사: 첨부 ${n}장은 위에서 아래로 이어지는 상세페이지 하나다. 휴대폰으로 처음 보는 까다로운 손님이 되어 솔직하게 평가하고, 약한 블록의 글만 고쳐 줘. 칭찬보다 문제를 먼저 찾아.
 볼 것: 첫 화면에서 3초 안에 살 이유가 보이는가 / 손님의 걱정이 풀리는가 / 2번에서 꺼낸 불만마다 답이 있는가 / 같은 말을 되풀이하는 블록 / 뜻 없는 제목(블록 이름 그대로) / 글과 사진이 어긋난 곳(개수·모양) / 잘리거나 어색한 줄바꿈.
-고칠 글은 큰 제목 18자 안, 설명 두세 줄(줄마다 22자 안, 줄바꿈 \\n). 블록 5·6·7은 제목만 고친다. 9는 줄마다 한 단계, 11은 줄마다 "Q 질문? 답". 사진이나 자료가 있어야 풀리는 문제는 need에 적어.
+고칠 글은 큰 제목 18자 안, 설명 두세 줄(줄마다 22자 안, 줄바꿈 \\n). 블록 5·6·7은 제목만 고친다. 9는 줄마다 한 단계, 11은 줄마다 "Q 질문? 답". 사진이 실제 구성과 다르다는 안내(예: 프로펠러를 뗀 모습)는 지우지 말고, 다른 블록으로 옮기는 것만 돼. 사진이나 자료가 있어야 풀리는 문제는 need에 적어.
+[모르는 것] 메모에 "확인 필요"라고 적혔거나 없는 것은 큰 제목, 핵심 칸, 1~4번에 꺼내지 않는다. 아는 사실로만 판다. 손님이 사기 전에 꼭 알아야 하는데 아직 모르는 것만 8, 11, 12번 설명에 "항목: 확인 필요" 한 줄로 짧게 적는다(나중에 값으로 바꿀 자리).
 ${AI_RULES}
 JSON 하나로만 답해: {"score":0부터 100,"bad":["손님이 안 살 이유"],"fix":[{"n":블록 번호,"t":"새 제목","b":"새 설명"}],"need":["대표님이 구해야 할 사진·자료"]}
 
@@ -1466,7 +1490,7 @@ async function aiFill(){
 큰 제목에 블록 이름을 그대로 옮기지 말고, 손님이 그 줄만 읽어도 알 수 있는 사실을 써(예: "2.4GHz에만 쓰세요", "안테나 2개가 들어 있습니다"). 첫 화면 제목은 이 상품이 어떤 자리·상황에 쓸모 있는지 한마디로.
 블록: ${BLOCKS.map(([n, h], i) => `${i + 1} ${n}(${h})`).join(' / ')}
 6 사양, 7 구성품 블록의 설명은 빈 문자열로 둬(앱이 메모에서 표로 넣음). 5 옵션 비교도 메모에 옵션이 있으면 빈 문자열.
-2번은 리뷰 표 위쪽 불만으로, 줄마다 불만 하나. 첫 화면 설명은 주파수·커넥터·구성을 한두 줄로. 9 사용 순서는 줄마다 한 단계. 11 자주 묻는 질문은 줄마다 "Q 질문? 답" 형식.
+2번은 리뷰 표 위쪽 불만으로, 줄마다 불만 하나. 첫 화면 설명은 상품 이름과 가장 중요한 사실을 한두 줄로(안테나·부품은 주파수·커넥터, 기체는 비행 시간과 할 수 있는 일). 9 사용 순서는 줄마다 한 단계. 11 자주 묻는 질문은 줄마다 "Q 질문? 답" 형식.
 
 [파는 순서] 손님의 문제를 먼저 꺼내고, 이 상품이 그 문제를 푼다고 보여 준다.
 - 1번: 3초 안에 살 이유 하나. 상품 이름 풀이가 아니라 손님이 얻는 것.
@@ -1476,8 +1500,9 @@ async function aiFill(){
 - 큰 제목은 대비 / 고민 질문 / 문제→해결 / 결과 사실을 섞어 쓰고 같은 틀을 연달아 쓰지 않는다.
 - 메모의 "옵션마다 쓰는 곳", "따로 사야 하는 것", "보내는 날"은 앱이 따로 칸을 만든다. 블록에서 되풀이하지 않는다. 메모에 없으면 출고 시간·도착일을 쓰지 않는다.
 - 맞지 않는 경우를 숨기지 말고 8번에 분명히. 손님이 사기 전에 걱정할 것 3가지가 페이지 안에서 한 번씩 풀려야 한다.
+[모르는 것] 메모에 "확인 필요"라고 적혔거나 없는 것은 큰 제목, 핵심 칸, 1~4번에 꺼내지 않는다. 아는 사실로만 판다. 손님이 사기 전에 꼭 알아야 하는데 아직 모르는 것만 8, 11, 12번 설명에 "항목: 확인 필요" 한 줄로 짧게 적는다(나중에 값으로 바꿀 자리).
 [핵심 칸] 첫 화면 바로 다음에 가장 크게 나온다. 이 상품에서 손님이 가장 많이 틀리거나 걱정하는 것 하나만 골라 그림처럼 보여 준다.
-예: 드론 기체 = 짐 무게별 비행시간(bars), 광섬유 키트 = 길이별 무게(bars), 부품 = 맞는 기체와 안 맞는 기체(pair), 조종기 = 살 때 확인할 숫자(rows).
+예: 드론 기체 = 짐 무게별 비행시간(bars), 그 숫자가 없으면 한 번에 나는 시간과 배터리(rows), 광섬유 키트 = 길이별 무게(bars), 부품 = 맞는 기체와 안 맞는 기체(pair), 조종기 = 살 때 확인할 숫자(rows).
 type은 bars(같은 단위 숫자 2~5개 비교) / pair(맞음·안 맞음, items 2개, ok는 true와 false) / rows(확인할 사실 2~4개). 값 v는 메모에 있는 그대로 짧게. 메모에 값이 모자라면 key를 null로 둔다.
 ${AI_RULES}
 JSON 하나로만 답해: {"key":{"t":"손님에게 하는 말 한 줄","b":"설명 한두 줄","type":"bars","items":[{"k":"이름","v":"값","ok":true}]},"blocks":[{"t":"큰 제목","b":"설명"}]} (blocks는 12개, 순서대로)
