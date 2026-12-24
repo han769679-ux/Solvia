@@ -55,9 +55,12 @@ function fakeClaude(){
   assert.deepEqual(key.items.map(i => i.k), ['기체 무게', '최대 비행 시간']);
   // 그림자가 칼로 자른 듯 끊기지 않는다: 첫 화면 상품 아래에서 밝기가 한 번에 뛰지 않아야 한다
   const jump = await p.evaluate(async () => { const im = new Image(); im.src = document.querySelector('#mkPrev').src; await im.decode(); const c = document.createElement('canvas'); c.width = 860; c.height = im.height; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0);
-    const d = x.getImageData(430, 0, 1, 2600).data; let end = -1; for (let y = 1; y < 2600; y++) if (d[y * 4] > 150 && d[(y - 1) * 4] < 60 && d[(y - 6) * 4] < 60) end = y;
-    let max = 0; for (let y = end + 6; y < end + 160; y++) max = Math.max(max, d[y * 4] - d[(y - 2) * 4]); return {end, max}; });
-  assert.ok(jump.end > 0 && jump.max < 12, `그림자가 끊김 ${JSON.stringify(jump)}`);
+    // 상품(100줄 넘게 이어지는 어두운 곳)의 아래 끝. 경계는 한두 줄에 걸쳐 번질 수 있어 한 줄 밝기로 찾지 않는다
+    const v = [...x.getImageData(430, 0, 1, 2600).data].filter((_, i) => i % 4 === 0); let end = -1, run = 0;
+    for (let y = 0; y < 2600 && end < 0; y++) { if (v[y] < 60) run++; else { if (run > 100) end = y; run = 0; } }
+    let max = 0; for (let y = end + 6; y < end + 160; y++) max = Math.max(max, v[y] - v[y - 2]); return {end, max}; });
+  assert.ok(jump.end > 0, '첫 화면에서 상품을 찾지 못함');
+  assert.ok(jump.max < 12, `그림자가 끊김 ${JSON.stringify(jump)}`);
   assert.deepEqual(errs, []);
   await b.close(); server.close(); console.log('통과');
 })().catch(e => { console.error(e); process.exit(1); });
