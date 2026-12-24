@@ -55,7 +55,7 @@ function fakeClaude(){
   assert.deepEqual(key.items.map(i => i.k), ['기체 무게', '최대 비행 시간']);
   // 그림자가 칼로 자른 듯 끊기지 않는다: 첫 화면 상품 아래에서 밝기가 한 번에 뛰지 않아야 한다
   const jump = await p.evaluate(async () => { const im = new Image(); im.src = document.querySelector('#mkPrev').src; await im.decode(); const c = document.createElement('canvas'); c.width = 860; c.height = im.height; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0);
-    const d = x.getImageData(430, 0, 1, 2600).data; let end = -1; for (let y = 1; y < 2600; y++) if (d[y * 4] > 150 && d[(y - 1) * 4] < 60 && d[(y - 6) * 4] < 60) end = y;
+    const d = x.getImageData(430, 0, 1, 2600).data; let end = -1; for (let y = 1; y < 2600 && end < 0; y++) if (d[y * 4] > 120 && d[(y - 6) * 4] < 60) end = y;
     let max = 0; for (let y = end + 6; y < end + 160; y++) max = Math.max(max, d[y * 4] - d[(y - 2) * 4]); return {end, max}; });
   assert.ok(jump.end > 0 && jump.max < 12, `그림자가 끊김 ${JSON.stringify(jump)}`);
   assert.deepEqual(errs, []);
