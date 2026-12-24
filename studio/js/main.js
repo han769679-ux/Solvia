@@ -20,6 +20,7 @@ import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
 import { $, renderMarkdown, setStatus, mountRevisionForms, resizeImage, readFileAsDataUrl, downloadBlob, setSaver, confirmDialog, copyText } from './ui.js';
+import { videoToGif, isVideoFile } from './video-gif.js';
 import { createReviewPanel } from './review.js';
 import { createHomePanel } from './home.js';
 
@@ -152,21 +153,32 @@ function shotRow(shot) {
 
   const upload = document.createElement('label');
   upload.className = 'btn btn--ghost';
-  upload.textContent = photo ? '사진 바꾸기' : '사진 넣기';
+  upload.textContent = shot.kind === 'gif' ? (photo ? 'GIF·영상 바꾸기' : 'GIF·영상 넣기') : photo ? '사진 바꾸기' : '사진 넣기';
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = shot.kind === 'gif' ? 'image/gif,image/*' : 'image/*';
+  input.accept = shot.kind === 'gif' ? 'image/gif,image/*,video/*' : 'image/*';
   input.hidden = true;
   input.addEventListener('change', async () => {
     const file = input.files?.[0];
     if (!file) return;
     try {
+      if (shot.kind === 'gif' && isVideoFile(file)) {
+        input.disabled = true;
+        const { blob } = await videoToGif(file, { onProgress: (n) => setStatus(`영상을 3초 GIF로 바꾸는 중 ${n}%`) });
+        const gifUrl = await readFileAsDataUrl(blob);
+        setStatus(`영상 가운데 3초를 GIF로 바꿔 넣었습니다(${(blob.size / 1024 / 1024).toFixed(1)}MB).`, 'ok');
+        commit({ shotPhotos: { ...project.shotPhotos, [shot.id]: gifUrl } }); // 저장 공간이 모자라면 여기서 안내가 바뀐다
+        renderMockup();
+        return;
+      }
       const isGif = shot.kind === 'gif' && file.type === 'image/gif';
       if (isGif && file.size > MAX_GIF_BYTES) throw new Error('GIF가 10MB를 넘습니다. 스마트스토어에 올리기 전에 용량을 줄여 주세요.');
       const dataUrl = isGif ? await readFileAsDataUrl(file) : await resizeImage(file, 1200);
       commit({ shotPhotos: { ...project.shotPhotos, [shot.id]: dataUrl } });
       renderMockup();
     } catch (error) {
+      input.disabled = false;
+      input.value = '';
       setStatus(describeError(error), 'error');
     }
   });

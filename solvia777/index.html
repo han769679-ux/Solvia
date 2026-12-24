@@ -133,7 +133,8 @@ td input{min-height:40px}
 .thumbs figcaption{display:flex;align-items:center;justify-content:space-between}
 .prev{display:block;width:100%;max-width:430px;margin:12px auto;border:1px solid var(--line);box-shadow:var(--gold-glow)}
 .prevbox{max-height:900px;overflow:auto;background:var(--surface-2);border-radius:var(--radius-sm);padding:8px}
-.prevbox:has(img[hidden]){display:none}
+.prevbox:has(#mkPrev[hidden]){display:none}
+.prevbox:has(#mkPrevGif:not([hidden])) .prev{margin-block:0;border-block:0}
 .arband{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--gold);box-shadow:0 -8px 24px -12px rgba(138,106,43,.6)}
 .arband::before{content:"";display:block;height:4px;background:var(--gold-line)}
 .arband__in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
@@ -294,15 +295,27 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
     <div>
       <div class="panel">
         <h3 style="margin-top:0">1. 실물 사진 넣기 (최대 9장)</h3>
-        <label class="drop" id="mkDrop"><span>여기로 끌어다 놓거나 눌러서 고르기 · Ctrl+V 붙여넣기</span><input type="file" id="mkFiles" accept="image/*" multiple style="max-width:100%"></label>
+        <label class="drop" id="mkDrop"><span>여기로 끌어다 놓거나 눌러서 고르기 · Ctrl+V 붙여넣기</span><input type="file" id="mkFiles" accept="image/*,video/*" multiple style="max-width:100%"></label>
         <div class="thumbs" id="mkThumbs"></div>
         <div id="jobsPhotos"></div>
         <div class="copy" data-tpl="gptRetry"></div>
-        <p class="small">사진 1은 대표사진과 첫 화면에 씁니다. 블록별 사진은 아래에서 바꿀 수 있고, 비워 두면 자동 진행이 차례로 넣습니다.</p>
+        <p class="small">사진 1은 대표사진과 첫 화면에 씁니다. 영상을 넣으면 아래 [움직이는 사진] 칸으로 갑니다. 블록별 사진은 아래에서 바꿀 수 있고, 비워 두면 자동 진행이 차례로 넣습니다.</p>
       </div>
       <div class="panel">
         <h3 style="margin-top:0">2. 블록별 사진</h3>
         <div class="grid2" id="mkPics"></div>
+      </div>
+      <div class="panel" id="gifPanel">
+        <h3 style="margin-top:0">움직이는 사진 (GIF)</h3>
+        <p class="small">휴대폰으로 5초쯤 찍은 영상을 넣으면 3초 GIF로 바꿔 상세페이지 사이에 넣습니다. 휴대폰을 가로로 고정하고, 단자를 돌려 끼우는 모습처럼 사진으로 알기 어려운 것을 찍으세요. 실물 영상만 쓰고, AI로 만든 영상은 넣지 않습니다. 없으면 비워 두세요.</p>
+        <div class="field"><label for="gifFile">영상이나 GIF 파일</label><input type="file" id="gifFile" accept="video/*,image/gif" style="max-width:100%;min-height:44px"></div>
+        <div class="grid2">
+          <div class="field"><label for="gifStart">몇 초부터 (비우면 가운데 3초)</label><input type="number" id="gifStart" min="0" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label for="gifAt">넣을 자리</label><select id="gifAt"></select></div>
+        </div>
+        <div id="gifState" role="status"></div>
+        <img class="prev" id="gifPrev" alt="움직이는 사진 미리보기" hidden>
+        <div class="row"><button type="button" class="btn btn--ghost" id="gifSave" hidden>GIF만 내려받기</button><button type="button" class="btn btn--danger" id="gifDel" hidden>GIF 빼기</button></div>
       </div>
       <div class="panel">
         <h3 style="margin-top:0">사진과 그림 맡기기</h3>
@@ -324,7 +337,7 @@ details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;alig
         <div id="mkChk"></div>
         <div class="row"><button type="button" class="btn btn--ghost" id="mkJudge">손님 눈으로 검사하고 고치기</button><button type="button" class="btn btn--ghost" id="mkJudgeUndo" hidden>고치기 전으로</button></div>
         <div class="small" id="mkJudgeOut" style="white-space:pre-wrap"></div>
-        <div class="prevbox"><img class="prev" id="mkPrev" alt="상세페이지 미리보기" hidden></div>
+        <div class="prevbox"><img class="prev" id="mkPrev" alt="상세페이지 미리보기" hidden><img class="prev" id="mkPrevGif" alt="상세페이지 가운데 움직이는 사진" hidden><img class="prev" id="mkPrev2" alt="상세페이지 미리보기, 움직이는 사진 다음" hidden></div>
       </div>
       <div class="panel">
         <h3 style="margin-top:0">4. 대표사진 1000×1000</h3>
@@ -636,7 +649,7 @@ ${newPicOrder()}`],
   gptDiagram: ['지피티에게 · 연결 원리 그림', () => `"${v('name')}"의 연결 원리를 보여 주는 단순한 설명 그림을 만들어 줘. 흰 바탕에 선과 면으로만 된 깔끔한 도식: 조종기 → (${m('kind') === '광섬유 키트' ? '광섬유 선' : '신호'}) → 기체 흐름을 화살표로. 실제 상품처럼 보이는 사진풍은 피하고 아이콘 같은 도식으로.\n글자와 숫자는 넣지 마. 설명 글은 내가 따로 넣을게. 군사·무기 느낌은 넣지 마.`],
   register: ['어사이드에게 · 상품 올리기', () => `${pracOn() ? '※ 연습 상품입니다. 실제 스토어에 올리지 마세요.\n\n' : ''}스마트스토어 상품등록 화면을 아래 내용으로 채워 줘. 중간에 묻지 말고 채울 수 있는 칸을 모두 채운 다음 한 번에 보여 줘.
 
-1. 순서: 카테고리 → 상품명 → 판매가·재고 → 옵션 → 대표사진(파일 이름 끝이 _1000.png) → 상세설명(파일 이름 끝이 _860.jpg 이미지, 그 아래 [검색용 글자]) → 브랜드·모델명·제조사·원산지 → 상품속성 → 상품정보제공고시 → 배송 → 반품·교환 → 태그.
+1. 순서: 카테고리 → 상품명 → 판매가·재고 → 옵션 → 대표사진(파일 이름 끝이 _1000.png) → 상세설명(${GIF ? '파일 이름 끝이 _860_1.jpg, _860_2.gif, _860_3.jpg인 파일 3개를 이 순서로 한 장씩. 가운데 GIF는 움직이는 사진이라 다른 그림으로 바꾸거나 합치지 마' : '파일 이름 끝이 _860.jpg 이미지'}, 그 아래 [검색용 글자]) → 브랜드·모델명·제조사·원산지 → 상품속성 → 상품정보제공고시 → 배송 → 반품·교환 → 태그.
 2. 이미지는 내 컴퓨터 다운로드 폴더에 있어. 못 찾으면 나한테 물어봐.
 3. 상품명은 [클로드 결론]의 1번 후보, 카테고리와 태그도 거기 있는 대로. 없으면 비워 두고 알려 줘.
 4. 숫자는 메모 그대로. 모르는 칸은 지어내지 말고 비워 둬. KC 인증번호가 "확인 필요"면 저장하지 마.
@@ -1066,6 +1079,7 @@ function photoByName(name){
   S.blocks = S.blocks.map((b, i) => i === n - 1 ? {...b, p: String(PH.length - 1)} : b); save();
 }
 async function addPhotos(files){
+  const clip = [...files].find(isVideoFile); if (clip) setGif(clip);
   const rank = n => /블록\s*_?\d|장면\s*_?\d|맞음/.test(n) ? 3 : /원본/.test(n) ? 2 : /대표/.test(n) ? 0 : 1, nm = f => f.name.normalize('NFC');
   const list = [...files].filter(f => f.type.startsWith('image/')).sort((a, b) => rank(nm(a)) - rank(nm(b)));
   if (list.length > 9 - PH.length) toast(`사진은 9장까지입니다. ${list.length - 9 + PH.length}장은 넣지 않았습니다`);
@@ -1384,16 +1398,20 @@ function infoCell(ctx, c, T, draw, y0){
   });
   return y + 72;
 }
+let gifCut = 0; // 움직이는 사진이 들어갈 높이
 function paint(ctx, ds, T, draw){
+  const at = S.gifAt ?? 0;
   ctx.textBaseline = 'top'; let y = 0;
   const band = (key, fn) => { const h = fn(false, y) - y; if (draw) { ctx.fillStyle = T[key]; ctx.fillRect(0, y, W, h); fn(true, y); } y += h; };
   band((T.bands || BANDS)[0], (dr, yy) => hero(ctx, ds[0], T, dr, yy));
   const c = connector(); if (c) band('bg', (dr, yy) => check(ctx, c, T, dr, yy));
   else if (S.key) band('bg', (dr, yy) => keyCell(ctx, S.key, T, dr, yy));
+  if (at === 0) gifCut = y;
   // 제목만 있고 내용이 없는 블록은 건너뛴다(빈칸이 손님에게 보이지 않게)
   ds.forEach((d, i) => { if (i && (d.body.trim() || d.rows.length || d.photo)) band((T.bands || BANDS)[i], (dr, yy) => section(ctx, d, T, dr, yy, i));
     if (i === 2 && calm && isProp() && /시계/.test(m('parts')) && /반시계/.test(m('parts'))) band('ink', (dr, yy) => spinMap(ctx, T, dr, yy));
-    INFO.filter(c => c.after === i && m(c.id) && !(c.id === 'pick' && pickInPrices())).forEach(c => band('bg', (dr, yy) => infoCell(ctx, c, T, dr, yy))); });
+    INFO.filter(c => c.after === i && m(c.id) && !(c.id === 'pick' && pickInPrices())).forEach(c => band('bg', (dr, yy) => infoCell(ctx, c, T, dr, yy)));
+    if (i && at === i) gifCut = y; });
   if (draw) { ctx.fillStyle = T.deep || T.ink; ctx.fillRect(0, y, W, 140); ctx.fillStyle = '#ffffff'; ctx.font = `900 34px ${KR}`; ctx.fillText(m('store') || 'SOLVIA', PX, y + 50); }
   return y + 140;
 }
@@ -1419,17 +1437,180 @@ async function offer(blob, name){
   if (dl) { try { await dl.save({filename: name, data: blob}); toast('내려받기를 시작했습니다'); return; } catch (e) { /* 거절되면 아래 안내 */ } }
   toast('미리보기 그림을 길게 누르거나 오른쪽 클릭 → 이미지 저장으로 받으세요');
 }
+// 움직이는 사진(GIF): 상세 이미지는 그림이라 움직일 수 없으므로 GIF 앞과 뒤로 나눠 세 파일로 올린다
+const gifenc = (() => { /* gifenc 1.0.3, MIT License, (c) 2017 Matt DesLauriers. 전문: studio/vendor/LICENSE-gifenc */ var X={signature:"GIF",version:"89a",trailer:59,extensionIntroducer:33,applicationExtensionLabel:255,graphicControlExtensionLabel:249,imageSeparator:44,signatureSize:3,versionSize:3,globalColorTableFlagMask:128,colorResolutionMask:112,sortFlagMask:8,globalColorTableSizeMask:7,applicationIdentifierSize:8,applicationAuthCodeSize:3,disposalMethodMask:28,userInputFlagMask:2,transparentColorFlagMask:1,localColorTableFlagMask:128,interlaceFlagMask:64,idSortFlagMask:32,localColorTableSizeMask:7};function F(t=256){let e=0,s=new Uint8Array(t);return{get buffer(){return s.buffer},reset(){e=0},bytesView(){return s.subarray(0,e)},bytes(){return s.slice(0,e)},writeByte(r){n(e+1),s[e]=r,e++},writeBytes(r,o=0,i=r.length){n(e+i);for(let c=0;c<i;c++)s[e++]=r[c+o]},writeBytesView(r,o=0,i=r.byteLength){n(e+i),s.set(r.subarray(o,o+i),e),e+=i}};function n(r){var o=s.length;if(o>=r)return;var i=1024*1024;r=Math.max(r,o*(o<i?2:1.125)>>>0),o!=0&&(r=Math.max(r,256));let c=s;s=new Uint8Array(r),e>0&&s.set(c.subarray(0,e),0)}}var O=12,J=5003,lt=[0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767,65535];function at(t,e,s,n,r=F(512),o=new Uint8Array(256),i=new Int32Array(J),c=new Int32Array(J)){let x=i.length,a=Math.max(2,n);o.fill(0),c.fill(0),i.fill(-1);let l=0,f=0,g=a+1,h=g,b=!1,w=h,_=(1<<w)-1,u=1<<g-1,k=u+1,B=u+2,p=0,A=s[0],z=0;for(let y=x;y<65536;y*=2)++z;z=8-z,r.writeByte(a),I(u);let d=s.length;for(let y=1;y<d;y++){t:{let m=s[y],v=(m<<O)+A,M=m<<z^A;if(i[M]===v){A=c[M];break t}let V=M===0?1:x-M;for(;i[M]>=0;)if(M-=V,M<0&&(M+=x),i[M]===v){A=c[M];break t}I(A),A=m,B<1<<O?(c[M]=B++,i[M]=v):(i.fill(-1),B=u+2,b=!0,I(u))}}return I(A),I(k),r.writeByte(0),r.bytesView();function I(y){for(l&=lt[f],f>0?l|=y<<f:l=y,f+=w;f>=8;)o[p++]=l&255,p>=254&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0),l>>=8,f-=8;if((B>_||b)&&(b?(w=h,_=(1<<w)-1,b=!1):(++w,_=w===O?1<<w:(1<<w)-1)),y==k){for(;f>0;)o[p++]=l&255,p>=254&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0),l>>=8,f-=8;p>0&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0)}}}var $=at;function D(t,e,s){return t<<8&63488|e<<2&992|s>>3}function G(t,e,s,n){return t>>4|e&240|(s&240)<<4|(n&240)<<8}function j(t,e,s){return t>>4<<8|e&240|s>>4}function R(t,e,s){return t<e?e:t>s?s:t}function T(t){return t*t}function tt(t,e,s){var n=0,r=1e100;let o=t[e],i=o.cnt,c=o.ac,x=o.rc,a=o.gc,l=o.bc;for(var f=o.fw;f!=0;f=t[f].fw){let h=t[f],b=h.cnt,w=i*b/(i+b);if(!(w>=r)){var g=0;s&&(g+=w*T(h.ac-c),g>=r)||(g+=w*T(h.rc-x),!(g>=r)&&(g+=w*T(h.gc-a),!(g>=r)&&(g+=w*T(h.bc-l),!(g>=r)&&(r=g,n=f))))}}o.err=r,o.nn=n}function Q(){return{ac:0,rc:0,gc:0,bc:0,cnt:0,nn:0,fw:0,bk:0,tm:0,mtm:0,err:0}}function ut(t,e){let s=e==="rgb444"?4096:65536,n=new Array(s),r=t.length;if(e==="rgba4444")for(let o=0;o<r;++o){let i=t[o],c=i>>24&255,x=i>>16&255,a=i>>8&255,l=i&255,f=G(l,a,x,c),g=f in n?n[f]:n[f]=Q();g.rc+=l,g.gc+=a,g.bc+=x,g.ac+=c,g.cnt++}else if(e==="rgb444")for(let o=0;o<r;++o){let i=t[o],c=i>>16&255,x=i>>8&255,a=i&255,l=j(a,x,c),f=l in n?n[l]:n[l]=Q();f.rc+=a,f.gc+=x,f.bc+=c,f.cnt++}else for(let o=0;o<r;++o){let i=t[o],c=i>>16&255,x=i>>8&255,a=i&255,l=D(a,x,c),f=l in n?n[l]:n[l]=Q();f.rc+=a,f.gc+=x,f.bc+=c,f.cnt++}return n}function H(t,e,s={}){let{format:n="rgb565",clearAlpha:r=!0,clearAlphaColor:o=0,clearAlphaThreshold:i=0,oneBitAlpha:c=!1}=s;if(!t||!t.buffer)throw new Error("quantize() expected RGBA Uint8Array data");if(!(t instanceof Uint8Array)&&!(t instanceof Uint8ClampedArray))throw new Error("quantize() expected RGBA Uint8Array data");let x=new Uint32Array(t.buffer),a=s.useSqrt!==!1,l=n==="rgba4444",f=ut(x,n),g=f.length,h=g-1,b=new Uint32Array(g+1);for(var w=0,u=0;u<g;++u){let C=f[u];if(C!=null){var _=1/C.cnt;l&&(C.ac*=_),C.rc*=_,C.gc*=_,C.bc*=_,f[w++]=C}}T(e)/w<.022&&(a=!1);for(var u=0;u<w-1;++u)f[u].fw=u+1,f[u+1].bk=u,a&&(f[u].cnt=Math.sqrt(f[u].cnt));a&&(f[u].cnt=Math.sqrt(f[u].cnt));var k,B,p;for(u=0;u<w;++u){tt(f,u,!1);var A=f[u].err;for(B=++b[0];B>1&&(p=B>>1,!(f[k=b[p]].err<=A));B=p)b[B]=k;b[B]=u}var z=w-e;for(u=0;u<z;){for(var d;;){var I=b[1];if(d=f[I],d.tm>=d.mtm&&f[d.nn].mtm<=d.tm)break;d.mtm==h?I=b[1]=b[b[0]--]:(tt(f,I,!1),d.tm=u);var A=f[I].err;for(B=1;(p=B+B)<=b[0]&&(p<b[0]&&f[b[p]].err>f[b[p+1]].err&&p++,!(A<=f[k=b[p]].err));B=p)b[B]=k;b[B]=I}var y=f[d.nn],m=d.cnt,v=y.cnt,_=1/(m+v);l&&(d.ac=_*(m*d.ac+v*y.ac)),d.rc=_*(m*d.rc+v*y.rc),d.gc=_*(m*d.gc+v*y.gc),d.bc=_*(m*d.bc+v*y.bc),d.cnt+=y.cnt,d.mtm=++u,f[y.bk].fw=y.fw,f[y.fw].bk=y.bk,y.mtm=h}let M=[];var V=0;for(u=0;;++V){let L=R(Math.round(f[u].rc),0,255),C=R(Math.round(f[u].gc),0,255),Y=R(Math.round(f[u].bc),0,255),E=255;if(l){if(E=R(Math.round(f[u].ac),0,255),c){let st=typeof c=="number"?c:127;E=E<=st?0:255}r&&E<=i&&(L=C=Y=o,E=0)}let K=l?[L,C,Y,E]:[L,C,Y];if(xt(M,K)||M.push(K),(u=f[u].fw)==0)break}return M}function xt(t,e){for(let s=0;s<t.length;s++){let n=t[s],r=n[0]===e[0]&&n[1]===e[1]&&n[2]===e[2],o=n.length>=4&&e.length>=4?n[3]===e[3]:!0;if(r&&o)return!0}return!1}function U(t,e){var s=0,n;for(n=0;n<t.length;n++){let r=t[n]-e[n];s+=r*r}return s}function P(t,e){return e>1?Math.round(t/e)*e:t}function et(t,{roundRGB:e=5,roundAlpha:s=10,oneBitAlpha:n=null}={}){let r=new Uint32Array(t.buffer);for(let o=0;o<r.length;o++){let i=r[o],c=i>>24&255,x=i>>16&255,a=i>>8&255,l=i&255;if(c=P(c,s),n){let f=typeof n=="number"?n:127;c=c<=f?0:255}l=P(l,e),a=P(a,e),x=P(x,e),r[o]=c<<24|x<<16|a<<8|l<<0}}function nt(t,e,s="rgb565"){if(!t||!t.buffer)throw new Error("quantize() expected RGBA Uint8Array data");if(!(t instanceof Uint8Array)&&!(t instanceof Uint8ClampedArray))throw new Error("quantize() expected RGBA Uint8Array data");if(e.length>256)throw new Error("applyPalette() only works with 256 colors or less");let n=new Uint32Array(t.buffer),r=n.length,o=s==="rgb444"?4096:65536,i=new Uint8Array(r),c=new Array(o),x=s==="rgba4444";if(s==="rgba4444")for(let a=0;a<r;a++){let l=n[a],f=l>>24&255,g=l>>16&255,h=l>>8&255,b=l&255,w=G(b,h,g,f),_=w in c?c[w]:c[w]=gt(b,h,g,f,e);i[a]=_}else{let a=s==="rgb444"?j:D;for(let l=0;l<r;l++){let f=n[l],g=f>>16&255,h=f>>8&255,b=f&255,w=a(b,h,g),_=w in c?c[w]:c[w]=bt(b,h,g,e);i[l]=_}}return i}function gt(t,e,s,n,r){let o=0,i=1e100;for(let c=0;c<r.length;c++){let x=r[c],a=x[3],l=q(a-n);if(l>i)continue;let f=x[0];if(l+=q(f-t),l>i)continue;let g=x[1];if(l+=q(g-e),l>i)continue;let h=x[2];l+=q(h-s),!(l>i)&&(i=l,o=c)}return o}function bt(t,e,s,n){let r=0,o=1e100;for(let i=0;i<n.length;i++){let c=n[i],x=c[0],a=q(x-t);if(a>o)continue;let l=c[1];if(a+=q(l-e),a>o)continue;let f=c[2];a+=q(f-s),!(a>o)&&(o=a,r=i)}return r}function rt(t,e,s=5){if(!t.length||!e.length)return;let n=t.map(i=>i.slice(0,3)),r=s*s,o=t[0].length;for(let i=0;i<e.length;i++){let c=e[i];c.length<o?c=[c[0],c[1],c[2],255]:c.length>o?c=c.slice(0,3):c=c.slice();let x=N(n,c.slice(0,3),U),a=x[0],l=x[1];l>0&&l<=r&&(t[a]=c)}}function q(t){return t*t}function W(t,e,s=U){let n=Infinity,r=-1;for(let o=0;o<t.length;o++){let i=t[o],c=s(e,i);c<n&&(n=c,r=o)}return r}function N(t,e,s=U){let n=Infinity,r=-1;for(let o=0;o<t.length;o++){let i=t[o],c=s(e,i);c<n&&(n=c,r=o)}return[r,n]}function ot(t,e,s=U){return t[W(t,e,s)]}function ct(t={}){let{initialCapacity:e=4096,auto:s=!0}=t,n=F(e),r=5003,o=new Uint8Array(256),i=new Int32Array(r),c=new Int32Array(r),x=!1;return{reset(){n.reset(),x=!1},finish(){n.writeByte(X.trailer)},bytes(){return n.bytes()},bytesView(){return n.bytesView()},get buffer(){return n.buffer},get stream(){return n},writeHeader:a,writeFrame(l,f,g,h={}){let{transparent:b=!1,transparentIndex:w=0,delay:_=0,palette:u=null,repeat:k=0,colorDepth:B=8,dispose:p=-1}=h,A=!1;if(s?x||(A=!0,a(),x=!0):A=Boolean(h.first),f=Math.max(0,Math.floor(f)),g=Math.max(0,Math.floor(g)),A){if(!u)throw new Error("First frame must include a { palette } option");pt(n,f,g,u,B),it(n,u),k>=0&&dt(n,k)}let z=Math.round(_/10);wt(n,p,z,b,w);let d=Boolean(u)&&!A;ht(n,f,g,d?u:null),d&&it(n,u),yt(n,l,f,g,B,o,i,c)}};function a(){ft(n,"GIF89a")}}function wt(t,e,s,n,r){t.writeByte(33),t.writeByte(249),t.writeByte(4),r<0&&(r=0,n=!1);var o,i;n?(o=1,i=2):(o=0,i=0),e>=0&&(i=e&7),i<<=2;let c=0;t.writeByte(0|i|c|o),S(t,s),t.writeByte(r||0),t.writeByte(0)}function pt(t,e,s,n,r=8){let o=1,i=0,c=Z(n.length)-1,x=o<<7|r-1<<4|i<<3|c,a=0,l=0;S(t,e),S(t,s),t.writeBytes([x,a,l])}function dt(t,e){t.writeByte(33),t.writeByte(255),t.writeByte(11),ft(t,"NETSCAPE2.0"),t.writeByte(3),t.writeByte(1),S(t,e),t.writeByte(0)}function it(t,e){let s=1<<Z(e.length);for(let n=0;n<s;n++){let r=[0,0,0];n<e.length&&(r=e[n]),t.writeByte(r[0]),t.writeByte(r[1]),t.writeByte(r[2])}}function ht(t,e,s,n){if(t.writeByte(44),S(t,0),S(t,0),S(t,e),S(t,s),n){let r=0,o=0,i=Z(n.length)-1;t.writeByte(128|r|o|0|i)}else t.writeByte(0)}function yt(t,e,s,n,r=8,o,i,c){$(s,n,e,r,t,o,i,c)}function S(t,e){t.writeByte(e&255),t.writeByte(e>>8&255)}function ft(t,e){for(var s=0;s<e.length;s++)t.writeByte(e.charCodeAt(s))}function Z(t){return Math.max(Math.ceil(Math.log2(t)),1)}var Bt=ct;return {GIFEncoder: ct, quantize: H, applyPalette: nt}; })();
+const { GIFEncoder, quantize, applyPalette } = gifenc;
+// [영상→GIF 시작]
+const GIF_WIDTH = 860;
+const GIF_SECONDS = 3;
+const GIF_FPS = 10;
+const GIF_GOAL_BYTES = 5 * 1024 * 1024;
+const GIF_MAX_BYTES = 10 * 1024 * 1024;
+const VIDEO_WAIT_MS = 15000;
+// 앞에서부터 해 보고 5MB 안에 들면 멈춘다. every = 몇 장마다 하나, same = 이만큼 비슷한 점은 앞 장면을 그대로 둔다
+const GIF_STEPS = [{ every: 1, colors: 128, same: 10 }, { every: 1, colors: 64, same: 18 }, { every: 2, colors: 64, same: 18 }, { every: 2, colors: 32, same: 28 }];
+
+const isVideoFile = (file) => file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+
+function videoEvent(video, name, start) {
+  return new Promise((resolve, reject) => {
+    const fail = () => { done(); reject(new Error('이 영상은 읽을 수 없습니다. 휴대폰 카메라 설정에서 "호환성 우선"(MP4, H.264)으로 다시 찍어 주세요.')); };
+    const ok = () => { done(); resolve(); };
+    const timer = setTimeout(fail, VIDEO_WAIT_MS);
+    function done() { clearTimeout(timer); video.removeEventListener(name, ok); video.removeEventListener('error', fail); }
+    video.addEventListener(name, ok);
+    video.addEventListener('error', fail);
+    start();
+  });
+}
+
+/** 영상에서 3초를 초당 10장씩 뽑는다. startAt을 비우면 영상 가운데 3초. 세로로 긴 영상은 가운데를 정사각형으로 자른다. */
+async function videoFrames(file, startAt, onProgress) {
+  const video = document.createElement('video');
+  const url = URL.createObjectURL(file);
+  video.muted = true; video.playsInline = true; video.preload = 'auto';
+  try {
+    await videoEvent(video, 'loadeddata', () => { video.src = url; video.load(); });
+    if (!Number.isFinite(video.duration) || !video.videoWidth) throw new Error('영상 길이를 알 수 없습니다. 휴대폰 카메라로 찍은 MP4 영상을 넣어 주세요.');
+    const long = Math.min(GIF_SECONDS, video.duration);
+    const last = video.duration - long;
+    const from = startAt === null ? last / 2 : Math.min(Math.max(0, startAt), last);
+    const scale = GIF_WIDTH / video.videoWidth;
+    const height = Math.min(GIF_WIDTH, Math.round(video.videoHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = GIF_WIDTH; canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const count = Math.max(1, Math.floor(long * GIF_FPS));
+    const frames = [];
+    for (let i = 0; i < count; i += 1) {
+      const at = from + (i + 0.5) / GIF_FPS;
+      if (Math.abs(video.currentTime - at) > 0.001) await videoEvent(video, 'seeked', () => { video.currentTime = at; });
+      ctx.drawImage(video, 0, (height - video.videoHeight * scale) / 2, GIF_WIDTH, video.videoHeight * scale);
+      frames.push(ctx.getImageData(0, 0, GIF_WIDTH, height).data);
+      onProgress?.(Math.round(((i + 1) / count) * 50));
+    }
+    return { frames, height };
+  } finally {
+    video.removeAttribute('src'); video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** 여러 장에서 고르게 뽑은 점으로 색을 한 번만 정한다(장마다 색이 바뀌면 화면이 깜빡인다). */
+function sharedPalette(frames, colors) {
+  const picks = frames.filter((_, i) => i % Math.ceil(frames.length / 6) === 0);
+  const step = 7;
+  const perFrame = Math.floor(frames[0].length / 4 / step);
+  const sample = new Uint8ClampedArray(picks.length * perFrame * 4);
+  picks.forEach((frame, n) => {
+    for (let i = 0; i < perFrame; i += 1) for (let c = 0; c < 4; c += 1) sample[(n * perFrame + i) * 4 + c] = frame[i * step * 4 + c];
+  });
+  return quantize(sample, colors - 1);
+}
+
+async function encodeGif(frames, height, { every, colors, same }, onFrame) {
+  const palette = sharedPalette(frames, colors);
+  const clear = palette.length; // 투명: 앞 장면을 그대로 보여 준다
+  const table = [...palette, [0, 0, 0]];
+  const used = frames.filter((_, i) => i % every === 0);
+  const gif = GIFEncoder();
+  let shown = null; // 지금 화면에 보이는 원래 색
+  for (const [n, frame] of used.entries()) {
+    const index = applyPalette(frame, palette);
+    if (!shown) shown = frame.slice();
+    else {
+      for (let p = 0, o = 0; p < index.length; p += 1, o += 4) {
+        const diff = Math.max(Math.abs(frame[o] - shown[o]), Math.abs(frame[o + 1] - shown[o + 1]), Math.abs(frame[o + 2] - shown[o + 2]));
+        if (diff <= same) index[p] = clear;
+        else { shown[o] = frame[o]; shown[o + 1] = frame[o + 1]; shown[o + 2] = frame[o + 2]; }
+      }
+    }
+    gif.writeFrame(index, GIF_WIDTH, height, { palette: n ? undefined : table, transparent: n > 0, transparentIndex: clear, delay: (1000 / GIF_FPS) * every, dispose: 1 });
+    onFrame?.(n + 1, used.length);
+    await new Promise((resolve) => setTimeout(resolve)); // 화면이 멈춘 것처럼 보이지 않게
+  }
+  gif.finish();
+  return new Blob([gif.bytes()], { type: 'image/gif' });
+}
+
+/** @returns {Promise<{ blob: Blob, height: number }>} 5MB를 목표로 줄이고, 10MB를 넘으면 오류 */
+async function videoToGif(file, { startAt = null, onProgress } = {}) {
+  const { frames, height } = await videoFrames(file, startAt, onProgress);
+  let blob = null;
+  for (const step of GIF_STEPS) {
+    blob = await encodeGif(frames, height, step, (n, all) => onProgress?.(50 + Math.round((n / all) * 49)));
+    if (blob.size <= GIF_GOAL_BYTES) break;
+  }
+  if (blob.size > GIF_MAX_BYTES) throw new Error('GIF가 10MB를 넘습니다. 휴대폰을 고정하고 단순한 배경에서 다시 찍어 주세요.');
+  return { blob, height };
+}
+// [영상→GIF 끝]
+let GIF = null, gifSource = null, gifTurn = 0; // 사진처럼 이 화면에서만 씀
+const mb = n => (n / 1024 / 1024).toFixed(1) + 'MB';
+function gifSay(kind, text){ $('#gifState').innerHTML = text ? `<div class="${kind}">${esc(text)}</div>` : ''; }
+function gifShow(){
+  $('#gifPrev').hidden = $('#gifDel').hidden = $('#gifSave').hidden = !GIF;
+  if (GIF) $('#gifPrev').src = GIF.url;
+  refresh();
+  if (lastCanvas) makeDetail(); // 이미 만든 상세 이미지도 바로 맞춘다
+}
+function gifClear(){ gifTurn += 1; if (GIF) URL.revokeObjectURL(GIF.url); GIF = gifSource = null; $('#gifStart').value = ''; gifSay(); gifShow(); }
+let gifBusy = Promise.resolve();
+function setGif(file){ gifBusy = readGif(file); return gifBusy; }
+async function readGif(file){
+  const turn = gifTurn += 1;
+  try {
+    let blob = file;
+    if (isVideoFile(file)) {
+      const start = $('#gifStart').value.trim();
+      gifSay('callout', '영상을 읽는 중입니다…');
+      ({ blob } = await videoToGif(file, { startAt: start === '' ? null : Number(start), onProgress: n => { if (turn === gifTurn) gifSay('callout', `3초 GIF로 바꾸는 중 ${n}%`); } }));
+    } else if (file.type !== 'image/gif') throw new Error('영상이나 GIF 파일을 넣어 주세요.');
+    else if (file.size > GIF_MAX_BYTES) throw new Error('GIF가 10MB를 넘습니다. 영상 파일을 넣으면 앱이 줄여 줍니다.');
+    if (turn !== gifTurn) return;
+    if (GIF) URL.revokeObjectURL(GIF.url);
+    GIF = { blob, url: URL.createObjectURL(blob) }; gifSource = isVideoFile(file) ? file : null;
+    gifSay(blob.size > GIF_GOAL_BYTES ? 'warn' : 'good', blob.size > GIF_GOAL_BYTES ? `GIF 준비됨 (${mb(blob.size)}). 용량이 커서 휴대폰에서 늦게 뜰 수 있습니다. 단순한 배경에서 다시 찍으면 줄어듭니다.` : `GIF 준비됨 (${mb(blob.size)}). [상세 이미지 만들기]를 누르면 들어갑니다.`);
+    gifShow();
+  } catch (e) { if (turn === gifTurn) gifSay('warn', e.message || 'GIF를 만들지 못했습니다.'); }
+}
+$('#gifAt').innerHTML = `<option value="0">첫 화면(단자 확인·핵심 칸) 바로 다음</option>` + BLOCKS.slice(1).map(([n], i) => `<option value="${i + 1}">${i + 2}. ${esc(n)} 다음</option>`).join('');
+$('#gifAt').value = String(S.gifAt ?? 0);
+$('#gifAt').addEventListener('change', e => { S.gifAt = Number(e.target.value); save(); if (GIF && lastCanvas) makeDetail(); });
+$('#gifFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) setGif(f); e.target.value = ''; });
+$('#gifStart').addEventListener('change', () => { if (gifSource) setGif(gifSource); });
+$('#gifDel').addEventListener('click', gifClear);
+$('#gifSave').addEventListener('click', () => GIF && offer(GIF.blob, detailName(2, 'gif')));
+const detailName = (n, ext) => `${m('model') || '상세페이지'}_860_${n}.${ext}`;
+let detailParts = null;
+/** GIF가 있으면 상세 이미지를 GIF 앞·뒤로 나눈다 */
+async function splitDetail(c){
+  detailParts = null; $('#mkPrevGif').hidden = $('#mkPrev2').hidden = true;
+  if (!GIF) return lastDetail;
+  const cut = (from, to) => { const k = document.createElement('canvas'); k.width = W; k.height = to - from; k.getContext('2d').drawImage(c, 0, -from); return canvasBlob(k, 'image/jpeg'); };
+  const [top, bottom] = await Promise.all([cut(0, gifCut), cut(gifCut, c.height)]);
+  detailParts = [[top, detailName(1, 'jpg')], [GIF.blob, detailName(2, 'gif')], [bottom, detailName(3, 'jpg')]];
+  $('#mkPrevGif').src = GIF.url; $('#mkPrev2').src = URL.createObjectURL(bottom); $('#mkPrevGif').hidden = $('#mkPrev2').hidden = false;
+  return top;
+}
+async function saveDetail(){
+  if (!lastDetail) { toast('먼저 [상세 이미지 만들기]'); return; }
+  if (!detailParts) { offer(lastDetail, `${m('model') || '상세페이지'}_860.jpg`); return; }
+  for (const [blob, name] of detailParts) await offer(blob, name);
+}
 async function makeDetail(){
+  await gifBusy;
   const all = MEMO.map(f => m(f.id)).join(' ') + S.blocks.map(b => b.t + b.b).join(' ') + (S.key ? JSON.stringify(S.key) : '');
   const hit = BANNED.filter(w => all.includes(w)); const need = (all.match(/확인 필요/g) || []).length;
   const con = connector(), c = await renderDetail(); lastCanvas = c; lastDetail = await canvasBlob(c, 'image/jpeg');
-  $('#mkPrev').src = URL.createObjectURL(lastDetail); $('#mkPrev').hidden = false;
+  $('#mkPrev').src = URL.createObjectURL(await splitDetail(c)); $('#mkPrev').hidden = false;
   $('#mkChk').innerHTML = [hit.length ? ['warn', `금지 표현: ${hit.join(', ')} — 고친 뒤 다시 만드세요.`] : ['good', '금지 표현 없음'],
     need ? ['warn', `"확인 필요" ${need}곳이 그대로 들어갔습니다.`] : ['good', '"확인 필요" 없음'],
     /안테나|커넥터/.test(m('kind') + m('spec')) ? (con ? ['good', `단자 확인 칸: 기기 단자가 ${con.ok === 'hole' ? '구멍' : '핀'}이면 맞음 (${con.name} 암). 실물과 같은지 꼭 확인하세요.`] : S.key ? null : ['warn', '단자 확인 칸 없음 — 메모 사양에 "커넥터: SMA 수"처럼 암수까지 적으면 생깁니다.']) : null,
     con ? null : S.key ? ['good', `핵심 칸: ${S.key.t}`] : ['warn', '핵심 칸 없음 — 메모에 비교할 숫자(길이별 무게, 짐 무게별 비행시간 등)를 더 넣고 [클로드로 12블록 채우기]를 다시 누르세요.'],
     S.key?.type === 'pair' && !con && !pairPics() ? ['warn', '비교 사진 없음 — 지피티에게 맡긴 "맞음.png"와 "안맞음.png"를 1번에 넣으면 핵심 칸에 크게 들어갑니다.'] : null,
     INFO.some(c => m(c.id)) ? ['good', `메모로 만든 칸: ${INFO.filter(c => m(c.id)).map(c => c.t + (c.id === 'pick' && pickInPrices() ? '(가격 칸에 합침)' : '')).join(' · ')}`] : null,
+    detailParts ? ['good', `움직이는 사진 넣음 — [내려받기]를 누르면 파일 3개를 차례로 받습니다. 스토어에는 이름 끝 번호 1, 2, 3 순서로 올리세요.`] : null,
     m('when') ? null : ['warn', '"언제 받나요?" 칸 없음 — 공급처와 출고 시간을 정하면 메모 "보내는 날"에 적으세요.'],
     ['good', `가로 860 × 세로 ${c.height}px JPEG (${Math.round(lastDetail.size / 1024)}KB)`]].filter(Boolean).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
   $('#mkSeo').textContent = seoText(); refresh();
@@ -1548,7 +1729,7 @@ $('#mkPics').addEventListener('change', e => {
 });
 $('#mkAi').addEventListener('click', aiFill);
 $('#mkGo').addEventListener('click', makeDetail);
-$('#mkSave').addEventListener('click', () => lastDetail ? offer(lastDetail, `${m('model') || '상세페이지'}_860.jpg`) : toast('먼저 [상세 이미지 만들기]'));
+$('#mkSave').addEventListener('click', saveDetail);
 $('#mkMainGo').addEventListener('click', makeMain);
 $('#mkMainSave').addEventListener('click', () => lastMain ? offer(lastMain, `${m('model') || '대표사진'}_1000.png`) : toast('먼저 [대표사진 만들기]'));
 $('#mkSeoCopy').addEventListener('click', () => copyText($('#mkSeo')));
@@ -1651,7 +1832,7 @@ function pracShow(){ $('#pracGo').hidden = pracOn(); $('#pracNote').hidden = !pr
 function loadState(next){
   S = next; clearTimeout(saveTimer); localStorage.setItem(KEY, JSON.stringify(S));
   PH.splice(0).forEach(p => URL.revokeObjectURL(p.url));
-  lastCanvas = beforeJudge = lastDetail = lastMain = null; $('#mkJudgeUndo').hidden = true; $('#mkJudgeOut').textContent = ''; $('#mkPrev').hidden = $('#mkMainPrev').hidden = true; $('#mkChk').innerHTML = '';
+  lastCanvas = beforeJudge = lastDetail = lastMain = detailParts = null; gifClear(); $('#gifAt').value = String(S.gifAt ?? 0); $('#mkPrevGif').hidden = $('#mkPrev2').hidden = true; $('#mkJudgeUndo').hidden = true; $('#mkJudgeOut').textContent = ''; $('#mkPrev').hidden = $('#mkMainPrev').hidden = true; $('#mkChk').innerHTML = '';
   AI_JOBS.forEach(j => { $(`#ai_out_${j.id}`).textContent = S.ai[j.id] || ''; $(`#ai_chk_${j.id}`).innerHTML = ''; showSources(j.id, []); if (j.input) $(`#ai_in_${j.id}`).value = S.aiIn[j.id] || ''; });
   $('#mkTheme').value = S.theme; $('#mkPeople').checked = S.people !== false; $('#arNonstop').checked = !!S.arNonstop;
   renderMemoForm(); renderReviews(); blockForm(); $('#mkSeo').textContent = seoText(); refresh(); renderHome(); renderArNeed(); pracShow();
