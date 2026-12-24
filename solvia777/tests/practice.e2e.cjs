@@ -44,6 +44,8 @@ function fakeClaude(){
     await p.click('#arGo');
     // 그림 받기 자리에서만 멈춘다 → 실물 사진과 "블록3" 그림을 넣고 계속
     await p.waitForFunction(() => !document.querySelector('#arNext').hidden, null, {timeout: 15000});
+    assert.match(await p.textContent('#arText'), /요셉에게 · 사진 전부 맡기기/);
+    if (out) await p.screenshot({path: `${out}/${name}-wait.png`});
     await p.setInputFiles('#mkFiles', [{name: '실물.png', mimeType: 'image/png', buffer: photo}, {name: '블록3.png', mimeType: 'image/png', buffer: photo}, {name: '블록1.png', mimeType: 'image/png', buffer: photo}]);
     await p.waitForFunction(() => document.querySelectorAll('#mkThumbs img').length === 3);
     assert.equal(await p.inputValue('#bk_p_2'), '1');
@@ -56,6 +58,12 @@ function fakeClaude(){
     assert.equal(await p.inputValue('#bk_p_2') === '1', false, '뺀 그림이 남아 있음');
     assert.match(await p.textContent('[data-tpl="gptRetry"]'), /블록3\.png 글자를 빼/);
     assert.match(await p.textContent('[data-tpl="gptAll"]'), /연결 도식 한 장/);
+    // 흰 배경 정리는 요셉 일: 다니엘에게 가는 글에는 상품 사진 정리 주문이 없어야 한다
+    const [joseph, daniel, retry] = await Promise.all(['josephAll', 'gptAll', 'gptRetry'].map(t => p.textContent(`[data-tpl="${t}"] pre`)));
+    for (const t of [daniel, retry]) { assert.doesNotMatch(t, /대표사진\.png|정리_1|원본_1|배경만/); assert.match(t, /지피티에 올리거나 고치지 마/); }
+    const [mine, his] = joseph.split('--- 다니엘에게 맡길 글 ---');
+    assert.match(mine, /대표사진\.png[\s\S]*정리_1\.png[\s\S]*AI로 다시 그리지 마[\s\S]*어사이드를 직접 불러서/); assert.equal(his.trim(), daniel.trim());
+    assert.equal(await p.locator('[data-tpl="gptMain"], [data-tpl="gptClean"]').count(), 0);
     assert.match(await p.textContent('[data-tpl="register"]'), /연습 상품입니다[\s\S]*SOLVIA 드론 안테나 연습[\s\S]*검색용 글자/);
     for (const [id, file] of [['#mkPrev', 'detail.jpg'], ['#mkMainPrev', 'main.png']]) {
       const data = await p.evaluate(async s => { const r = await fetch(document.querySelector(s).src); return [...new Uint8Array(await r.arrayBuffer())]; }, id);
