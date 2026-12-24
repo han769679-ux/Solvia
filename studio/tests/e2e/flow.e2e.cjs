@@ -121,6 +121,12 @@ function sse(text) {
   fs.writeFileSync(gifPath, Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'));
   await page.locator('.shot-row').nth(1).locator('input[type=file]').setInputFiles(gifPath);
   await page.waitForFunction(() => document.querySelectorAll('.shot-row .shot-row__img[style*="background-image"]').length === 2);
+  // 🎬 컷에는 휴대폰 영상을 넣어도 GIF로 바뀐다
+  const videoPath = path.join(OUT, 'clip.webm');
+  require('node:child_process').execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=15:d=1', '-c:v', 'libvpx', videoPath]);
+  await page.locator('.shot-row').nth(1).locator('input[type=file]').setInputFiles(videoPath);
+  await page.waitForFunction(() => /GIF로 바꿔 넣었습니다/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+  assert.match(await page.locator('.shot-row').nth(1).locator('.shot-row__img').getAttribute('style'), /data:image\/gif/);
   await shot('3-mockup');
   assert.deepEqual(await page.$$eval('[data-panel]', (ps) => ps.filter((p) => p.offsetParent !== null).map((p) => p.dataset.panel)), ['mockup'], 'only the current panel is visible');
 
