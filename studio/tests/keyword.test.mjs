@@ -92,3 +92,17 @@ test('checkTitle flags length, repeats, symbols, promo and risky words', () => {
   assert.equal(checkTitle('가'.repeat(60))[0].level, 'warn');
   assert.equal(checkTitle('가'.repeat(101))[0].level, 'error');
 });
+
+test('parseCandidates strips numbering and quotes, drops sentences, banned words and repeats', async () => {
+  const { parseCandidates } = await import('../js/keyword/core.js');
+  const text = '후보입니다.\n1. 서귀포 귤\n- "효돈 감귤"\n* **타이벡 감귤**\n2) 서귀포귤\n\n겨울 수박, 하우스 감귤\n최저가 귤\n좋은 키워드를 골라 보세요';
+  assert.deepEqual(parseCandidates(text), ['서귀포 귤', '효돈 감귤', '타이벡 감귤', '겨울 수박', '하우스 감귤']);
+  assert.deepEqual(parseCandidates(''), []);
+  assert.equal(parseCandidates(Array.from({ length: 30 }, (_, i) => `산지${i} 귤`).join('\n')).length, 20);
+});
+
+test('candidatePrompt names the item and the narrowing words per line', async () => {
+  const { candidatePrompt } = await import('../js/keyword/core.js');
+  assert.match(candidatePrompt('귤', 'fruit'), /귤[\s\S]*지역·계절/);
+  assert.match(candidatePrompt('안테나', 'drone'), /안테나[\s\S]*규격·기종/);
+});

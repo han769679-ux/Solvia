@@ -1,13 +1,14 @@
 // 황금키워드·상품명 화면: 키워드 표 붙여넣기 → 황금키워드 고르기 → 상품명 후보·검사.
 // 붙여넣은 표와 고른 키워드는 상품 종류(과일·드론)별로 이 기기 브라우저에만 저장한다.
 
-import { parseWordList, parseKeywordTable, rankKeywords, titleCandidates, checkTitle, GRADES, TITLE_LIMIT } from './core.js';
+import { parseWordList, parseKeywordTable, rankKeywords, titleCandidates, checkTitle, candidatePrompt, parseCandidates, GRADES, TITLE_LIMIT } from './core.js';
 import { LINES, getLine } from '../line.js';
 import { $, setStatus, copyText } from '../ui.js';
 
 const KEY = 'studio.keyword.v1';
 const SHOW_ROWS = 100;
 const AUTO_PICK = 8;
+const TOOL_LIMIT = 5; // 네이버 키워드 도구에 한 번에 넣는 개수
 // 황금키워드 만드는 법(2026-12-26 대표님): 넓은 말에 한 낱말을 붙여 좁힌 뒤 표로 확인한다.
 const HOW_TO = Object.freeze({
   fruit: [
@@ -25,7 +26,7 @@ const HOW_TO = Object.freeze({
   ],
 });
 
-const blank = () => ({ text: '', minSearch: '100', maxCompetition: '5', brand: '', exclude: '', picked: null, own: '' });
+const blank = () => ({ text: '', minSearch: '100', maxCompetition: '5', brand: '', exclude: '', picked: null, own: '', item: '', candidates: [] });
 
 function load() {
   try {
@@ -53,12 +54,13 @@ function checkList(title) {
     el('ul', {}, ...issues.map((i) => el('li', { textContent: i.text }))));
 }
 
-export function createKeywordPanel() {
+/** @param {{ suggest: (prompt: string) => Promise<string> }} deps suggest: Claude에게 글을 보내고 답을 받는다 */
+export function createKeywordPanel({ suggest }) {
   let all = load();
   const root = $('#keyword-root');
   const st = () => ({ ...blank(), ...all[getLine()] });
-  function patch(p) {
-    all = { ...all, [getLine()]: { ...st(), ...p } };
+  function patch(p, line = getLine()) {
+    all = { ...all, [line]: { ...blank(), ...all[line], ...p } };
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { setStatus('브라우저 저장이 막혀 있어 입력 내용을 저장하지 못했습니다.', 'error'); }
   }
 
@@ -94,6 +96,46 @@ export function createKeywordPanel() {
       el('label', { className: 'field' }, '뺄 말(남의 브랜드·연예인·안 파는 것)',
         el('input', { value: s.exclude, ariaLabel: '뺄 말', placeholder: '예: 스탠리, 스타벅스, 다이소', oninput: (e) => { patch({ exclude: e.target.value, picked: null }); renderResults(); } }),
         el('span', { className: 'small muted', textContent: '남의 브랜드 키워드는 경쟁이 낮아 보여도 쓰면 안 됩니다(상표권 침해·검색 제재). 쉼표로 나눠 적으면 그 말이 든 키워드를 표에서 뺍니다.' })));
+  }
+
+  let asking = false;
+  const candidates = el('div', { className: 'stack' });
+
+  function renderCandidates() {
+    const list = st().candidates;
+    const input = el('input', { value: st().item, ariaLabel: '품목', placeholder: getLine() === 'fruit' ? '예: 귤' : '예: 안테나', oninput: (e) => patch({ item: e.target.value }) });
+    const button = el('button', { type: 'button', className: 'btn', disabled: asking, textContent: asking ? '만드는 중…' : '후보 자동 만들기', onclick: () => ask() });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+    const groups = Array.from({ length: Math.ceil(list.length / TOOL_LIMIT) }, (_, i) => list.slice(i * TOOL_LIMIT, (i + 1) * TOOL_LIMIT));
+    candidates.replaceChildren(
+      el('label', { className: 'field' }, '품목만 넣으면 후보를 만듭니다', input),
+      el('div', { className: 'row' }, button),
+      ...(list.length ? [
+        el('p', { className: 'ord-alert ord-alert--warn', textContent: '아직 후보일 뿐입니다. 검색수와 상품수는 모릅니다. 5개씩 복사해 네이버 광고 키워드 도구에서 조회한 뒤, 나온 표를 아래에 붙여넣으세요.' }),
+        ...groups.map((g, i) => el('div', { className: 'keyword-title' },
+          el('p', { textContent: g.join(' · ') }),
+          el('button', { type: 'button', className: 'btn btn--ghost', textContent: `${i * TOOL_LIMIT + 1}~${i * TOOL_LIMIT + g.length}번 복사`,
+            onclick: async () => { await copyText(g.map((w) => w.replace(/\s+/g, '')).join('\n')); setStatus('띄어쓰기를 빼고 복사했습니다. 키워드 도구의 키워드 칸에 붙여넣으세요.', 'ok'); } }))),
+      ] : []));
+  }
+
+  async function ask() {
+    const line = getLine();
+    const item = st().item.trim();
+    if (asking) return;
+    if (!item) { setStatus('품목을 넣어 주세요.', 'error'); return; }
+    asking = true;
+    renderCandidates();
+    try {
+      const list = parseCandidates(await suggest(candidatePrompt(item, line)));
+      if (list.length) { patch({ candidates: list }, line); setStatus(`후보 ${list.length}개를 만들었습니다.`, 'ok'); }
+      else setStatus('후보를 읽지 못했습니다. 한 번 더 눌러 주세요.', 'error');
+    } catch (error) {
+      setStatus(error.message, 'error');
+    } finally {
+      asking = false;
+      renderCandidates();
+    }
   }
 
   const results = el('div', { className: 'stack' });
@@ -166,6 +208,7 @@ export function createKeywordPanel() {
       el('details', { className: 'margin-box', open: !s.text.trim() },
         el('summary', { textContent: '황금키워드 만드는 법' }),
         el('ol', {}, ...HOW_TO[getLine()].map((textContent) => el('li', { textContent })))),
+      candidates,
       pasteBox(),
       el('h3', { textContent: '황금키워드' }),
       results,
@@ -175,6 +218,7 @@ export function createKeywordPanel() {
       titles,
       own,
       el('p', { className: 'small muted', textContent: '상품명은 상위노출 조건 중 하나입니다. 네이버는 판매량·리뷰·클릭도 함께 봅니다. 다른 회사 브랜드명은 넣지 마세요.' }));
+    renderCandidates();
     renderResults();
     renderOwn();
   }

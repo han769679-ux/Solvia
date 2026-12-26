@@ -15,7 +15,7 @@ import { createMarginPanel } from './margin/ui.js';
 import { createKeywordPanel } from './keyword/ui.js';
 import { createThumbPanel } from './thumb/ui.js';
 import { getLine, setLine } from './line.js';
-import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel } from './models.js';
+import { MODEL_SETTINGS, DEFAULT_MODEL_SETTING, modelForStep, modelLabel, SONNET } from './models.js';
 import { EMPTY_PROJECT, update, loadProject, saveProject, loadApiKey, saveApiKey, parseProjectFile } from './store.js';
 import { buildFrameDoc, buildCaptureDoc } from './frame.js';
 import { captureDocument } from './capture.js';
@@ -520,6 +520,18 @@ async function detectBackend() {
   return backend.mode;
 }
 
+/** 키워드 탭의 후보 만들기: 상세페이지와 같은 연결(계정 또는 API 키)로 묻고, 키를 쓰면 비용을 더한다. */
+async function suggestKeywords(userText) {
+  const model = SONNET;
+  try {
+    const result = await backend.run({ model, messages: [], userText, images: [], webSearch: false });
+    if (result.usage) commit({ costUsd: project.costUsd + estimateCost(model, result.usage) });
+    return result.text;
+  } catch (error) {
+    throw new Error(describeError(error));
+  }
+}
+
 const APP_KEY = 'studio.app';
 const APPS = ['home', 'keyword', 'margin', 'thumb', 'detail', 'orders', 'docs'];
 const appPanels = {};
@@ -541,7 +553,7 @@ function showApp(app) {
     appPanels.orders.render();
   }
   if (target === 'keyword') {
-    appPanels.keyword ??= createKeywordPanel();
+    appPanels.keyword ??= createKeywordPanel({ suggest: suggestKeywords });
     appPanels.keyword.render();
   }
   if (target === 'margin') {

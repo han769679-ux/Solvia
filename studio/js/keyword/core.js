@@ -206,3 +206,31 @@ export function checkTitle(title) {
   for (const r of findRiskyPhrases(t)) out.push({ level: 'error', text: `"${r.word}" — ${r.reason}` });
   return out;
 }
+
+const MAX_CANDIDATES = 20;
+
+/** 품목 하나로 좁힌 키워드 후보를 부탁하는 글. 숫자는 묻지 않는다(지어내게 된다). */
+export function candidatePrompt(item, line) {
+  const narrow = line === 'drone'
+    ? '규격·기종·쓰임 낱말을 붙인다. 실제로 있는 규격·기종만 쓴다.'
+    : '지역·계절·품종 낱말을 붙인다. 그 과일이 실제로 나는 지역, 실제 있는 품종만 쓴다.';
+  return `네이버 쇼핑에서 "${item}"을(를) 파는 작은 판매자가 겨뤄 볼 만한 좁은 검색어 후보를 ${MAX_CANDIDATES}개 만들어 주세요.
+${narrow}
+다른 회사 브랜드, 홍보 말(특가·최저가·1위), 효능 말은 쓰지 않는다. 검색수나 설명은 쓰지 않는다.
+한 줄에 검색어 하나만 씁니다. 다른 글은 쓰지 않습니다.`;
+}
+
+/** 답에서 검색어만 고른다. 번호·기호를 떼고, 문장·금지 표현·겹치는 말은 버린다. */
+export function parseCandidates(text) {
+  const seen = new Set();
+  return String(text ?? '').split(/[\n,]+/)
+    .map((l) => l.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, '').replace(/[*"'“”`]/g, '').trim())
+    .filter((w) => {
+      const key = w.replace(/\s+/g, '');
+      if (key.length < 2 || w.length > 20 || w.split(/\s+/).length > 4 || /[.:!?()]|(니다|세요|예요)$/.test(w)) return false;
+      if (seen.has(key) || checkTitle(w).some((i) => i.level === 'error')) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_CANDIDATES);
+}
