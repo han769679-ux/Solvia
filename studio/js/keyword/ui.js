@@ -8,6 +8,23 @@ import { $, setStatus, copyText } from '../ui.js';
 const KEY = 'studio.keyword.v1';
 const SHOW_ROWS = 100;
 const AUTO_PICK = 8;
+// 황금키워드 만드는 법(2026-12-26 대표님): 넓은 말에 한 낱말을 붙여 좁힌 뒤 표로 확인한다.
+const HOW_TO = Object.freeze({
+  fruit: [
+    '작년 같은 달에 인기였던 과일을 봅니다(네이버 데이터랩·셀스위치온에서 날짜를 작년으로).',
+    '"귤", "수박"처럼 넓은 말은 그대로 쓰지 않습니다. 경쟁이 셉니다.',
+    '지역이나 계절 한 낱말을 붙입니다. 예: 서귀포 귤, 효돈 감귤, 겨울 수박',
+    '좁힌 말의 검색수와 상품수를 아래 표에 붙여넣어 경쟁강도를 확인합니다.',
+    '실제 산지·재배와 맞는 말만 쓰고, 상세페이지 첫 화면에서 바로 답합니다(어디서, 언제 딴 것).',
+  ],
+  drone: [
+    '"안테나", "프로펠러"처럼 넓은 말은 그대로 쓰지 않습니다. 경쟁이 셉니다.',
+    '규격이나 쓰는 기종 한 낱말을 붙입니다. 예: 5.8GHz 안테나, 5인치 프로펠러',
+    '좁힌 말의 검색수와 상품수를 아래 표에 붙여넣어 경쟁강도를 확인합니다.',
+    '실제 상품 규격과 맞는 말만 쓰고, 상세페이지 첫 화면에서 바로 답합니다(어디에 맞는지).',
+  ],
+});
+
 const blank = () => ({ text: '', minSearch: '100', maxCompetition: '5', brand: '', exclude: '', picked: null, own: '' });
 
 function load() {
@@ -146,6 +163,9 @@ export function createKeywordPanel() {
     const line = LINES[getLine()];
     root.replaceChildren(
       el('p', { className: 'muted', textContent: `팔 상품을 정하기 전에, 사람들이 실제로 많이 찾는데 파는 곳은 적은 키워드부터 봅니다. 지금은 ${line.label}(${line.shops}) 기준으로 저장됩니다.` }),
+      el('details', { className: 'margin-box', open: !s.text.trim() },
+        el('summary', { textContent: '황금키워드 만드는 법' }),
+        el('ol', {}, ...HOW_TO[getLine()].map((textContent) => el('li', { textContent })))),
       pasteBox(),
       el('h3', { textContent: '황금키워드' }),
       results,
