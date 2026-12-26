@@ -99,3 +99,22 @@ test('parseSettlement reads a Toss-style table: product amount first, platform d
   assert.equal(r.refund, 10000);
   assert.equal(r.fee, 1700);
 });
+
+test('calcRow subtracts shipping per unit, blank or missing means 0', () => {
+  const r = calcRow({ cost: 10000, price: 20000, shipping: '3,000', qty: 2 }, 10);
+  assert.equal(r.shipping, 3000);
+  assert.equal(r.net, 20000 - 10000 - 3000 - 2200);
+  assert.equal(r.total, r.net * 2);
+  assert.equal(calcRow({ cost: 10000, price: 20000 }, 0).net, 10000);
+  // 과세 상품: 택배비의 부가세는 공제하지 않는다(남는 돈을 적게 보는 쪽)
+  const taxed = calcRow({ cost: 5500, price: 11000, shipping: 3000 }, 5, { taxable: true });
+  assert.equal(taxed.vat, 445);
+  assert.equal(taxed.net, 11000 - 5500 - 3000 - 605 - 445);
+});
+
+test('mergeFees fills Toss 8% and Coupang 10.6% when nothing was typed', async () => {
+  const { mergeFees } = await import('../js/margin/calc.js');
+  assert.deepEqual(mergeFees(), { smartstore: '', toss: '8', coupang: '10.6' });
+  assert.deepEqual(mergeFees({ smartstore: '5.5', toss: '', coupang: '11' }), { smartstore: '5.5', toss: '8', coupang: '11' });
+  assert.equal(mergeFees({ toss: '10.4' }).toss, '10.4');
+});

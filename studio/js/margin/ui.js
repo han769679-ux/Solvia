@@ -1,7 +1,7 @@
 // 마진 계산기 화면: 판매처(스마트스토어·토스쇼핑·쿠팡)별 수수료율로 과일 중량별 순수익을 계산한다.
 // 원가·판매가는 이 기기 브라우저에만 저장한다.
 
-import { calcRow, calcReview, calcSettlement, SETTLE_COSTS, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber } from './calc.js';
+import { calcRow, calcReview, calcSettlement, SETTLE_COSTS, targetSourcing, rowsForFruit, rowsForProduct, effectiveRate, toNumber, mergeFees } from './calc.js';
 import { parseSettlement } from './settle-paste.js';
 import { LINES, getLine } from '../line.js';
 import { $, setStatus, confirmDialog } from '../ui.js';
@@ -19,11 +19,11 @@ const emptySheet = (name, line) => ({
 });
 
 function load() {
-  // shortcut: 수수료율 기본값은 셀스위치온 화면의 쿠팡 10.6%만 넣었다. 스마트스토어·토스는 판매자센터 공지 확인 후 대표님이 입력.
-  const base = { channel: 'smartstore', fees: { smartstore: '', toss: '', coupang: '10.6' }, sheets: [], sheetId: '', settle: {}, settleLog: [] };
+  // shortcut: 수수료율 기본값은 calc.js DEFAULT_FEES(쿠팡·토스). 스마트스토어는 판매자센터 공지 확인 후 대표님이 입력.
+  const base = { channel: 'smartstore', fees: mergeFees(), sheets: [], sheetId: '', settle: {}, settleLog: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return saved && typeof saved === 'object' ? { ...base, ...saved, fees: { ...base.fees, ...saved.fees } } : base;
+    return saved && typeof saved === 'object' ? { ...base, ...saved, fees: mergeFees(saved.fees) } : base;
   } catch {
     return base;
   }
@@ -105,7 +105,7 @@ export function createMarginPanel() {
   function rowsTable(s) {
     const outputs = [];
     const tax = taxable();
-    const head = ['상품명', tax ? '매입가(부가세 포함)' : '원가', tax ? '판매가(부가세 포함)' : '판매가', '쿠폰적용 최종가', '판매 개수', '수수료', ...(tax ? ['낼 부가세'] : []), '예상 순수익', '마진율', ''];
+    const head = ['상품명', tax ? '매입가(부가세 포함)' : '원가', tax ? '판매가(부가세 포함)' : '판매가', '쿠폰적용 최종가', '택배비(1건)', '판매 개수', '수수료', ...(tax ? ['낼 부가세'] : []), '예상 순수익', '마진율', ''];
     const body = s.rows.map((row, i) => {
       const cells = { fee: el('td', { className: 'num' }), vat: tax ? el('td', { className: 'num' }) : null, net: el('td', { className: 'num strong' }), rate: el('td', { className: 'num' }) };
       outputs.push([i, cells]);
@@ -115,6 +115,7 @@ export function createMarginPanel() {
         el('td', {}, numInput(`${row.name} 원가`, row.cost, set('cost'))),
         el('td', {}, numInput(`${row.name} 판매가`, row.price, set('price'))),
         el('td', {}, numInput(`${row.name} 쿠폰적용 최종가`, row.finalPrice, set('finalPrice'), '판매가와 같음')),
+        el('td', {}, numInput(`${row.name} 택배비`, row.shipping ?? '', set('shipping'), '0')),
         el('td', {}, numInput(`${row.name} 판매 개수`, row.qty, set('qty'), '1')),
         cells.fee, cells.vat, cells.net, cells.rate,
         el('td', {}, el('button', {
@@ -126,7 +127,7 @@ export function createMarginPanel() {
     const table = el('div', { className: 'ord-table-wrap' }, el('table', { className: 'ord-table margin-table' },
       el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { textContent: h })))),
       el('tbody', {}, ...body),
-      el('tfoot', {}, el('tr', {}, el('th', { colSpan: tax ? 7 : 6, textContent: '판매 개수만큼 합친 순수익' }), totalCell, el('td')))));
+      el('tfoot', {}, el('tr', {}, el('th', { colSpan: tax ? 8 : 7, textContent: '판매 개수만큼 합친 순수익' }), totalCell, el('td')))));
     const update = () => {
       let total = 0;
       outputs.forEach(([i, cells]) => {
@@ -257,7 +258,7 @@ export function createMarginPanel() {
       const comp = competitorBox(s);
       parts.push(rows.table,
         el('div', { className: 'row' },
-          el('button', { type: 'button', className: 'btn btn--ghost', textContent: '+ 줄 추가', onclick: () => { patchSheet({ rows: [...sheet().rows, { name: `${sheet().name} `, cost: '', price: '', finalPrice: '', qty: '' }] }); render(); } }),
+          el('button', { type: 'button', className: 'btn btn--ghost', textContent: '+ 줄 추가', onclick: () => { patchSheet({ rows: [...sheet().rows, { name: `${sheet().name} `, cost: '', price: '', finalPrice: '', shipping: '', qty: '' }] }); render(); } }),
           el('button', { type: 'button', className: 'btn btn--danger', textContent: '이 시트 지우기', onclick: removeSheet })),
         review.box, summary, comp.box);
       refresh = () => {
@@ -275,6 +276,7 @@ export function createMarginPanel() {
           : taxable()
             ? `수수료의 부가세 10%는 부가세 신고 때 공제되어 '낼 부가세'에서 빠집니다.`
             : `실제로 빠지는 비율 ${(effectiveRate(fee()) * 100).toFixed(2)}% (수수료 + 수수료의 부가세 10%)`;
+        if (channel() === 'toss') $('#margin-rate-note').textContent += ' · 토스 기본 판매 수수료는 8%입니다. 결제 수수료(등급마다 다름)는 정산 내역에서 확인해 이 숫자에 더해 넣으세요.';
       };
     } else {
       refresh = () => { $('#margin-rate-note').textContent = ''; };
@@ -283,7 +285,7 @@ export function createMarginPanel() {
     root.replaceChildren(...[
       el('p', { className: 'small muted', textContent: taxable()
         ? '드론 상품은 부가세 10% 과세 상품입니다. 판매가·매입가는 부가세 포함 금액으로 넣으세요. 판매가 속 부가세에서 매입가·수수료에 낸 부가세를 빼고 남는 금액을 "낼 부가세"로 계산합니다(일반과세자 기준). 금액은 이 기기에만 저장됩니다.'
-        : '과일은 부가세 면세라 상품 부가세는 빼지 않고, 판매처 수수료와 수수료의 부가세(10%)만 뺍니다. 원가·판매가는 이 기기에만 저장됩니다.' }),
+        : '과일은 부가세 면세라 상품 부가세는 빼지 않고, 판매처 수수료와 수수료의 부가세(10%)만 뺍니다. 택배비를 따로 내면 택배비 칸에 넣고, 원가에 이미 들어 있으면 비워 두세요. 원가·판매가는 이 기기에만 저장됩니다.' }),
       channelBar(),
       sheetBar(),
       s ? null : el('p', { className: 'small muted', textContent: getLine() === 'fruit'

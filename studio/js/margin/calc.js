@@ -6,6 +6,15 @@ export const FEE_VAT = 0.1;
 export const TARGET_SOURCING_RATIO = 0.7;
 export const DEFAULT_WEIGHTS = ['1kg', '2kg', '3kg', '5kg'];
 
+/** 처음 채워 두는 판매처 수수료율(%, 부가세 빼고). 토스 8%는 2026-12-26 공식 정산 안내의 기본 판매 수수료. 스마트스토어는 직접 넣는다. */
+export const DEFAULT_FEES = Object.freeze({ smartstore: '', toss: '8', coupang: '10.6' });
+
+/** 저장해 둔 수수료율에서 빈칸은 기본값으로 채운다. */
+export function mergeFees(saved = {}) {
+  const typed = Object.entries(saved).filter(([, v]) => String(v ?? '').trim() !== '');
+  return { ...DEFAULT_FEES, ...Object.fromEntries(typed) };
+}
+
 export function toNumber(value) {
   const n = Number(String(value ?? '').replace(/[^\d.-]/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -18,7 +27,7 @@ export function effectiveRate(feePercent) {
 
 /**
  * 한 줄 계산. 쿠폰적용 최종가를 비우면 판매가로 계산한다.
- * @param {{ cost?: any, price?: any, finalPrice?: any, qty?: any }} row
+ * @param {{ cost?: any, price?: any, finalPrice?: any, shipping?: any, qty?: any }} row shipping: 1건 보내는 택배비(셀러 부담)
  * @param {number|string} feePercent 판매처 수수료율(%) — 부가세 빼고
  * @param {{ taxable?: boolean }} [options] taxable: 과세 상품(판매가·원가는 부가세 포함 금액)
  */
@@ -26,12 +35,14 @@ export function calcRow(row, feePercent, { taxable = false } = {}) {
   const cost = toNumber(row.cost);
   const sale = String(row.finalPrice ?? '').trim() === '' ? toNumber(row.price) : toNumber(row.finalPrice);
   const fee = Math.round(sale * effectiveRate(feePercent));
+  const shipping = toNumber(row.shipping);
   // 낼 부가세 = 판매가 속 부가세 − 매입가 속 부가세 − 수수료의 부가세
   const vat = taxable ? Math.round(sale / 11) - Math.round(cost / 11) - Math.round((sale * toNumber(feePercent)) / 1000) : 0;
-  const net = sale - cost - fee - vat;
+  const net = sale - cost - shipping - fee - vat;
   const qty = String(row.qty ?? '').trim() === '' ? 1 : toNumber(row.qty);
   return {
     sale,
+    shipping,
     fee,
     vat,
     net,
@@ -67,13 +78,13 @@ export function targetSourcing(prices) {
 export function rowsForFruit(fruit) {
   const name = String(fruit ?? '').trim();
   if (!name) return [];
-  return DEFAULT_WEIGHTS.map((w) => ({ name: `${name} ${w}`, cost: '', price: '', finalPrice: '', qty: '' }));
+  return DEFAULT_WEIGHTS.map((w) => ({ name: `${name} ${w}`, cost: '', price: '', finalPrice: '', shipping: '', qty: '' }));
 }
 
 /** 드론 상품처럼 중량이 없는 상품: 이름 그대로 한 줄 */
 export function rowsForProduct(product) {
   const name = String(product ?? '').trim();
-  return name ? [{ name, cost: '', price: '', finalPrice: '', qty: '' }] : [];
+  return name ? [{ name, cost: '', price: '', finalPrice: '', shipping: '', qty: '' }] : [];
 }
 
 /** 기간 정산 항목(빼는 돈). 판매금액에서 이 항목을 모두 빼면 진짜 순수익. */
