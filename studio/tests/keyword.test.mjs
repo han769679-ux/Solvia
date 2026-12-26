@@ -106,3 +106,9 @@ test('candidatePrompt names the item and the narrowing words per line', async ()
   assert.match(candidatePrompt('귤', 'fruit'), /귤[\s\S]*지역·계절/);
   assert.match(candidatePrompt('안테나', 'drone'), /안테나[\s\S]*규격·기종/);
 });
+
+test('parseCandidates keeps decimal specs like 5.8GHz while stripping list numbers', async () => {
+  const { parseCandidates } = await import('../js/keyword/core.js');
+  const text = '1. 5.8GHz FPV 안테나 RP-SMA\n2.4GHz FPV 안테나 RP-SMA\n3.서귀포 귤\n4) 1.2GHz 안테나\n좋은 말입니다.';
+  assert.deepEqual(parseCandidates(text), ['5.8GHz FPV 안테나 RP-SMA', '2.4GHz FPV 안테나 RP-SMA', '서귀포 귤', '1.2GHz 안테나']);
+});

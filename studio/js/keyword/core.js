@@ -224,10 +224,10 @@ ${narrow}
 export function parseCandidates(text) {
   const seen = new Set();
   return String(text ?? '').split(/[\n,]+/)
-    .map((l) => l.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, '').replace(/[*"'“”`]/g, '').trim())
+    .map((l) => l.replace(/^\s*(?:[-*•·]|\d+(?:\)|\.(?!\d)))\s*/, '').replace(/[*"'“”`]/g, '').trim())
     .filter((w) => {
       const key = w.replace(/\s+/g, '');
-      if (key.length < 2 || w.length > 20 || w.split(/\s+/).length > 4 || /[.:!?()]|(니다|세요|예요)$/.test(w)) return false;
+      if (key.length < 2 || w.length > 30 || w.split(/\s+/).length > 4 || /\.(?!\d)|[:!?()]|(니다|세요|예요)\.?$/.test(w)) return false;
       if (seen.has(key) || checkTitle(w).some((i) => i.level === 'error')) return false;
       seen.add(key);
       return true;
