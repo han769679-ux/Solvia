@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"PlexL";src:url("assets/fonts/latin700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"PlexL";src:url("assets/fonts/latin500.woff2") format("woff2");font-weight:500}
+@font-face{font-family:"PlexK";src:url("assets/fonts/korean700.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"PlexK";src:url("assets/fonts/korean500.woff2") format("woff2");font-weight:500}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#d0d0d0}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#d0d0d0;font-family:"PlexL","PlexK";color:#17191c}
+.shot{position:absolute;inset:0;overflow:hidden;background:#d0d0d0}
+.shot>img{position:absolute;width:1080px;-webkit-mask-image:linear-gradient(transparent,#000 160px);mask-image:linear-gradient(transparent,#000 160px)}
+.shot>img.p09{-webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px)}
+#s4{background:#d3d3d3}
+#grid{position:absolute;left:0;top:600px;width:1080px;display:grid;grid-template-columns:repeat(5,216px)}
+.cell{width:216px;height:199px;object-fit:cover}
+#ring{position:absolute;inset:0;width:1080px;height:1920px}
+#ring-c{fill:none;stroke:#e8500a;stroke-width:9}
+.words{position:absolute;left:120px;top:336px;width:768px}
+.words h1{font-weight:700;font-size:112px;line-height:1.16;letter-spacing:-.04em;white-space:nowrap}
+.words.code h1{font-size:176px;line-height:1;letter-spacing:-.03em}
+.words p{font-weight:500;font-size:52px;line-height:1.35;letter-spacing:-.02em;margin-top:18px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1080" data-height="1920">
+<div id="s1" class="clip shot" data-start="0" data-duration="2.6" data-track-index="0"><img id="s1-img" class="sma" src="assets/photos/sma.jpg" alt="" style="left:-60px;top:425px;transform-origin:540px 475px" /></div>
+<div id="s2" class="clip shot" data-start="2.6" data-duration="2.6" data-track-index="0"><img id="s2-img" class="sma" src="assets/photos/sma.jpg" alt="" style="left:-60px;top:425px;transform-origin:540px 475px" /></div>
+<div id="s3" class="clip shot" data-start="5.2" data-duration="2.6" data-track-index="0"><img id="s3-img" class="n" src="assets/photos/n.jpg" alt="" style="left:-115px;top:300px;transform-origin:595px 600px" /></div>
+<div id="s4" class="clip shot" data-start="7.8" data-duration="2.6" data-track-index="0"><img id="s4-img" class="p09" src="assets/photos/p09.jpg" alt="" style="left:-67px;top:871px;transform-origin:547px 29px" /></div>
+<div id="s5" class="clip shot" data-start="10.4" data-duration="4.8" data-track-index="0"><div id="grid"><img class="cell sma" src="assets/photos/p01.jpg" alt="" /><img class="cell sma" src="assets/photos/p02.jpg" alt="" /><img class="cell sma" src="assets/photos/p03.jpg" alt="" /><img class="cell sma" src="assets/photos/p04.jpg" alt="" /><img class="cell sma" src="assets/photos/p05.jpg" alt="" /><img class="cell sma" src="assets/photos/p06.jpg" alt="" /><img class="cell n" src="assets/photos/p07.jpg" alt="" /><img class="cell n" src="assets/photos/p08.jpg" alt="" /><img class="cell ufl" src="assets/photos/p09.jpg" alt="" /><img class="cell n" src="assets/photos/p10.jpg" alt="" /><img class="cell sma" src="assets/photos/p11.jpg" alt="" /><img class="cell n" src="assets/photos/p12.jpg" alt="" /><img class="cell sma" src="assets/photos/p13.jpg" alt="" /><img class="cell n" src="assets/photos/p14.jpg" alt="" /><img class="cell n" src="assets/photos/p15.jpg" alt="" /><img class="cell sma" src="assets/photos/p16.jpg" alt="" /><img class="cell sma" src="assets/photos/p17.jpg" alt="" /><img class="cell sma" src="assets/photos/p18.jpg" alt="" /><img class="cell n" src="assets/photos/p19.jpg" alt="" /></div></div>
+<div id="s6" class="clip shot" data-start="15.2" data-duration="2.8" data-track-index="0"><img id="s6-img" class="sma" src="assets/photos/sma.jpg" alt="" style="left:-60px;top:425px;transform-origin:540px 475px" /></div>
+<svg id="ring" class="clip" data-start="2.6" data-duration="7.8" data-track-index="1" viewBox="0 0 1080 1920"><circle id="ring-c" cx="535" cy="905" r="215" /></svg>
+<div id="t1" class="clip words " data-start="0" data-duration="2.6" data-track-index="2"><h1>안테나 샀는데<br />안 끼워지죠?</h1><p>꽂는 단자가 달라서예요</p></div>
+<div id="t2" class="clip words code" data-start="2.6" data-duration="2.6" data-track-index="2"><h1>SMA</h1><p>안쪽에 나사, 가운데에 핀</p></div>
+<div id="t3" class="clip words code" data-start="5.2" data-duration="2.6" data-track-index="2"><h1>N 타입</h1><p>SMA보다 훨씬 굵어요</p></div>
+<div id="t4" class="clip words code" data-start="7.8" data-duration="2.6" data-track-index="2"><h1>U.FL</h1><p>기판에 꽂는 아주 작은 단자</p></div>
+<div id="t5" class="clip words " data-start="10.4" data-duration="1.7" data-track-index="2"><h1>SMA 11종</h1><p>위니젠 안테나 19종 중에서</p></div>
+<div id="t6" class="clip words " data-start="12.1" data-duration="1.6" data-track-index="2"><h1>N 7종</h1><p>위니젠 안테나 19종 중에서</p></div>
+<div id="t7" class="clip words " data-start="13.7" data-duration="1.5" data-track-index="2"><h1>U.FL 1종</h1><p>위니젠 안테나 19종 중에서</p></div>
+<div id="t8" class="clip words " data-start="15.2" data-duration="2.8" data-track-index="2"><h1>헷갈리면 단자<br />사진을 보내세요</h1><p>네이버 스마트스토어 solvia777</p></div>
+<audio id="fx0" src="assets/sfx/click.mp3" data-start="2.6" data-duration="0.4" data-track-index="5" data-volume="0.6"></audio>
+<audio id="fx1" src="assets/sfx/click.mp3" data-start="5.2" data-duration="0.4" data-track-index="6" data-volume="0.6"></audio>
+<audio id="fx2" src="assets/sfx/click.mp3" data-start="7.8" data-duration="0.4" data-track-index="5" data-volume="0.6"></audio>
+<audio id="fx3" src="assets/sfx/whoosh-short.mp3" data-start="10.35" data-duration="0.4" data-track-index="6" data-volume="0.6"></audio>
+<audio id="fx4" src="assets/sfx/pop.mp3" data-start="10.9" data-duration="0.4" data-track-index="5" data-volume="0.6"></audio>
+<audio id="fx5" src="assets/sfx/pop.mp3" data-start="12.1" data-duration="0.4" data-track-index="6" data-volume="0.6"></audio>
+<audio id="fx6" src="assets/sfx/pop.mp3" data-start="13.7" data-duration="0.4" data-track-index="5" data-volume="0.6"></audio>
+<audio id="fx7" src="assets/sfx/whoosh-short.mp3" data-start="15.1" data-duration="0.4" data-track-index="6" data-volume="0.6"></audio>
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+const zoom=(id,a,b,t,d,ease="none")=>tl.fromTo(id,{scale:a},{scale:b,duration:d,ease},t);
+zoom("#s1-img",1.4,1.55,0,2.6);
+zoom("#s2-img",2.1,2.25,2.6,2.6);
+zoom("#s3-img",1.62,1.75,5.2,2.6);
+zoom("#s4-img",2.3,1.3,7.8,1.1,"power3.inOut");
+zoom("#s6-img",1.55,1.4,15.2,2.8);
+tl.fromTo("#t1 p",{opacity:0},{opacity:1,duration:.2},1.1);
+// 같은 자리의 원 안에서 단자만 바뀐다
+tl.fromTo("#ring-c",{attr:{r:330},opacity:0},{attr:{r:215},opacity:1,duration:.35,ease:"power3.out"},2.7);
+tl.to("#ring-c",{attr:{r:235,cx:530,cy:935},duration:.3,ease:"power3.out"},5.2);
+tl.to("#ring-c",{attr:{r:70,cx:480,cy:900},duration:1.1,ease:"power3.inOut"},7.8);
+// 19종에서 해당 단자만 남긴다
+const pick=(k,t)=>{tl.to(".cell:not(."+k+")",{opacity:.1,duration:.25},t);tl.to(".cell."+k,{opacity:1,duration:.25},t);};
+pick("sma",10.9);pick("n",12.1);pick("ufl",13.7);
+window.__timelines=window.__timelines||{};
+window.__timelines["main"]=tl;
+tl.seek(0);
+</script>
+</body>
+</html>
