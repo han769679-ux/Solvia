@@ -170,6 +170,7 @@ export function createMarginPanel() {
     const box = el('details', { className: 'margin-box' },
       el('summary', { textContent: '경쟁 판매가로 목표 소싱가 정하기' }),
       el('p', { className: 'small muted', textContent: '같은 상품을 파는 다른 판매자의 판매가를 5곳까지 적으면 평균가와 목표 소싱가(평균가 × 0.7)가 나옵니다. 목표 소싱가는 거래처에서 사 올 때 넘기지 않으려는 원가 기준입니다.' }),
+      getLine() === 'fruit' ? el('p', { className: 'small', textContent: '같은 크기끼리 비교하세요. 대과를 팔면 대과 가격만, 로열과를 팔면 로열과 가격만 적습니다. 무게와 산지(국산·수입)도 맞춥니다.' }) : '',
       el('div', { className: 'grid3' }, ...s.competitors.map((c, i) => el('label', { className: 'field' }, `경쟁 ${i + 1}`, numInput(`경쟁 ${i + 1} 판매가`, c, set(i))))),
       out);
     const update = () => {
