@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "KR"; src: url("assets/fonts/kr900.woff2") format("woff2"); font-weight: 900; }
+      @font-face { font-family: "KRLatin"; src: url("assets/fonts/latin900.woff2") format("woff2"); font-weight: 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #ffffff; }
+      #root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+      #title { color: #e10600; font: 900 220px/1.1 "KRLatin", "KR"; white-space: nowrap; }
+      #word { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+      <h1 id="title" class="clip" data-start="0" data-duration="3" data-track-index="0"><span id="word">된다!</span></h1>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#word", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(2.2)" }, 0.2);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
